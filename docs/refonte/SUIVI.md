@@ -11,9 +11,9 @@ Références : `Yaxaanaal_V8/` (maquettes `reference/index.html` et `console.htm
 ## Lots
 | Lot | Contenu | État |
 |---|---|---|
-| 0 | Dépôt, tag, branches, base de comparaison (`npm test` du front : 0 différence) | Fait. `develop` et `refonte/frontend-v8` en local, non publiées (envoi refusé par le contrôle d'accès, accord à donner) |
+| 0 | Dépôt, tag, branches, base de comparaison (`npm test` du front : 0 différence) | Fait. `develop` et `refonte/frontend-v8` publiées sur `origin` le 22 déc. 2026 (accord de l'utilisateur) |
 | 1 | Coque V8 : trois interfaces, menu latéral ou barre horizontale, barre du haut, sous-menus « Module / Section », profil, téléphone | Fait, vu en capture sur le banc |
-| 2 | Tableau de bord au format de la maquette (bandeau Connect Home, cartes KPI, compteur, état des sites) | À faire |
+| 2 | Tableau de bord au format de la maquette (bandeau Connect Home, cartes KPI, compteur, état des sites) | Fait, vu en capture sur le banc |
 | 3 | Sites, pièces, équipements, capteurs, horaires | À faire |
 | 4 | Énergie (compteur, Woyofal, délestage, groupe, anomalies, factures) | À faire |
 | 5 | Sécurité (vidéo, alarme, accès, pointage), scénarios, alertes | À faire |
@@ -44,3 +44,30 @@ Correction de l'utilisateur pendant le lot : « respecter exactement le design e
 
 ### Non vérifié
 Navigateur réel (captures Chromium sans interface seulement), thème « clair/sombre » de l'ancienne interface face aux trois interfaces (l'interface choisie l'emporte), clavier dans le menu du profil, compte opérateur et compte limité par site avec la nouvelle coque, console centrale.
+
+## Lot 2 : tableau de bord
+- `frontend/src/admin/v8/TableauBordV8.vue` : en tête de la vue d'ensemble quand la refonte est active (`#ov-stats` de l'ancienne vue masqué, le reste de `PageApercu` reste dessous : bande de crédit, cartes Woyofal, journal).
+  - Connect Home : bandeau « Bienvenue chez vous », mesure = température du premier capteur de climat, sinon puissance ; cartes « Mes espaces » (pièces des équipements) ; trois équipements avec interrupteur.
+  - Nexus et Control Center : titre et bouton d'ajout (administrateur, fenêtre d'ajout existante) ; quatre chiffres (puissance, équipements en ligne, éclairages actifs, sécurité d'après les centrales) ; compteur général ; consommation Jour, Semaine, Mois ; Scénarios (Nexus) ou État des sites (Control Center) ; six équipements (cartes ou tableau) ; trois derniers événements.
+- `frontend/src/admin/v8/donnees.js` : calculs d'affichage seulement (site, puissance, état, tri, barres de l'historique). Aucune donnée fabriquée.
+- Sources : `/api/devices`, `/api/meters`, `/api/energy/history?period=1d|7d|month`, `/api/scenarios` (gestionnaire), `/api/alarms`, journal déjà chargé. Aucune route ajoutée, aucun changement du serveur.
+- Interrupteurs : `Interrupteur.vue` et `basculer()` existants (booléen explicite, code demandé par la fenêtre `#m-relay`, relecture après la commande).
+- Captures du banc dans `docs/refonte/captures/lot2/` (1440, 768 et 375 px, trois interfaces) ; maquette : `Yaxaanaal_V8/reference/index.html`.
+
+### Écarts à la maquette, justifiés
+- Pas de bouton « Activer le mode éco » : la fonction n'existe pas.
+- Pas d'écart « −12 % vs période précédente » sous la courbe quand une mesure manque : l'écart n'est donné que si chaque équipement a ses mesures des deux côtés (règle de l'historique existant). Axe en kWh au lieu de pourcentages.
+- Courbe tirée des équipements suivis (« Équipements suivis »), pas du compteur général : l'historique par heure du compteur n'est pas dans cette route.
+- Type du compteur : « Triphasé » ou « Monophasé » seulement si le nombre de phases mesurées le dit, sinon « Type non mesuré » ; une mesure absente s'affiche « Indisponible ». Ni marque ni protocole (pas de « Shelly · MQTT »).
+- Les tuiles de scénarios ouvrent Automatisations au lieu de lancer le scénario (lancer reste dans la page, avec son retour).
+- Sécurité : « Aucune centrale » quand le site n'en a pas, au lieu d'un état inventé.
+- Sous 480 px : la mesure du bandeau passe sous le texte et l'icône des chiffres de Connect Home au-dessus (sinon « 30 000 W » se coupe) ; sous 680 px la barre du haut passe sur deux lignes (règle de la maquette).
+
+### Retour arrière
+`?v8=0` sur le poste ; dans le code, retirer `<TableauBordV8>` de `Admin.vue` et la section « Tableau de bord (lot 2) » de `refonte-v8.css`.
+
+### Essais
+`npm test` du front : 0 différence (refonte inactive) ; `npm run build` ; `node --test integration/compteur.test.mjs` du kit : 5/5. `node tests/lancer.mjs unite api` : tout passe sauf `tests/api/intrusions.mjs`, arrêté par le délai de 5 min du lanceur alors que ses 25 contrôles étaient bons (ses simulateurs gardaient le processus en vie et restaient orphelins). Corrigé dans l'essai (simulateurs arrêtés avant `fin()`), relancé seul : 25 OK en 18 s. Défaut antérieur à la refonte, sans lien avec l'interface.
+
+### Non vérifié
+Navigateur réel, plusieurs sites (une seule ligne dans « État des sites » sur le banc), une centrale d'alarme sur le tableau de bord, un compte opérateur (pas de scénarios ni de bouton d'ajout, attendu d'après le code), données longues (noms de pièces et d'équipements très longs).

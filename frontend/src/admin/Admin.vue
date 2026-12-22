@@ -10,6 +10,7 @@ import { S, coquille, demarrer, go, refresh } from './etat.js';
 import { demanderFermeture, fenetre } from './ui.js';
 import CoqueActuelle from './v8/CoqueActuelle.vue';
 import CoqueV8 from './v8/CoqueV8.vue';
+import TableauBordV8 from './v8/TableauBordV8.vue';
 import { habillage } from '../commun/habillage.js';
 import Feuille from './coquille/Feuille.vue';
 import { closeMePop, closeSheet, installer, menu } from './coquille/chrome.js';
@@ -89,6 +90,7 @@ onMounted(() => {
 
 <template>
   <component :is="habillage.actif ? CoqueV8 : CoqueActuelle">
+      <TableauBordV8 v-if="habillage.actif" />
       <PageApercu />
       <PageEnergie />
       <PageCameras />

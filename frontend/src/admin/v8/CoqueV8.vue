@@ -73,7 +73,7 @@ onBeforeUnmount(() => document.removeEventListener('click', fermer));
             </template>
           </nav>
         </div>
-        <div class="x-head"><div><h1>{{ titre }}</h1><p>{{ S.ouvert ? sousTitre(false) : '' }}</p></div><Entete /></div>
+        <div v-if="S.page !== 'overview'" class="x-head"><div><h1>{{ titre }}</h1><p>{{ S.ouvert ? sousTitre(false) : '' }}</p></div><Entete /></div>
         <slot />
       </main>
     </div>
