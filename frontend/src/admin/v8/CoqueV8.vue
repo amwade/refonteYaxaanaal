@@ -2,13 +2,14 @@
      barre du haut (site, état, alertes, profil), chemin et sous-menus du module, puis les pages existantes. -->
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { S, alertesTexte, sousTitre } from '../etat.js';
+import { S, alertesTexte, go, sousTitre } from '../etat.js';
 import { habillage } from '../../commun/habillage.js';
+import { toast } from '../../commun/session.js';
 import { LS, lsMulti, lsName, lsPick, lsSites } from '../parametres/sites-locaux.js';
 import Entete from '../coquille/Entete.vue';
 import IconeV8 from './IconeV8.vue';
 import ProfilV8 from './ProfilV8.vue';
-import { MENUS, SOUS, libelle, menuVisible, nav, ouvrir, parent, premiere, sousVisible, suivre } from './nav.js';
+import { ECRANS_V8, MENUS, PAGES_HORS_HOME, SOUS, libelle, menuVisible, nav, ouvrir, parent, premiere, sousVisible, suivre } from './nav.js';
 
 const menus = computed(() => MENUS.filter(([id]) => menuVisible(id, habillage.ui)));
 const actif = computed(() => parent(nav.sous));
@@ -18,21 +19,52 @@ const etat = computed(() => (S.gw === 'down' ? 'Passerelle injoignable' : S.gw =
 const choisirMenu = (id) => { const x = premiere(id); if (x) ouvrir(x[0]); };
 const versAlertes = () => ouvrir('notifications');
 const choisirSite = (e) => lsPick(e.target.value);
+// Connect Home : les paramètres du site s'ouvrent sans le chemin ni les sous-menus de l'Administration, qu'il n'a pas
+const sansModule = computed(() => habillage.ui === 'home' && actif.value === 'settings');
 // Titre de la page : la section choisie ; « Vue d’ensemble » prend le nom du module, comme la maquette
-const titre = computed(() => { const l = libelle(nav.sous); return l === 'Vue d’ensemble' ? module.value[2] : l; });
+const titre = computed(() => {
+  if (sansModule.value) return 'Paramètres du site';
+  const l = libelle(nav.sous);
+  return l === 'Vue d’ensemble' ? module.value[2] : l;
+});
 const adresse = computed(() => S.cfg.address || '');
 
 // La section suit la page affichée (lien d'un autre écran, adresse saisie, retour arrière)
 watch(() => S.page, (p) => suivre(p), { immediate: true });
+// Comptes ou sauvegarde demandés dans Connect Home (adresse, changement d'interface) : tableau de bord, comme la maquette
+watch(() => [S.page, habillage.ui], ([p, ui]) => {
+  if (ui !== 'home' || !PAGES_HORS_HOME.has(p)) return;
+  history.replaceState(null, '', '#overview');
+  go('overview');
+  toast("Connect Home n'a pas d'Administration : choisissez Nexus ou Control Center dans le menu du profil.");
+}, { immediate: true });
+// Chaque section a sa propre recherche : celle de l'en-tête actuel ne la suit pas d'un écran à l'autre
+watch(() => nav.sous, () => {
+  S.search = '';
+  const champ = document.getElementById('search');
+  if (champ) champ.value = '';
+});
+// Écran refait au format de la maquette : il porte son titre et ses boutons, l'en-tête générique est masqué
+const enteteGenerique = computed(() => S.page !== 'overview' && !ECRANS_V8.has(nav.sous));
 // Connect Home : l'Administration n'est pas dans le menu ; une page d'administration reste ouverte par le profil
 const profil = ref(false);
 const fermer = (e) => { if (profil.value && !e.target.closest('.x-profile-w')) profil.value = false; };
-onMounted(() => document.addEventListener('click', fermer));
+// Barres qui défilent (téléphone) : le menu et la section choisis sont ramenés au milieu, sinon ils restent coupés ou hors de vue
+function montrerChoix() {
+  for (const [barre, choix] of [['.x-home-nav, .x-sidebar nav', '.x-nav-btn.active'], ['.x-subnav', '.x-subnav-btn.selected']]) {
+    const nb = document.querySelector(barre), b = nb?.querySelector(choix);
+    if (!b || nb.scrollWidth <= nb.clientWidth) continue;
+    const n = nb.getBoundingClientRect(), c = b.getBoundingClientRect();
+    nb.scrollLeft += c.left + c.width / 2 - (n.left + n.width / 2);
+  }
+}
+watch([() => nav.sous, () => habillage.ui, () => menus.value.length, () => sous.value.length], montrerChoix, { flush: 'post' });
+onMounted(() => { document.addEventListener('click', fermer); montrerChoix(); });
 onBeforeUnmount(() => document.removeEventListener('click', fermer));
 </script>
 
 <template>
-  <div class="x-shell" :class="habillage.ui">
+  <div class="x-shell" :class="habillage.ui" :data-ecran="nav.sous">
     <aside v-if="habillage.ui !== 'home'" class="x-sidebar">
       <div class="x-logo"><img src="/img/mark-40.png" srcset="/img/mark-80.png 2x, /img/mark-120.png 3x" width="34" height="34" alt=""><div><strong>Yaxaanaal</strong><small>Back-office</small></div></div>
       <nav aria-label="Navigation">
@@ -64,7 +96,7 @@ onBeforeUnmount(() => document.removeEventListener('click', fermer));
         <button v-for="[id, ic, l] in menus" :key="id" type="button" class="x-nav-btn" :class="{ active: actif === id }" :aria-current="actif === id ? 'page' : undefined" @click="choisirMenu(id)"><IconeV8 :n="ic" :s="18" /><span>{{ l }}</span></button>
       </nav>
       <main class="x-main main">
-        <div v-if="sous.length > 1 || (sous.length && sous[0][0] !== actif)" class="x-module-nav">
+        <div v-if="!sansModule && (sous.length > 1 || (sous.length && sous[0][0] !== actif))" class="x-module-nav">
           <div class="x-module-path"><IconeV8 :n="module[1]" :s="17" /><span>{{ module[2] }}</span><span class="x-module-path-divider">/</span><b>{{ libelle(nav.sous) }}</b></div>
           <nav class="x-subnav" :aria-label="`Sections ${module[2]}`">
             <template v-for="x in sous" :key="x[0]">
@@ -73,7 +105,7 @@ onBeforeUnmount(() => document.removeEventListener('click', fermer));
             </template>
           </nav>
         </div>
-        <div v-if="S.page !== 'overview'" class="x-head"><div><h1>{{ titre }}</h1><p>{{ S.ouvert ? sousTitre(false) : '' }}</p></div><Entete /></div>
+        <div v-if="enteteGenerique" class="x-head"><div><h1>{{ titre }}</h1><p>{{ S.ouvert ? sousTitre(false) : '' }}</p></div><Entete /></div>
         <slot />
       </main>
     </div>

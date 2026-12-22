@@ -28,10 +28,11 @@ export function copyState(d) {
   if (!n) return { text: `Aucun arrêt dans les 7 prochains jours : rien dans le module.${clock}`, short: '', bad: Boolean(clock) };
   return { text: `Dans le module : ${c.text}.${clock}`, short: c.clock === false ? 'module sans heure' : `${arr} copié${n > 1 ? 's' : ''} dans le module`, bad: c.clock === false };
 }
-// Ligne « Planning » de la fiche
+// Ligne « Planning » de la fiche : la règle suivie, puis la prochaine action
+export const planMode = (d) => (d.planning ? (d.planning.mode === 'site' ? (d.planning.pauses ? 'Horaires du site et arrêts propres' : 'Suit les horaires du site') : 'Horaires propres') : d.autoOffAt ? `Arrêt chaque jour à ${d.autoOffAt}` : 'Pas de planning');
+export const planNext = (d) => (d.nextAction ? `${d.nextAction.on ? 'allumage' : 'arrêt'} ${calWhen(d.nextAction.ts)}` : '');
 export function planText(d) {
-  const what = d.planning ? (d.planning.mode === 'site' ? (d.planning.pauses ? 'Horaires du site et arrêts propres' : 'Suit les horaires du site') : 'Horaires propres') : d.autoOffAt ? `Arrêt chaque jour à ${d.autoOffAt}` : 'Pas de planning';
-  return `${what}${d.nextAction ? ` · ${d.nextAction.on ? 'allumage' : 'arrêt'} ${calWhen(d.nextAction.ts)}` : ''}`;
+  return `${planMode(d)}${d.nextAction ? ` · ${planNext(d)}` : ''}`;
 }
 
 export async function retirerEquipement(d) {

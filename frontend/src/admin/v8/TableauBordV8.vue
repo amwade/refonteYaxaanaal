@@ -6,16 +6,19 @@ import { S } from '../etat.js';
 import { api } from '../api.js';
 import { can } from '../../commun/session.js';
 import { hhmm, nf, plural } from '../../commun/outils.js';
-import Interrupteur from '../../commun/Interrupteur.vue';
 import { habillage } from '../../commun/habillage.js';
 import { openModal } from '../ui.js';
-import { LS, lsMulti, lsName, lsOf, lsPick, lsQ, lsSites } from '../parametres/sites-locaux.js';
+import { LS, lsMulti, lsName, lsQ } from '../parametres/sites-locaux.js';
 import { compteurs, chargerCompteurs } from '../energie/compteurs.js';
 import { SEN } from '../energie/releves.js';
 import { SCN, loadScn } from '../scenarios/scenarios.js';
 import IconeV8 from './IconeV8.vue';
-import { ouvrir } from './nav.js';
-import { auSite, enMarche, etatEquipement, etiquette, iconePiece, iconeType, puissanceW, serie, trier } from './donnees.js';
+import PiecesV8 from './PiecesV8.vue';
+import PanneauSitesV8 from './PanneauSitesV8.vue';
+import CarteEquipementV8 from './CarteEquipementV8.vue';
+import TableEquipementsV8 from './TableEquipementsV8.vue';
+import { ouvrir, voirPiece } from './nav.js';
+import { auSite, enMarche, etiquette, piecesDe, puissanceW, serie, trier } from './donnees.js';
 
 const ui = computed(() => habillage.ui);
 const site = computed(() => lsName(LS.site));
@@ -45,14 +48,9 @@ const temperature = computed(() => {
   const s = SEN.list.find((x) => auSite(x) && x.state === 'ok' && Number.isFinite(x.values?.temperature));
   return s ? { v: s.values.temperature, nom: s.name } : null;
 });
-const pieces = computed(() => {
-  const m = new Map();
-  for (const d of devs.value) { const k = d.room || 'Sans pièce'; const x = m.get(k) || { nom: k, n: 0, actifs: 0 }; x.n += 1; if (enMarche(d)) x.actifs += 1; m.set(k, x); }
-  return [...m.values()].sort((a, b) => (a.nom === 'Sans pièce') - (b.nom === 'Sans pièce') || a.nom.localeCompare(b.nom, 'fr')).slice(0, 8);
-});
+const pieces = computed(() => piecesDe(devs.value).slice(0, 8));
 const liste = computed(() => trier(devs.value).slice(0, ui.value === 'home' ? 3 : 6));
 const scenarios = computed(() => (can('manage') ? (SCN.v?.scenarios || []).slice(0, 4) : []));
-const sites = computed(() => lsSites().map((x) => { const ds = S.devices.filter((d) => lsOf(d) === x.id); return { ...x, total: ds.length, enLigne: ds.filter((d) => d.online).length }; }));
 const evenements = computed(() => S.events.slice(0, 3));
 const alerteEvt = (e) => ['error', 'offline', 'alarm', 'power', 'intrusion', 'forced'].includes(e.kind);
 
@@ -88,7 +86,7 @@ const voirJournal = () => document.getElementById('journal')?.scrollIntoView({ b
 </script>
 
 <template>
-  <section class="page x-dash" :class="ui" :hidden="S.page !== 'overview'" aria-label="Tableau de bord">
+  <section class="page x-ecran" :class="ui" :hidden="S.page !== 'overview'" aria-label="Tableau de bord">
     <!-- Connect Home : bandeau d'accueil -->
     <div v-if="ui === 'home'" class="x-hero">
       <div>
@@ -137,9 +135,7 @@ const voirJournal = () => document.getElementById('journal')?.scrollIntoView({ b
     <!-- Connect Home : pièces -->
     <template v-if="ui === 'home'">
       <div class="x-section-head"><h2>Mes espaces</h2><button type="button" class="x-text-btn" @click="ouvrir('rooms')">Tous les espaces</button></div>
-      <div v-if="pieces.length" class="x-rooms">
-        <button v-for="r in pieces" :key="r.nom" type="button" class="x-room" @click="ouvrir('rooms')"><IconeV8 :n="iconePiece(r.nom)" :s="29" /><strong>{{ r.nom }}</strong><small>{{ nf(r.n) }} {{ plural(r.n, 'équipement') }}</small><div class="x-room-foot"><span>{{ nf(r.actifs) }} {{ plural(r.actifs, 'actif') }}</span><IconeV8 n="arrow" :s="15" /></div></button>
-      </div>
+      <PiecesV8 v-if="pieces.length" :pieces="pieces" @choisir="(r) => voirPiece(r.cle)" />
       <div v-else class="x-panel x-empty">Aucun équipement sur ce site.</div>
     </template>
 
@@ -161,11 +157,7 @@ const voirJournal = () => document.getElementById('journal')?.scrollIntoView({ b
         </template>
       </div>
       <!-- Scénarios (Connect Home, Nexus) ou sites (Control Center) -->
-      <div v-if="ui === 'business'" class="x-panel" style="order: 2">
-        <div class="x-panel-head"><h2>État des sites</h2><span class="x-pill good">{{ nf(sites.length) }} {{ plural(sites.length, 'site') }}</span></div>
-        <div v-for="x in sites" :key="x.id" class="x-site-row"><div class="x-cell-flex"><span class="x-device-logo"><IconeV8 n="building" /></span><div><b>{{ x.name }}</b><span class="x-small">{{ nf(x.enLigne) }}/{{ nf(x.total) }} équipements en ligne</span></div></div>
-          <button type="button" class="x-btn" :disabled="x.id === LS.site" @click="lsPick(x.id)">{{ x.id === LS.site ? 'Actuel' : 'Ouvrir' }}</button></div>
-      </div>
+      <PanneauSitesV8 v-if="ui === 'business'" style="order: 2" />
       <div v-else-if="can('manage')" class="x-panel" :style="{ order: ui === 'home' ? 1 : 2 }">
         <div class="x-panel-head"><h2>Scénarios</h2><button type="button" class="x-text-btn" @click="ouvrir('automations')">Gérer</button></div>
         <div v-if="scenarios.length" class="x-scene-grid"><button v-for="sc in scenarios" :key="sc.id" type="button" class="x-scene" @click="ouvrir('automations')"><IconeV8 n="activity" :s="23" /><span>{{ sc.name }}</span><small>{{ sc.enabled ? sc.summary : 'Suspendu' }}</small></button></div>
@@ -177,25 +169,8 @@ const voirJournal = () => document.getElementById('journal')?.scrollIntoView({ b
     <div class="x-section-head"><h2>{{ ui === 'home' ? 'Contrôles favoris' : ui === 'business' ? 'État des équipements' : 'Équipements en temps réel' }}</h2>
       <button type="button" class="x-text-btn" @click="ouvrir('devices')">{{ ui === 'business' ? 'Inventaire complet' : 'Tous les équipements' }}</button></div>
     <div v-if="!liste.length" class="x-panel x-empty">Aucun équipement sur ce site.</div>
-    <div v-else-if="ui === 'business'" class="x-panel x-table-wrap"><table>
-      <thead><tr><th>Équipement</th><th>Modèle</th><th>Espace</th><th>État</th><th>Puissance</th><th>Action</th></tr></thead>
-      <tbody><tr v-for="d in liste" :key="d.id">
-        <td><div class="x-cell-flex"><span class="x-device-logo"><IconeV8 :n="iconeType(d.type)" :s="17" /></span><b>{{ d.name }}</b></div></td>
-        <td>{{ d.modelLabel || d.typeLabel }}<br><span class="x-small">{{ d.typeLabel }}</span></td>
-        <td>{{ [d.building, d.room].filter(Boolean).join(' · ') || '–' }}</td>
-        <td><span class="x-pill" :class="etatEquipement(d)[0]"><span class="x-dot" :class="{ off: !d.online }"></span>{{ etatEquipement(d)[1] }}</span></td>
-        <td class="num">{{ d.online ? `${nf(puissanceW(d))} W` : '–' }}</td>
-        <td><Interrupteur v-if="d.relay" kind="dev" :id="d.id" :on="Boolean(d.status?.output)" :label="d.name" :disabled="!d.online" /><span v-else>–</span></td>
-      </tr></tbody></table></div>
-    <div v-else class="x-devices-grid">
-      <div v-for="d in liste" :key="d.id" class="x-panel x-device" :class="{ on: enMarche(d) }">
-        <div class="x-device-top"><div class="x-device-logo"><IconeV8 :n="iconeType(d.type)" :s="23" /></div>
-          <Interrupteur v-if="d.relay" kind="dev" :id="d.id" :on="Boolean(d.status?.output)" :label="d.name" :disabled="!d.online" />
-          <span v-else class="x-pill" :class="d.online ? 'good' : 'warn'">{{ d.online ? 'En ligne' : 'Hors ligne' }}</span></div>
-        <div><strong>{{ d.name }}</strong><div class="x-brand-line">{{ d.typeLabel }}{{ d.room ? ` · ${d.room}` : '' }}</div></div>
-        <div class="x-device-footer"><span class="x-state-label">{{ etatEquipement(d)[1] }}{{ d.online ? ` · ${nf(puissanceW(d))} W` : '' }}</span><span class="x-small">{{ d.building || '' }}</span></div>
-      </div>
-    </div>
+    <TableEquipementsV8 v-else-if="ui === 'business'" :liste="liste" />
+    <div v-else class="x-devices-grid"><CarteEquipementV8 v-for="d in liste" :key="d.id" :d="d" /></div>
 
     <!-- Événements récents -->
     <div v-if="ui !== 'home'" class="x-dash-grid" :class="{ single: ui !== 'business' || !can('manage') }">

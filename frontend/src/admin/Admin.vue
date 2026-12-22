@@ -11,6 +11,13 @@ import { demanderFermeture, fenetre } from './ui.js';
 import CoqueActuelle from './v8/CoqueActuelle.vue';
 import CoqueV8 from './v8/CoqueV8.vue';
 import TableauBordV8 from './v8/TableauBordV8.vue';
+import EcranEspaces from './v8/EcranEspaces.vue';
+import EcranSites from './v8/EcranSites.vue';
+import EcranEquipements from './v8/EcranEquipements.vue';
+import EcranCapteurs from './v8/EcranCapteurs.vue';
+import EcranHoraires from './v8/EcranHoraires.vue';
+import FenFicheV8 from './v8/FenFicheV8.vue';
+import FenNouveauPlanning from './v8/FenNouveauPlanning.vue';
 import { habillage } from '../commun/habillage.js';
 import Feuille from './coquille/Feuille.vue';
 import { closeMePop, closeSheet, installer, menu } from './coquille/chrome.js';
@@ -90,7 +97,9 @@ onMounted(() => {
 
 <template>
   <component :is="habillage.actif ? CoqueV8 : CoqueActuelle">
-      <TableauBordV8 v-if="habillage.actif" />
+      <template v-if="habillage.actif">
+        <TableauBordV8 /><EcranEspaces /><EcranSites /><EcranEquipements /><EcranCapteurs /><EcranHoraires />
+      </template>
       <PageApercu />
       <PageEnergie />
       <PageCameras />
@@ -134,6 +143,7 @@ onMounted(() => {
     <FenPlanning />
     <FenPeriode />
     <FenEquipement />
+    <template v-if="habillage.actif"><FenFicheV8 /><FenNouveauPlanning /></template>
     <FenSite />
     <FenCle />
     <FenRattachement />

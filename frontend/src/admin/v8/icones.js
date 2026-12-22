@@ -23,5 +23,6 @@ export const ICONES = {
   kitchen: '<path d="M3 3h18v18H3zM3 10h18M7 7h1m4 0h1m4 0h1M7 14h10v4H7z"/>',
   camera: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-  home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/>'
+  home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/>',
+  motion: '<circle cx="12" cy="4" r="2"/><path d="m7 12 3-4 4 2 3 4m-5-3-2 6-4 4m6-6 5 6"/>'
 };
