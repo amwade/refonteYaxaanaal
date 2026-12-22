@@ -1,0 +1,362 @@
+// Compteur général triphasé d'un site : puissance appelée face à la puissance souscrite, énergie en pointe et hors pointe.
+// Tenu à part des équipements : il mesure tout le site, sa consommation s'ajouterait sinon une seconde fois aux totaux.
+// La puissance comparée à la souscription est la moyenne sur 10 minutes. C'est une estimation : seul le compteur Senelec
+// fait foi pour la facture (sa durée de moyenne n'est pas vérifiée).
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const depot = require('../../../core/repository/stockage');
+
+const WINDOW_MS = 10 * 60000;
+const MIN_SPAN_MS = 5 * 60000; // une tranche à peine commencée ne fait pas un maximum
+const AVG_MS = 60000; // alerte : moyenne d'une minute, pour ignorer les appels de démarrage des moteurs
+const STALE_MS = 2 * 60000;
+const KEEP_DAYS = 400;
+const HYST_PCT = 3;
+const DEFAULTS = { subscribedKw: null, peakStart: '19:00', peakEnd: '23:00', peakPrice: null, offPrice: null, fixedPerKw: null, alertPct: 90, pfMin: null, imbalanceMaxPct: null };
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+const httpError = (status, message) => Object.assign(new Error(message), { status });
+const round = (x, d = 1) => (x == null ? null : Math.round(x * 10 ** d) / 10 ** d);
+const minutes = (s) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3));
+const nf = (x, d = 1) => x.toLocaleString('fr-FR', { maximumFractionDigits: d });
+const slug = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+
+function isPeak(ts, c) {
+  const d = new Date(ts), m = d.getHours() * 60 + d.getMinutes(), a = minutes(c.peakStart), b = minutes(c.peakEnd);
+  return a <= b ? m >= a && m < b : m >= a || m < b;
+}
+// Part de l'intervalle passée en heures de pointe (pas d'une minute au plus)
+function peakShare(t0, t1, c) {
+  const n = Math.max(1, Math.min(2000, Math.ceil((t1 - t0) / 60000)));
+  let k = 0;
+  for (let i = 0; i < n; i++) if (isPeak(t0 + ((i + 0.5) * (t1 - t0)) / n, c)) k++;
+  return k / n;
+}
+
+// Réglages de l'abonnement repris de la facture ; un champ vide reste « non renseigné »
+function checkContract(body, current = DEFAULTS) {
+  const out = { ...DEFAULTS, ...current };
+  const num = (k, min, max, msg) => {
+    if (!(k in body)) return;
+    if (body[k] === null || body[k] === '') { out[k] = null; return; }
+    const v = Number(String(body[k]).replace(',', '.'));
+    if (!Number.isFinite(v) || v < min || v > max) throw httpError(400, msg);
+    out[k] = v;
+  };
+  num('subscribedKw', 1, 100000, 'Puissance souscrite invalide (1 à 100 000 kW)');
+  num('peakPrice', 0, 10000, 'Prix en heures de pointe invalide');
+  num('offPrice', 0, 10000, 'Prix hors pointe invalide');
+  num('fixedPerKw', 0, 1000000, 'Prime fixe invalide');
+  num('alertPct', 50, 100, "Seuil d'alerte invalide (50 à 100 %)");
+  num('pfMin', 0.5, 1, 'Facteur de puissance minimal invalide (0,5 à 1)');
+  num('imbalanceMaxPct', 1, 100, 'Déséquilibre maximal invalide (1 à 100 %)');
+  if (out.alertPct === null) out.alertPct = DEFAULTS.alertPct;
+  for (const k of ['peakStart', 'peakEnd']) {
+    if (!(k in body)) continue;
+    if (!HHMM.test(body[k] || '')) throw httpError(400, 'Heures de pointe invalides (HH:MM)');
+    out[k] = body[k];
+  }
+  if (out.peakStart === out.peakEnd) throw httpError(400, 'Le début et la fin des heures de pointe doivent différer');
+  return out;
+}
+
+class Meters {
+  // client(cfg) → objet avec call() ; linkState(cfg) → état d'une liaison par Internet, null sinon
+  constructor({ config, save, dataDir, client, linkState = () => null, logEvent = () => {}, currency = () => 'FCFA', subscription = () => ({}) }) {
+    Object.assign(this, { config, save, client, linkState, logEvent, currency, subscription });
+    this.dir = path.join(dataDir, 'compteurs');
+    this.stateFile = path.join(dataDir, 'compteurs.json');
+    this.live = new Map();
+    let saved = {};
+    try { saved = JSON.parse(depot.lire(this.stateFile, 'utf8')); } catch { /* premier démarrage */ }
+    this.saved = saved;
+    this.savedAt = 0;
+    this.config.meters = this.config.meters || [];
+    for (const m of this.config.meters) this.open(m);
+  }
+
+  list() { return this.config.meters; }
+  has(id) { return this.live.has(id); }
+  cfg(id) { return this.list().find((m) => m.id === id) || null; }
+  get(id) { const m = this.live.get(id); if (!m) throw httpError(404, 'Compteur inconnu'); return m; }
+  file(id) { return path.join(this.dir, `${id}.jsonl`); }
+
+  open(cfg) {
+    const windows = [], f = this.file(cfg.id), limit = Date.now() - KEEP_DAYS * 86400000;
+    let dropped = false;
+    if (depot.existe(f)) {
+      for (const line of depot.lire(f, 'utf8').split('\n')) {
+        if (!line) continue;
+        try { const w = JSON.parse(line); if (w.ts >= limit) windows.push(w); else dropped = true; } catch { /* ligne coupée */ }
+      }
+      if (dropped) depot.ecrire(f, windows.map((w) => `${JSON.stringify(w)}\n`).join(''));
+    }
+    const s = this.saved[cfg.id] || {};
+    const m = { cfg, client: this.client(cfg), windows, current: null, samples: [], lastTotal: s.total ?? null, lastTs: s.ts ?? null,
+      online: false, lastError: null, lastSeen: null, power: null, phases: [], level: null, busy: false };
+    this.live.set(cfg.id, m);
+    return m;
+  }
+
+  newId(name) {
+    const base = slug(name) || 'compteur';
+    let id = `compteur-${base}`;
+    for (let n = 2; this.cfg(id); n++) id = `compteur-${base}-${n}`;
+    return id;
+  }
+
+  add(cfg) {
+    this.list().push(cfg);
+    this.save();
+    return this.open(cfg);
+  }
+
+  // Nouvelle adresse ou nouveau mot de passe : le client est refait, l'historique gardé
+  reconnect(id) { const m = this.get(id); m.client = this.client(m.cfg); m.online = false; m.lastError = null; }
+
+  remove(id) {
+    const i = this.list().findIndex((m) => m.id === id);
+    if (i < 0) throw httpError(404, 'Compteur inconnu');
+    this.list().splice(i, 1);
+    this.live.delete(id);
+    delete this.saved[id];
+    this.persist(true);
+    this.save();
+    try { if (depot.existe(this.file(id))) depot.supprimer(this.file(id)); } catch { /* fichier déjà absent */ }
+  }
+
+  setContract(id, body) {
+    const m = this.get(id);
+    m.cfg.contract = checkContract(body, m.cfg.contract);
+    m.level = null;
+    this.save();
+    return m.cfg.contract;
+  }
+  // Abonnement du compteur ; les prix laissés vides viennent de l'abonnement Senelec choisi pour le site
+  contract(m) {
+    const own = Object.entries(m.cfg.contract || {}).filter(([, v]) => v !== null);
+    return { ...DEFAULTS, ...this.subscription(m.cfg), ...Object.fromEntries(own) };
+  }
+
+  async poll(id, now = null) {
+    const m = this.live.get(id);
+    if (!m || m.busy) return;
+    m.busy = true;
+    try {
+      const s = await m.client.call('Shelly.GetStatus');
+      if (!s['em:0']) throw new Error('Ce module ne donne pas de mesure triphasée');
+      this.sample(m, s, now ?? Date.now());
+      m.online = true; m.lastError = null;
+    } catch (e) {
+      m.online = false; m.lastError = e.message; m.samples = []; m.power = null;
+    } finally { m.busy = false; }
+  }
+
+  tick() { return Promise.all([...this.live.keys()].map((id) => this.poll(id))); }
+
+  sample(m, s, now) {
+    const em = s['em:0'], total = Number(s['emdata:0']?.total_act);
+    const power = Number(em.total_act_power) || 0;
+    m.lastSeen = now;
+    m.power = power;
+    // Ce que le module donne, rien d'inventé : une valeur absente reste null (modèle sans facteur de puissance, par exemple)
+    const num = (x, d = 0) => (Number.isFinite(Number(x)) && x !== null && x !== undefined ? round(Number(x), d) : null);
+    m.phases = ['a', 'b', 'c'].map((p) => ({ v: round(em[`${p}_voltage`]), a: round(em[`${p}_current`], 2), kw: round((em[`${p}_act_power`] || 0) / 1000, 2),
+      kva: num(em[`${p}_aprt_power`] / 1000, 2), pf: num(em[`${p}_pf`], 2), hz: num(em[`${p}_freq`], 2) }));
+    const hzs = m.phases.map((f) => f.hz).filter((x) => x != null);
+    m.extra = { hz: hzs.length ? round(hzs.reduce((a, b) => a + b, 0) / hzs.length, 2) : null, neutralA: num(em.n_current, 2),
+      totalKva: num(em.total_aprt_power / 1000, 2), totalA: num(em.total_current, 2),
+      inKwh: num(Number(s['emdata:0']?.total_act) / 1000, 1), outKwh: num(Number(s['emdata:0']?.total_act_ret) / 1000, 1) };
+    m.samples = [...m.samples.filter((x) => now - x[0] < AVG_MS), [now, power]];
+
+    const start = Math.floor(now / WINDOW_MS) * WINDOW_MS;
+    if (m.current && m.current.ts !== start) this.close(m);
+    const w = m.current || (m.current = { ts: start, first: now, last: now, sum: 0, n: 0, max: 0, wh: 0, peakWh: 0, vaSum: 0, vaN: 0, imb: null });
+    w.last = now; w.sum += power; w.n++; w.max = Math.max(w.max, power);
+    // Puissance apparente et déséquilibre de la tranche (facteur de puissance moyen du mois, rapports) ; absents si le module ne les donne pas
+    const va = Number(em.total_aprt_power);
+    if (Number.isFinite(va) && em.total_aprt_power !== null) { w.vaSum += va; w.vaN++; }
+    const imb = this.imbalance(m.phases);
+    if (imb != null) w.imb = Math.max(w.imb ?? 0, imb);
+
+    // Énergie d'après le compteur cumulé du module : un arrêt de la plateforme n'en fait pas perdre
+    if (Number.isFinite(total)) {
+      if (m.lastTotal !== null && total >= m.lastTotal && now > m.lastTs) {
+        const wh = total - m.lastTotal;
+        w.wh += wh;
+        w.peakWh += wh * peakShare(m.lastTs, now, this.contract(m));
+      }
+      m.lastTotal = total; m.lastTs = now;
+      this.saved[m.cfg.id] = { total, ts: now };
+      this.persist();
+    }
+  }
+
+  persist(force = false) {
+    if (!force && Date.now() - this.savedAt < 60000) return;
+    this.savedAt = Date.now();
+    try { depot.ecrire(this.stateFile, JSON.stringify(this.saved)); } catch { /* disque plein ou lecture seule */ }
+  }
+
+  record(w) {
+    return { ts: w.ts, avgW: Math.round(w.sum / w.n), maxW: Math.round(w.max), wh: round(w.wh, 2), peakWh: round(w.peakWh, 2), span: w.last - w.first,
+      ...(w.vaN ? { va: Math.round(w.vaSum / w.vaN) } : {}), ...(w.imb != null ? { imb: w.imb } : {}) };
+  }
+
+  close(m) {
+    const r = this.record(m.current);
+    m.current = null;
+    m.windows.push(r);
+    try { fs.mkdirSync(this.dir, { recursive: true }); depot.ajouter(this.file(m.cfg.id), `${JSON.stringify(r)}\n`); } catch { /* disque plein */ }
+  }
+
+  // Chiffres d'une période [from, to[
+  period(m, from, to, now = Date.now()) {
+    const c = this.contract(m), limit = c.subscribedKw ? c.subscribedKw * 1000 : null;
+    const list = m.windows.filter((w) => w.ts >= from && w.ts < to);
+    if (m.current && m.current.ts >= from && m.current.ts < to) list.push(this.record(m.current));
+    let wh = 0, peakWh = 0, max = null, exceed = 0, pfWh = 0, vah = 0, imbMax = null, imbSum = 0, imbN = 0;
+    for (const w of list) {
+      wh += w.wh; peakWh += w.peakWh;
+      if (w.span < MIN_SPAN_MS) continue;
+      if (!max || w.avgW > max.avgW) max = w;
+      if (limit && w.avgW > limit) exceed++;
+      if (w.va > 0 && w.wh > 0) { pfWh += w.wh; vah += (w.va * w.span) / 3600000; }
+      if (w.imb != null) { imbMax = Math.max(imbMax ?? 0, w.imb); imbSum += w.imb; imbN++; }
+    }
+    const peakKwh = peakWh / 1000, offKwh = Math.max(0, wh - peakWh) / 1000;
+    const money = (x) => (x == null ? null : Math.round(x));
+    const peakCost = c.peakPrice == null ? null : money(peakKwh * c.peakPrice);
+    const offCost = c.offPrice == null ? null : money(offKwh * c.offPrice);
+    const fixedCost = c.fixedPerKw == null || !c.subscribedKw ? null : money(c.fixedPerKw * c.subscribedKw);
+    const elapsed = Math.max(0, Math.min(to, now) - from);
+    return {
+      peakKwh: round(peakKwh, 2), offKwh: round(offKwh, 2), kwh: round(wh / 1000, 2),
+      maxKw: max ? round(max.avgW / 1000, 1) : null, maxTs: max ? max.ts : null, exceed: limit ? exceed : null,
+      pf: vah > 0 ? round(Math.min(1, pfWh / vah), 2) : null, imbMax, imbAvg: imbN ? Math.round(imbSum / imbN) : null,
+      peakCost, offCost, fixedCost, cost: peakCost == null || offCost == null ? null : peakCost + offCost + (fixedCost || 0),
+      coverage: elapsed ? Math.min(100, Math.round((list.length * WINDOW_MS * 100) / elapsed)) : 0
+    };
+  }
+
+  // Un résumé par jour local de [from, to[ : énergie, part en pointe, puissance maximale (moyenne sur 10 min), dépassements
+  daily(m, from, to, now = Date.now()) {
+    const c = this.contract(m), limit = c.subscribedKw ? c.subscribedKw * 1000 : null;
+    const list = m.windows.filter((w) => w.ts >= from && w.ts < to);
+    if (m.current && m.current.ts >= from && m.current.ts < to) list.push(this.record(m.current));
+    const days = [];
+    for (let t = from; t < to; ) {
+      const next = new Date(new Date(t).getFullYear(), new Date(t).getMonth(), new Date(t).getDate() + 1).getTime();
+      const w = list.filter((x) => x.ts >= t && x.ts < next);
+      let wh = 0, peakWh = 0, max = null, exceed = 0;
+      for (const x of w) {
+        wh += x.wh; peakWh += x.peakWh;
+        if (x.span < MIN_SPAN_MS) continue;
+        if (!max || x.avgW > max.avgW) max = x;
+        if (limit && x.avgW > limit) exceed++;
+      }
+      days.push({ ts: t, measured: w.length > 0, kwh: round(wh / 1000, 2), peakKwh: round(peakWh / 1000, 2), offKwh: round(Math.max(0, wh - peakWh) / 1000, 2),
+        maxKw: max ? round(max.avgW / 1000, 1) : null, maxTs: max ? max.ts : null, exceed, windows: w.length, future: t > now });
+      t = next;
+    }
+    return days;
+  }
+
+  // Courbe de puissance : une valeur par tranche de 10 min de [from, to[ (moyenne et maximum, en kW) ; null = tranche non mesurée
+  curve(m, from, to, now = Date.now()) {
+    const list = m.windows.filter((w) => w.ts >= from && w.ts < to);
+    if (m.current && m.current.ts >= from && m.current.ts < to) list.push(this.record(m.current));
+    const by = new Map(list.map((w) => [w.ts, w]));
+    const out = [];
+    for (let t = Math.ceil(from / WINDOW_MS) * WINDOW_MS; t < to && t <= now; t += WINDOW_MS) {
+      const w = by.get(t);
+      out.push({ ts: t, avgKw: w && w.span >= MIN_SPAN_MS ? round(w.avgW / 1000, 2) : null, maxKw: w && w.span >= MIN_SPAN_MS ? round(w.maxW / 1000, 2) : null });
+    }
+    return out;
+  }
+
+  // Profil par heure du jour sur [from, to[ : puissance moyenne (des moyennes de 10 min) et maximale de chaque heure, en kW
+  profile(m, from, to, now = Date.now()) {
+    const list = m.windows.filter((w) => w.ts >= from && w.ts < to && w.span >= MIN_SPAN_MS);
+    if (m.current && m.current.ts >= from && m.current.ts < to) { const r = this.record(m.current); if (r.span >= MIN_SPAN_MS) list.push(r); }
+    return Array.from({ length: 24 }, (_, h) => {
+      const w = list.filter((x) => new Date(x.ts).getHours() === h);
+      return { hour: h, n: w.length, avgKw: w.length ? round(w.reduce((a, x) => a + x.avgW, 0) / w.length / 1000, 2) : null,
+        maxKw: w.length ? round(Math.max(...w.map((x) => x.avgW)) / 1000, 2) : null };
+    });
+  }
+
+  // Puissance moyenne sur la dernière minute, en kW ; null sans mesure récente
+  recentKw(m, now = Date.now()) {
+    const s = m.samples.filter((x) => now - x[0] < AVG_MS);
+    return m.online && s.length ? s.reduce((a, x) => a + x[1], 0) / s.length / 1000 : null;
+  }
+
+  view(id, now = Date.now()) {
+    const m = this.get(id), c = this.contract(m), kw = this.recentKw(m, now);
+    const link = this.linkState(m.cfg);
+    const d = new Date(now), month = new Date(d.getFullYear(), d.getMonth(), 1).getTime(), day = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const fresh = m.online && now - m.lastSeen < STALE_MS;
+    return {
+      id, name: m.cfg.name, online: fresh, state: fresh ? 'ok' : link?.state === 'waiting' ? 'waiting' : m.lastError ? 'offline' : 'wait',
+      lastSeen: m.lastSeen, lastError: m.lastError, link,
+      powerKw: fresh && m.power != null ? round(m.power / 1000, 1) : null, avgKw: fresh ? round(kw, 1) : null,
+      pct: fresh && kw != null && c.subscribedKw ? Math.round((kw / c.subscribedKw) * 100) : null,
+      phases: fresh ? m.phases : [], extra: fresh ? this.extraView(m, c) : null, contract: c, currency: this.currency(),
+      month: this.period(m, month, now + 1, now), today: this.period(m, day, now + 1, now), week: this.week(m, now)
+    };
+  }
+
+  // Maximum des 7 derniers jours
+  week(m, now) { const p = this.period(m, now - 7 * 86400000, now + 1, now); return { maxKw: p.maxKw, maxTs: p.maxTs }; }
+
+  // Mesures du moment ; les seuils du facteur de puissance et du déséquilibre n'existent que s'ils sont réglés (aucune valeur supposée)
+  extraView(m, c) {
+    const imbalancePct = this.imbalance(m.phases);
+    const pfs = m.phases.map((f) => f.pf).filter((x) => x != null), vs = m.phases.map((f) => f.v).filter((x) => x != null);
+    const pfMin = pfs.length ? Math.min(...pfs) : null;
+    return { ...m.extra, imbalancePct, pfMin, vMin: vs.length ? Math.min(...vs) : null,
+      pfLow: c.pfMin != null && pfMin != null ? pfMin < c.pfMin : null, imbalanceHigh: c.imbalanceMaxPct != null && imbalancePct != null ? imbalancePct > c.imbalanceMaxPct : null };
+  }
+
+  // Déséquilibre des courants : écart maximal à la moyenne, en % de la moyenne ; rien sous 1 A de moyenne (bruit de mesure)
+  imbalance(phases) {
+    const a = phases.map((f) => f.a).filter((x) => x != null);
+    if (a.length < 3) return null;
+    const avg = a.reduce((x, y) => x + y, 0) / a.length;
+    return avg < 1 ? null : Math.round((Math.max(...a.map((x) => Math.abs(x - avg))) / avg) * 100);
+  }
+
+  alerts(now = Date.now()) {
+    const out = [];
+    for (const m of this.live.values()) {
+      const { id, name } = m.cfg, c = this.contract(m), kw = this.recentKw(m, now);
+      if (!m.online) {
+        m.level = null;
+        if (m.lastError && this.linkState(m.cfg)?.state !== 'waiting') out.push({ level: 'critical', deviceId: id, title: `${name} injoignable`, text: m.lastError, action: null });
+        continue;
+      }
+      if (!c.subscribedKw || kw == null) { m.level = null; continue; }
+      const pct = (kw / c.subscribedKw) * 100;
+      // Une alerte levée ne tombe qu'à 3 points sous son seuil : pas de clignotement
+      const over = pct > 100 || (m.level === 'over' && pct > 100 - HYST_PCT);
+      const near = pct >= c.alertPct || (m.level && pct > c.alertPct - HYST_PCT);
+      m.level = over ? 'over' : near ? 'near' : null;
+      if (!m.level) continue;
+      const text = `${nf(kw)} kW sur la dernière minute pour ${nf(c.subscribedKw)} kW souscrits (${Math.round(pct)} %). Arrêtez les équipements non indispensables.`;
+      out.push(over ? { level: 'critical', deviceId: id, title: 'Puissance souscrite dépassée', text, action: null }
+        : { level: 'warning', deviceId: id, title: 'Puissance proche de la souscription', text, action: null });
+    }
+    return out;
+  }
+
+  // Bilan d'une période, pour chaque compteur qui a des mesures
+  report(from, to) {
+    return [...this.live.values()].map((m) => ({ id: m.cfg.id, name: m.cfg.name, contract: this.contract(m), currency: this.currency(), ...this.period(m, from, to) }))
+      .filter((r) => r.kwh > 0 || r.maxKw != null);
+  }
+}
+
+module.exports = { Meters, checkContract, isPeak, peakShare, DEFAULTS, WINDOW_MS };

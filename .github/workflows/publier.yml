@@ -1,0 +1,65 @@
+# Version signée : quand les essais passent sur production, construit l'archive (pages compilées comprises), la signe en Ed25519
+# avec le secret YAX_SIGNATURE_CLE (clé privée PEM, jamais sur une passerelle) et la publie comme release du dépôt.
+# Les passerelles en mode YAX_MAJ=signee vérifient la signature avec la clé publique qu'elles gardent (deploiement/signature.js).
+name: Publier une version signée
+
+on:
+  workflow_run:
+    workflows: [Essais]
+    types: [completed]
+    branches: [production]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publier
+  cancel-in-progress: false
+
+jobs:
+  publier:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || 'production' }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Pages compilées
+        working-directory: frontend
+        run: npm ci && npm run build
+      - name: Archive
+        run: |
+          set -eu
+          commit=$(git rev-parse HEAD)
+          rm -rf "$RUNNER_TEMP/arbre" && mkdir "$RUNNER_TEMP/arbre"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/arbre"
+          rm -rf "$RUNNER_TEMP/arbre/.github" "$RUNNER_TEMP/arbre/docs" "$RUNNER_TEMP/arbre/frontend/src" "$RUNNER_TEMP/arbre/frontend/tests"
+          cp -a frontend/dist "$RUNNER_TEMP/arbre/frontend/dist"
+          echo "$commit" > "$RUNNER_TEMP/arbre/.version"
+          mkdir -p "$RUNNER_TEMP/sortie"
+          tar -czf "$RUNNER_TEMP/sortie/yaxaanaal.tar.gz" -C "$RUNNER_TEMP/arbre" .
+          echo "COMMIT=$commit" >> "$GITHUB_ENV"
+      - name: Signature
+        env:
+          CLE: ${{ secrets.YAX_SIGNATURE_CLE }}
+        run: |
+          set -eu
+          [ -n "$CLE" ] || { echo "Secret YAX_SIGNATURE_CLE absent : rien n'est publié."; exit 1; }
+          umask 077
+          printf '%s\n' "$CLE" > "$RUNNER_TEMP/cle.pem"
+          # Le numéro de version croît avec le temps : une passerelle refuse toute version plus ancienne que celle en place
+          node deploiement/signature.js signer --archive "$RUNNER_TEMP/sortie/yaxaanaal.tar.gz" --version "$(date -u +%s)" --commit "$COMMIT" --cle "$RUNNER_TEMP/cle.pem" --sortie "$RUNNER_TEMP/sortie"
+          rm -f "$RUNNER_TEMP/cle.pem"
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          tag="v$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).version)' "$RUNNER_TEMP/sortie/manifeste.json")"
+          gh release create "$tag" "$RUNNER_TEMP/sortie/yaxaanaal.tar.gz" "$RUNNER_TEMP/sortie/manifeste.json" "$RUNNER_TEMP/sortie/manifeste.json.sig" \
+            --title "Version $tag" --notes "Commit $COMMIT" --target "$COMMIT" --latest

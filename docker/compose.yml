@@ -1,0 +1,62 @@
+# Yaxaanaal version 2, à côté de la version 1 : autres ports, autres données. Installation : docker/installer.sh
+name: yaxaanaal-v2
+services:
+  base:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: yaxaanaal
+      POSTGRES_USER: yaxaanaal_app
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres
+    secrets: [postgres]
+    ports: ["127.0.0.1:${PG_PORT:-5433}:5432"]
+    volumes: ["base:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "yaxaanaal_app", "-d", "yaxaanaal"]
+      interval: 5s
+      retries: 24
+
+  fichiers:
+    # MinIO ne publie plus ses images : celle de Chainguard, figée sur sa version exacte
+    image: cgr.dev/chainguard/minio@sha256:8f5871e8b468f4495c6c25abd7823e8b41dd8e74eb3c6befc0447a22bcb24ad5
+    user: "0:0"
+    restart: unless-stopped
+    command: server /data
+    environment:
+      MINIO_ROOT_USER_FILE: /run/secrets/minio_utilisateur
+      MINIO_ROOT_PASSWORD_FILE: /run/secrets/minio_motdepasse
+      MINIO_BROWSER: "off"
+    secrets: [minio_utilisateur, minio_motdepasse]
+    ports: ["127.0.0.1:${S3_PORT:-9010}:9000"]
+    volumes: ["fichiers:/data"]
+
+  passerelle:
+    build: ..
+    image: yaxaanaal-v2
+    restart: unless-stopped
+    # Réseau du serveur : la passerelle voit la vraie adresse des visiteurs, et le tunnel SSH reste « local »
+    network_mode: host
+    environment:
+      TZ: Africa/Dakar
+      YAX_CONFIG: /donnees/config.json
+      YAX_SUPERVISED: "1"
+      YAX_ADRESSE: ${ADRESSE:-}
+      PORT: ${PORT_HTTP:-8080}
+      HTTPS_PORT: ${PORT_HTTPS:-8443}
+      YAX_PG_PORT: ${PG_PORT:-5433}
+      YAX_S3_PORT: ${S3_PORT:-9010}
+    secrets: [postgres, minio_utilisateur, minio_motdepasse]
+    volumes: ["donnees:/donnees"]
+    depends_on:
+      base: { condition: service_healthy }
+      fichiers: { condition: service_started }
+
+secrets:
+  postgres: { file: "${SECRETS:-/opt/yaxaanaal-v2-secrets}/postgres" }
+  minio_utilisateur: { file: "${SECRETS:-/opt/yaxaanaal-v2-secrets}/minio_utilisateur" }
+  minio_motdepasse: { file: "${SECRETS:-/opt/yaxaanaal-v2-secrets}/minio_motdepasse" }
+
+volumes:
+  base:
+  fichiers:
+  donnees:

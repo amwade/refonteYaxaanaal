@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr" data-app="login">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Installer le certificat · Yaxaanaal</title>
+  <link rel="icon" href="/img/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <meta name="theme-color" content="#0A1220">
+  <script src="/theme.js"></script>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="login-body">
+<main class="login cert-page">
+  <div class="login-brand">
+    <img class="login-logo" src="/img/logo-160.png" srcset="/img/logo-320.png 2x, /img/logo-480.png 3x" width="160" height="160" alt="Yaxaanaal">
+  </div>
+
+  <div class="card login-card stack">
+    <div>
+      <h1>Connexion sécurisée (HTTPS)</h1>
+      <p class="muted small" id="cert-sub">Chargement…</p>
+    </div>
+    <div id="cert-ok" class="stack" hidden>
+      <p>La passerelle chiffre ses échanges avec son propre certificat. Pour que ce téléphone ou ce PC lui fasse confiance (sans alerte de sécurité, et pour installer Yaxaanaal comme une application), installez <b>une seule fois</b> le certificat de son autorité locale.</p>
+      <dl class="kv small">
+        <dt>Autorité</dt><dd id="cert-name">–</dd>
+        <dt>Valable jusqu'au</dt><dd id="cert-until">–</dd>
+        <dt>Empreinte SHA-256</dt><dd class="num cert-fp" id="cert-fp">–</dd>
+      </dl>
+      <p class="hint">N'installez ce certificat que sur les téléphones et ordinateurs de votre site, et vérifiez que son empreinte est la même que dans le back-office (Paramètres du site → Accès à distance et HTTPS).</p>
+      <a class="btn-primary" href="/certificat/yaxaanaal-autorite.crt" download>Télécharger le certificat</a>
+
+      <details class="cert-how"><summary>Android</summary>
+        <ol>
+          <li>Téléchargez le certificat avec le bouton ci-dessus.</li>
+          <li>Ouvrez <b>Paramètres</b>, puis cherchez « certificat » (souvent <i>Sécurité → Plus de paramètres de sécurité → Chiffrement et identifiants → Installer un certificat</i>).</li>
+          <li>Choisissez <b>Certificat CA</b>, confirmez <b>Installer quand même</b>, puis sélectionnez le fichier <code>yaxaanaal-autorite.crt</code>.</li>
+          <li>Rouvrez Yaxaanaal avec l'adresse en <code>https://</code> ci-dessous.</li>
+        </ol>
+      </details>
+      <details class="cert-how"><summary>iPhone et iPad</summary>
+        <ol>
+          <li>Ouvrez cette page dans <b>Safari</b> et touchez <b>Télécharger le certificat</b>, puis <b>Autoriser</b>.</li>
+          <li>Ouvrez <b>Réglages → Profil téléchargé → Installer</b> (le code du téléphone est demandé).</li>
+          <li>Puis <b>Réglages → Général → Informations → Réglages des certificats</b> : activez « Yaxaanaal - autorité locale ».</li>
+        </ol>
+      </details>
+      <details class="cert-how"><summary>Windows</summary>
+        <ol>
+          <li>Ouvrez le fichier téléchargé, puis <b>Installer le certificat</b> → <b>Utilisateur actuel</b>.</li>
+          <li>Choisissez <b>Placer tous les certificats dans le magasin suivant</b> → <b>Autorités de certification racines de confiance</b>, puis <b>Terminer</b> et confirmez.</li>
+          <li>Fermez puis rouvrez le navigateur. Firefox a sa propre liste : <i>Paramètres → Vie privée et sécurité → Certificats → Afficher les certificats → Autorités → Importer</i>.</li>
+        </ol>
+      </details>
+      <details class="cert-how"><summary>Mac</summary>
+        <ol>
+          <li>Ouvrez le fichier téléchargé : il s'ajoute au trousseau <b>session</b>.</li>
+          <li>Dans <b>Trousseaux d'accès</b>, ouvrez « Yaxaanaal - autorité locale », section <b>Se fier</b> : <b>Toujours approuver</b>.</li>
+        </ol>
+      </details>
+    </div>
+    <p id="cert-custom" hidden>La passerelle utilise un certificat fourni par votre installateur : rien à installer sur ce poste.</p>
+    <p id="cert-off" hidden>HTTPS n'est pas en service sur cette passerelle.</p>
+    <a class="btn-ghost" id="cert-open" hidden>Ouvrir Yaxaanaal en HTTPS</a>
+    <p class="hint" id="cert-app" hidden>Pour l'avoir comme une application : sur Android (Chrome), menu <b>⋮ → Installer l'application</b> ; sur iPhone (Safari), <b>Partager → Sur l'écran d'accueil</b>.</p>
+  </div>
+
+  <a class="login-back" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Retour à la supervision</a>
+</main>
+<script src="/certificat.js"></script>
+</body>
+</html>

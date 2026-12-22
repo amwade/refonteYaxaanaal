@@ -1,0 +1,53 @@
+node_modules/
+backend/data/*
+!backend/data/.gitkeep
+*.log
+# go2rtc : programme externe propre à chaque machine (voir README, § 9)
+bin/
+.DS_Store
+# Secrets : mots de passe des appareils, jeton du bot Telegram, mot de passe SMTP. Modèle sans secret : config.exemple.json
+config.json
+config-*.json
+config.*.json
+!config.exemple.json
+# Sauvegardes chiffrées et réglages propres au poste de Claude Code
+*.yaxsave
+.claude/settings.local.json
+# Fichiers temporaires des écritures sûres (lib/fichiers.js)
+*.tmp
+
+# Front Vue : dépendances et pages construites
+frontend/dist/
+frontend/dist-essai/
+# Réglage des bases, propre à chaque machine (modèle : backend/stockage.exemple.json)
+backend/stockage.json
+frontend/dist-neuf/
+docker/.env
+
+# Moteur de reconnaissance : bibliothèques et modèles installés par backend/ia/installer.sh
+backend/ia/.venv/
+backend/ia/modeles/
+
+# Rapports de l'outil de diagnostic (données du site)
+diagnostic-*.json
+
+# Refonte : secrets et données qui ne doivent jamais partir (ajouté le 22 déc. 2026)
+.env
+.env.*
+!.env.exemple
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+!frontend/pages/**/*.crt
+**/data/tls/
+**/comptes.json
+**/mise-en-service.json
+**/stockage.json
+!**/stockage.exemple.json
+*.sql
+*.dump
+backups/
+.venv/
+__pycache__/

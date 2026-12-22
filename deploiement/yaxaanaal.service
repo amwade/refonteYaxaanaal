@@ -1,0 +1,30 @@
+# Passerelle Yaxaanaal (Linux, systemd). À copier dans /etc/systemd/system/ (README, § 8).
+# Code dans /opt/yaxaanaal (dépôt git, mis à jour par yaxaanaal-maj.timer) ; configuration et données hors du code,
+# dans /var/lib/yaxaanaal : une mise à jour ne les touche jamais.
+[Unit]
+Description=Passerelle Yaxaanaal
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=yaxaanaal
+Group=yaxaanaal
+WorkingDirectory=/opt/yaxaanaal
+Environment=YAX_CONFIG=/var/lib/yaxaanaal/config.json
+# Heure des horaires, plannings et bilans : celle du Sénégal, même sur un serveur loué en Europe
+Environment=TZ=Africa/Dakar
+ExecStart=/usr/bin/node /opt/yaxaanaal/server.js
+# Ports 80 et 443 sans root (serveur en ligne, deploiement/installer-serveur.sh) ; sans effet sur 3000 et 3443
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+# Aussi après une restauration de sauvegarde : la passerelle s'arrête et systemd la relance
+Restart=always
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

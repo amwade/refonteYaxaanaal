@@ -1,0 +1,20 @@
+# Mise à jour continue de Yaxaanaal depuis la branche production (deploiement/mettre-a-jour.sh), lancée par
+# yaxaanaal-maj.timer. Journal : journalctl -u yaxaanaal-maj
+[Unit]
+Description=Mise à jour de la passerelle Yaxaanaal
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=yaxaanaal
+Group=yaxaanaal
+Environment=YAX_CODE=/opt/yaxaanaal
+Environment=YAX_CONFIG=/var/lib/yaxaanaal/config.json
+Environment=YAX_BRANCHE=production
+Environment=YAX_FENETRE=21-6
+# Mises à jour signées : YAX_MAJ=signee et YAX_DEPOT=<propriétaire>/<dépôt> dans /etc/yaxaanaal/maj.env (facultatif)
+EnvironmentFile=-/etc/yaxaanaal/maj.env
+# Fenêtre de nuit à l'heure du Sénégal
+Environment=TZ=Africa/Dakar
+ExecStart=/opt/yaxaanaal/deploiement/mettre-a-jour.sh

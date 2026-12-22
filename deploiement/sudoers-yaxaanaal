@@ -1,0 +1,3 @@
+# /etc/sudoers.d/yaxaanaal (0440, vérifié par visudo -cf) : le compte de la passerelle peut seulement relancer son
+# service, pour la mise à jour continue. Aucun autre droit.
+yaxaanaal ALL=(root) NOPASSWD: /usr/bin/systemctl restart yaxaanaal.service

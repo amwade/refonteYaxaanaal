@@ -1,0 +1,105 @@
+'use strict';
+// Compteurs généraux : accès au module (réseau local, boîtier de site ou liaison par Internet) et relevés
+const { ShellyClient } = require('../adapter/shelly');
+const { Meters, DEFAULTS, peakShare } = require('./compteurs');
+const { entry } = require('./tarifs');
+
+const DAY_MS = 86400000;
+// Consommation mesurée d'un site, pour le prix du kWh de son abonnement : compteur général (mois en cours et mois précédent,
+// part en pointe) ; sans compteur, part en pointe d'après les équipements des 30 derniers jours. Gardée 5 minutes.
+function measureCache(app) {
+  const cache = new Map();
+  const read = (site, now) => {
+    const d = new Date(now), month = new Date(d.getFullYear(), d.getMonth(), 1).getTime(), prev = new Date(d.getFullYear(), d.getMonth() - 1, 1).getTime();
+    const meter = app.meters.list().find((m) => app.localSites.of(m) === site);
+    if (meter) {
+      const live = app.meters.get(meter.id), cur = app.meters.period(live, month, now + 1, now), last = app.meters.period(live, prev, month, now);
+      const both = cur.kwh + last.kwh;
+      return { monthKwh: cur.coverage ? cur.kwh : null, prevKwh: last.coverage >= 80 ? last.kwh : null,
+        peakShare: both > 1 ? (cur.peakKwh + last.peakKwh) / both : null };
+    }
+    let wh = 0, peak = 0;
+    for (const dev of app.devices.values()) {
+      if (app.localSites.of(dev.cfg) !== site) continue;
+      for (const b of app.store.history(dev.cfg.id, now - 30 * DAY_MS)) {
+        const e = b.energyWh || 0;
+        wh += e; peak += e * peakShare(b.ts, b.ts + app.BUCKET_MIN * 60000, DEFAULTS);
+      }
+    }
+    return { peakShare: wh > 0 ? peak / wh : null };
+  };
+  return (site) => {
+    const now = Date.now(), hit = cache.get(site);
+    if (hit && now - hit.at < 300000) return hit.value;
+    const value = read(site, now);
+    cache.set(site, { at: now, value });
+    return value;
+  };
+}
+
+exports.fonctions = (app) => {
+app.meterClient = (cfg) => (app.isLink(cfg.host) ? app.liens.client(app.linkIdOf(cfg.host))
+  : new ShellyClient({ host: cfg.host, password: cfg.password, via: cfg.via }));
+// Rapport mensuel d'un compteur : format « pdf » ou « xlsx », { file, name, type }
+app.meterReportFile = function meterReportFile(id, ym, format, now = Date.now()) {
+  const rapport = require('./rapport-compteur');
+  const ymOk = app.economies.check(ym, now), site0 = app.localSites.of(app.meters.cfg(id));
+  let trackedKwh = null;
+  try { const t = app.economies.month(ymOk, now, site0).totals?.wh; trackedKwh = t == null ? null : t / 1000; } catch { /* sans bilan : pas de comparaison */ }
+  const d = rapport.collect(app.meters, id, ymOk, now, { trackedKwh }), site = app.siteIdentity(app.localSites.of(app.meters.cfg(id)));
+  const base = `yaxaanaal-compteur-${app.slugify(d.name)}-${d.ym}`;
+  if (format === 'pdf') return { buffer: rapport.buildPdf(d, site, now), name: `${base}.pdf`, type: 'application/pdf' };
+  return { buffer: require('../../../core/xlsx').buildWorkbook(rapport.sheets(d, site, now)), name: `${base}.xlsx`, type: app.XLSX_MIME };
+};
+// Tranches de 10 min d'un compteur sur une période, en CSV (séparateur « ; », virgule décimale, ouvert tel quel par Excel en français)
+app.meterCsv = function meterCsv(id, from, to, now = Date.now()) {
+  const m = app.meters.get(id), c = app.meters.contract(m);
+  const fr = (x, d) => (x == null ? '' : String(Math.round(x * 10 ** d) / 10 ** d).replace('.', ','));
+  const list = m.windows.filter((w) => w.ts >= from && w.ts < to);
+  const lines = ['Début de la tranche;Puissance moyenne (kW);Puissance maximale (kW);Énergie (kWh);Dont heures de pointe (kWh);Puissance apparente (kVA);Déséquilibre des courants (%)',
+    ...list.map((w) => [new Date(w.ts).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }), fr(w.avgW / 1000, 2), fr(w.maxW / 1000, 2), fr(w.wh / 1000, 3), fr(w.peakWh / 1000, 3), fr(w.va == null ? null : w.va / 1000, 2), w.imb ?? ''].join(';'))];
+  const day = (t) => new Date(t).toISOString().slice(0, 10);
+  return { buffer: Buffer.from(`﻿${lines.join('\r\n')}\r\n`, 'utf8'), name: `yaxaanaal-compteur-${app.slugify(m.cfg.name)}-${day(from)}-${day(to - 1)}.csv`, type: 'text/csv; charset=utf-8' };
+};
+// Rapport mensuel du courant (coupures, tensions) d'un site ou de toute la passerelle
+app.powerReportFile = function powerReportFile(ym, site, format, now = Date.now()) {
+  const rapport = require('./rapport-courant');
+  const d = rapport.collect(app.power, app.economies.check(ym, now), site || null, now), id = app.siteIdentity(site || null);
+  const base = `yaxaanaal-courant-${d.ym}`;
+  if (format === 'pdf') return { buffer: rapport.buildPdf(d, id, now), name: `${base}.pdf`, type: 'application/pdf' };
+  return { buffer: require('../../../core/xlsx').buildWorkbook(rapport.sheets(d, id, now)), name: `${base}.xlsx`, type: app.XLSX_MIME };
+};
+app.meterOfLink = (id) => (app.config.meters || []).find((m) => m.host === `lien:${id}`) || null;
+// Vue d'un compteur : la supervision n'a ni adresse, ni boîtier, ni détail d'erreur
+// Énergie du jour des équipements suivis du site (kWh), gardée 30 s : sert à dire ce que le compteur général compte en plus
+const trackedCache = new Map();
+function trackedToday(site) {
+  const c = trackedCache.get(site);
+  if (c && Date.now() - c.at < 30000) return c.v;
+  let v = null;
+  try { v = Math.round(app.energyToday(Date.now(), site).wh / 100) / 10; } catch { /* pas de mesure d'équipement */ }
+  trackedCache.set(site, { at: Date.now(), v });
+  return v;
+}
+app.meterView = function meterView(id, full) {
+  const cfg = app.meters.cfg(id), v = { ...app.meters.view(id), site: app.localSites.of(cfg) };
+  v.trackedKwh = trackedToday(v.site);
+  v.shed = app.shedder ? { mode: app.shedder.settings(id).mode, count: app.shedder.activeCount(id) } : null;
+  v.lastError = full ? v.lastError : null;
+  v.link = v.link ? { state: v.link.state, since: v.link.since } : null;
+  if (full) Object.assign(v, { host: app.isLink(cfg.host) ? null : cfg.host, internet: app.isLink(cfg.host), via: cfg.via || null, boxName: cfg.via ? app.boxName(cfg.via) : null });
+  return v;
+};
+};
+
+exports.demarrer = (app) => {
+app.meters = new Meters({ config: app.config, save: app.saveConfig, dataDir: app.DATA_DIR, client: app.meterClient, logEvent: app.logEvent,
+  linkState: (cfg) => (app.isLink(cfg.host) ? app.liens.state(app.linkIdOf(cfg.host)) : null), currency: () => app.config.currency || 'FCFA',
+  subscription: (cfg) => {
+    const plan = app.localSites.plan(app.localSites.of(cfg));
+    return plan?.peak == null ? {} : { peakPrice: plan.peak, offPrice: plan.off, fixedPerKw: entry(plan.code).fixedPerKw };
+  } });
+app.localSites.measure = measureCache(app);
+app.meters.tick();
+setInterval(() => app.meters.tick(), app.pollMs);
+};

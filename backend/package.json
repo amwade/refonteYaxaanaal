@@ -1,0 +1,18 @@
+{
+  "name": "yaxaanaal-shelly-bridge",
+  "version": "1.0.0",
+  "description": "Passerelle locale entre les Shelly Gen2/Gen3 et la plateforme Yaxaanaal",
+  "main": "server.js",
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/lancer.mjs",
+    "demo": "node tools/mock-shelly.js"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
+  }
+}

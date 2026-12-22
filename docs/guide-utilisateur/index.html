@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Yaxaanaal : guide d'utilisation</title>
+<style>
+@page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+:root { --ink: #0f1b2d; --soft: #4b5b70; --line: #dde4ed; --accent: #09788f; --warn: #a15c00; --bg: #f3f6fa; }
+* { box-sizing: border-box; }
+body { font: 10.5pt/1.5 Inter, "Helvetica Neue", Arial, sans-serif; color: var(--ink); margin: 0; }
+h1, h2, h3 { font-family: Manrope, Inter, Arial, sans-serif; line-height: 1.2; }
+h1 { font-size: 24pt; margin: 0 0 6pt; }
+h2 { font-size: 17pt; margin: 0 0 8pt; padding-top: 4pt; border-top: 2pt solid var(--accent); break-after: avoid; }
+h3 { font-size: 12.5pt; margin: 12pt 0 4pt; break-after: avoid; }
+h4 { font-size: 10.5pt; margin: 10pt 0 2pt; break-after: avoid; }
+section.chap { margin-top: 18pt; }
+section.chap.page { break-before: page; }
+p, li { orphans: 3; widows: 3; }
+ul, ol { padding-left: 16pt; margin: 4pt 0 8pt; }
+li { margin: 2pt 0; }
+code { font: 9pt "SF Mono", Menlo, monospace; background: var(--bg); padding: 0 3pt; border-radius: 3pt; }
+figure { margin: 6pt 0 8pt; break-inside: avoid; }
+figure img { width: 86%; margin: 0 auto; border: 1pt solid var(--line); border-radius: 4pt; display: block; }
+figure.etroit img { width: 34%; }
+figure.duo { display: flex; gap: 8pt; }
+figure.duo img { width: 49%; margin: 0; }
+figcaption { font-size: 9pt; color: var(--soft); margin-top: 3pt; text-align: center; }
+table { border-collapse: collapse; width: 100%; margin: 6pt 0 10pt; font-size: 9.5pt; break-inside: avoid; }
+th, td { border: 1pt solid var(--line); padding: 4pt 6pt; text-align: left; vertical-align: top; }
+th { background: var(--bg); }
+.note { border-left: 3pt solid var(--accent); background: var(--bg); padding: 6pt 10pt; margin: 8pt 0; break-inside: avoid; }
+.limite { border-left: 3pt solid var(--warn); background: #fbf3e6; padding: 6pt 10pt; margin: 8pt 0; break-inside: avoid; }
+.couv { min-height: 240mm; display: flex; flex-direction: column; justify-content: center; }
+.couv p { color: var(--soft); font-size: 12pt; max-width: 130mm; }
+.sommaire a { color: var(--accent); text-decoration: none; border-bottom: 1pt solid var(--line); }
+.sommaire a:hover { border-bottom-color: var(--accent); }
+.sommaire li { margin: 3pt 0; }
+</style>
+</head>
+<body>
+
+<div class="couv">
+<h1>Yaxaanaal</h1>
+<p style="font-size:16pt;color:var(--ink)">Guide d'utilisation de la plateforme</p>
+<p>Domotique et énergie, vidéosurveillance, alarme, contrôle d'accès et scénarios, module par module.</p>
+<p>Version décrite : dépôt <code>main</code>, commit <code>2db188e</code>, 17 décembre 2026.<br>
+Les captures viennent d'un banc d'essai avec des appareils simulés (aucune donnée réelle, aucun nom de personne réel).</p>
+<p style="margin-top:40pt;color:var(--ink);font-size:11pt">Ahmed M. WADE<br><span style="color:var(--soft);font-size:10pt">© 2026 Ahmed M. WADE. Tous droits réservés.</span></p>
+</div>
+
+<section class="chap page sommaire">
+<h2>Sommaire</h2>
+<ol>
+<li><a href="#ch1">À lire d'abord : public, vocabulaire, ce qui est vérifié</a></li>
+<li><a href="#ch2">Vue d'ensemble : les deux interfaces, les rôles, les modules</a></li>
+<li><a href="#ch3">Connexion et comptes</a></li>
+<li><a href="#ch4">La supervision (consultation)</a></li>
+<li><a href="#ch5">Domotique et énergie</a></li>
+<li><a href="#ch6">Vidéosurveillance</a></li>
+<li><a href="#ch7">Alarme</a></li>
+<li><a href="#ch8">Contrôle d'accès et pointage</a></li>
+<li><a href="#ch9">Scénarios, dont les scénarios déclenchés par un capteur</a></li>
+<li><a href="#ch10">Rapports et exports</a></li>
+<li><a href="#ch11">Paramètres du site : horaires, sites, tarif, objectif, accès à distance</a></li>
+<li><a href="#ch12">Envoi des alertes (Telegram et e-mail)</a></li>
+<li><a href="#ch13">Sauvegarde et restauration</a></li>
+<li><a href="#ch14">Plusieurs sites, boîtier de site et modules par Internet</a></li>
+<li><a href="#ch15">Sécurité et vie privée</a></li>
+<li><a href="#ch16">Limites connues et points non vérifiés</a></li>
+</ol>
+</section>
+
+<section class="chap page">
+<h2 id="ch1">1. À lire d'abord</h2>
+<h3>À qui s'adresse ce guide</h3>
+<p>Aux administrateurs et gestionnaires d'un site (établissement public, entreprise, hôtel, maison) qui installent et exploitent Yaxaanaal, et aux opérateurs qui l'utilisent au quotidien. Il décrit l'application telle qu'elle est dans le dépôt à la date indiquée sur la couverture.</p>
+<h3>Vocabulaire</h3>
+<p>Un seul terme est employé pour chaque notion, dans l'application comme dans ce guide.</p>
+<table>
+<tr><th>Terme</th><th>Sens</th></tr>
+<tr><td>Module</td><td>Le boîtier de mesure ou de relais, branché sur le réseau Wi-Fi.</td></tr>
+<tr><td>Équipement</td><td>Ce qui est branché et suivi (climatiseur, éclairage, prise, chauffe-eau, pompe). Un équipement par relais.</td></tr>
+<tr><td>Appareil</td><td>Tout matériel du réseau : module, caméra, centrale, terminal. Jamais utilisé pour un équipement.</td></tr>
+<tr><td>Capteur</td><td>Capteur Bluetooth (température, humidité, mouvement, luminosité) relayé par un module.</td></tr>
+<tr><td>Centrale</td><td>La centrale d'alarme.</td></tr>
+<tr><td>Terminal</td><td>Le lecteur du contrôle d'accès (visage, empreinte, badge).</td></tr>
+<tr><td>Site</td><td>Un lieu avec ses horaires, son tarif du kWh et sa partie du bilan mensuel. Une passerelle peut en suivre plusieurs.</td></tr>
+<tr><td>Bâtiment, pièce</td><td>Le lieu d'un équipement dans un site.</td></tr>
+<tr><td>Passerelle</td><td>Le programme (sur un PC ou un petit ordinateur du site) qui parle aux appareils et sert les pages.</td></tr>
+<tr><td>Boîtier de site</td><td>Petit appareil (Raspberry Pi) posé sur le site, qui relie ses caméras, centrales et terminaux à une plateforme en ligne.</td></tr>
+</table>
+<h3>Couleurs d'état</h3>
+<p>Vert : en ligne ou en marche normale. Orange : hors horaires et alertes. Rouge : erreur. Chaque couleur est accompagnée d'un texte ou d'une icône.</p>
+<h3>Ce qui a été vérifié</h3>
+<div class="limite"><p><strong>Ces captures viennent d'un banc d'essai.</strong> Les modules, caméras, centrale et terminal sont des simulateurs lancés sur un Mac. Les 30 jours d'historique des graphiques ont été fabriqués pour l'illustration. Les points non essayés sur du matériel réel sont listés au chapitre 16.</p></div>
+</section>
+
+<section class="chap">
+<h2 id="ch2">2. Vue d'ensemble</h2>
+<h3>Deux interfaces</h3>
+<ul>
+<li><strong>La supervision</strong> (adresse <code>/</code>) : consultation de l'énergie, de la vidéo, de l'état des alarmes et des portes. Elle ne permet ni ajout, ni réglage, ni export. Sans session ouverte, elle ne montre aucun nom de personne, aucune adresse, aucun identifiant. Avec une session, les interrupteurs des équipements apparaissent.</li>
+<li><strong>Le back-office</strong> (adresse <code>/admin/</code>) : toutes les commandes (relais, minuterie, armement, ouverture de porte), les ajouts, les réglages, les exports, les personnes, les paramètres du site et les comptes. Il demande une connexion.</li>
+</ul>
+<figure><img src="img/adm-vue.jpg" alt="Vue d'ensemble du back-office"><figcaption>Vue d'ensemble du back-office : indicateurs des quatre modules, alertes à traiter et journal des actions.</figcaption></figure>
+<h3>Les rôles</h3>
+<table>
+<tr><th>Rôle</th><th>Peut</th></tr>
+<tr><td>Opérateur</td><td>Consulter, commander les relais, la minuterie, l'alarme et les portes.</td></tr>
+<tr><td>Gestionnaire de site</td><td>Tout ce que fait l'opérateur, plus les réglages, horaires, plannings, fiches, scénarios, personnes, rapports et exports.</td></tr>
+<tr><td>Administrateur</td><td>Tout, plus les comptes, l'ajout et le retrait de modules, l'envoi des alertes, l'accès à distance et la sauvegarde.</td></tr>
+</table>
+<p>Les droits sont vérifiés par le serveur (réponse 403 si le rôle est insuffisant), pas seulement masqués à l'écran. Depuis Internet, l'administrateur peut en plus limiter un rôle à l'état seulement pour la vidéosurveillance, l'alarme et le contrôle d'accès (voir le chapitre 3).</p>
+<h3>Le menu</h3>
+<p>Le menu est une colonne d'icônes de 80 px avec une info-bulle au survol et au clavier. Le bouton <em>Déplier le menu</em> l'élargit, et ce choix est gardé par poste pour les deux interfaces. Le thème est sombre par défaut ; le thème clair est un bouton du menu. Sur téléphone, une barre d'icônes en bas remplace le menu.</p>
+</section>
+
+<section class="chap">
+<h2 id="ch3">3. Connexion et comptes</h2>
+<figure class="etroit"><img src="img/connexion.jpg" alt="Page de connexion"><figcaption>Page de connexion.</figcaption></figure>
+<h3>Premier compte</h3>
+<p>Le premier compte (administrateur) se crée depuis le PC de la passerelle, ou depuis un poste du réseau local avec le <em>code de mise en service</em> écrit dans le journal de démarrage. Il ne se crée jamais depuis l'extérieur.</p>
+<h3>Connexion, double authentification, mot de passe oublié</h3>
+<ul>
+<li>Après 5 erreurs depuis un poste, ou 10 pour un identifiant, la connexion est bloquée 5 minutes.</li>
+<li><strong>Double authentification</strong> (application TOTP) : à activer dans <em>Mon compte</em>. Dix codes de secours sont donnés une seule fois. Un administrateur peut l'exiger de tous les administrateurs.</li>
+<li><strong>Mot de passe oublié</strong> : un code de 10 signes est envoyé par e-mail si le compte a une adresse et si la messagerie est réglée (chapitre 12). La réponse est la même que le compte existe ou non.</li>
+<li>La session se ferme après 30 minutes d'inactivité, et au plus tard après 12 heures.</li>
+</ul>
+<h3>Gérer les comptes</h3>
+<figure><img src="img/adm-comptes-1.jpg" alt="Page Comptes"><figcaption>Back-office, Comptes : carte « Sécurité des comptes » (double authentification exigée, accès support) et tableau des comptes.</figcaption></figure>
+<figure><img src="img/adm-compte-modifier.jpg" alt="Fenêtre Modifier un compte"><figcaption>Fenêtre « Modifier » d'un compte : adresse e-mail, rôle, sites permis, mot de passe, double authentification, suppression.</figcaption></figure>
+<ul>
+<li><em>Ajouter un compte</em> : nom, identifiant, rôle. Le dernier administrateur ne peut pas être supprimé ni rétrogradé.</li>
+<li><em>Ouvrir un accès support</em> : compte temporaire de 1 à 7 jours pour le fournisseur, avec un mot de passe de 16 signes montré une seule fois. Il ne gère aucun compte et s'efface à l'échéance.</li>
+<li>Tout changement de mot de passe ou retrait de la double authentification ferme les sessions du compte.</li>
+</ul>
+<h3>Accès depuis Internet</h3>
+<p>Un administrateur choisit, pour chaque site, ce que les gestionnaires et les opérateurs voient de la vidéosurveillance, de l'alarme et du contrôle d'accès quand ils se connectent depuis Internet. Par défaut, tout est autorisé : rien ne change tant qu'une case n'est pas décochée.</p>
+<figure><img src="img/adm-internet-carte.jpg" alt="Carte Accès depuis Internet"><figcaption>Comptes, carte « Accès depuis Internet » : une ligne par site et par module, une case « Contenu » par rôle. Ici, les opérateurs n'ont plus le contenu de la vidéosurveillance ni du contrôle d'accès.</figcaption></figure>
+<p>Quand la case d'un module est décochée pour un rôle, le compte de ce rôle voit seulement l'état depuis Internet :</p>
+<ul>
+<li><em>Vidéosurveillance</em> : la caméra est listée, en ligne ou hors ligne. Ni image, ni vidéo, ni réglage, ni contrôle de la caméra.</li>
+<li><em>Alarme</em> : l'état de chaque partition (armée, désarmée, alarme). Ni zones, ni détecteurs, ni commande.</li>
+<li><em>Contrôle d'accès</em> : les terminaux, en ligne ou non. Ni passages, ni personnes, ni pointage, ni ouverture de porte.</li>
+</ul>
+<p>Un message « Contenu non autorisé depuis Internet : seul l'état est visible » s'affiche à la place du contenu. Le serveur refuse aussi les demandes directes (403). Le journal et les alertes que voit ce compte ne contiennent plus les événements de ces modules.</p>
+<p>Le réseau local, le PC de la passerelle et les administrateurs ne sont jamais limités. Sur un serveur en ligne, tout poste autre que le serveur lui-même compte comme Internet.</p>
+<figure><img src="img/adm-internet-compte.jpg" alt="Fenêtre Accès depuis Internet d'un compte"><figcaption>Comptes, Modifier, « Accès depuis Internet » : exception pour un compte déjà créé.</figcaption></figure>
+<p>Pour un compte existant, l'exception se règle dans <em>Modifier</em> puis <em>Accès depuis Internet</em>. Pour chaque module, trois choix : <em>Suivre le rôle</em> (réglage de la carte), <em>Autoriser le contenu</em> ou <em>État seulement</em>. L'exception vaut pour tous les sites du compte et peut donner l'accès comme le retirer. Chaque changement est inscrit au journal avec son auteur. Le compte d'un administrateur n'a pas d'exception : il n'est jamais limité.</p>
+</section>
+
+<section class="chap">
+<h2 id="ch4">4. La supervision</h2>
+<p>La supervision est faite pour être laissée ouverte sur un écran ou consultée sur téléphone. Elle se rafraîchit toute seule. Si la passerelle ne répond plus, un bandeau l'indique, les dernières valeurs sont grisées et les interrupteurs sont désactivés ; un nouvel essai a lieu toutes les 5 secondes.</p>
+<h3>Tableau de bord</h3>
+<figure><img src="img/sup-tableau.jpg" alt="Tableau de bord de la supervision"><figcaption>Tableau de bord (poste connecté) : puissance, énergie du jour, consommation du mois, économies et hors horaires, équipements par bâtiment ; à droite Sécurité, courant et, pour un site Woyofal, la carte Recharges Woyofal.</figcaption></figure>
+<ul>
+<li><strong>Puissance actuelle</strong> et pointe sur 5 minutes.</li>
+<li><strong>Énergie aujourd'hui</strong> heure par heure, avec la part consommée hors horaires en orange et la comparaison avec le même jour de la semaine précédente (seulement si les mesures sont complètes, sinon aucun écart n'est calculé).</li>
+<li><strong>Consommé en <em>mois</em></strong> avec son coût en FCFA, l'écart avec le mois précédent et la jauge de l'objectif si un objectif est réglé.</li>
+<li>Ligne <strong>Économisé en <em>mois</em></strong> (énergie évitée par les coupures de la plateforme) et <strong>consommé hors horaires</strong> du mois.</li>
+<li><strong>Équipements par bâtiment</strong> : état en clair (« Allumé depuis 08:12 »), puissance, interrupteur (poste connecté seulement). Ce qui demande attention passe en premier. Le bouton <em>Éteindre</em> d'un bâtiment éteint ses équipements en marche après une fenêtre de confirmation.</li>
+<li><strong>Colonne de droite</strong> : <em>Sécurité</em> (centrales, terminaux, trois derniers passages sans nom hors session, petites images des quatre premières caméras ; une seule ligne quand le site n'en a aucun), courant électrique, et la carte <em>Recharges Woyofal</em> si le site a un compteur prépayé (voir <em>Compteur prépayé Woyofal</em>, chapitre 11).</li>
+<li><strong>Bande orange de crédit bas</strong> (compteur prépayé, en tête du tableau) : le crédit estimé est sous 7 jours de consommation ou, sans consommation mesurée, la dernière lecture est sous 20 kWh. Ces deux seuils se règlent dans la grille tarifaire (<em>Conseil d'achat</em>) ; les valeurs par défaut n'ont pas été confirmées.</li>
+<li><strong>Journal</strong> (lien en haut) et cloche <em>À traiter</em> : réservés aux postes connectés, absents sur téléphone pour le journal.</li>
+</ul>
+<p>Toute liste longue de l'application (alertes, passages, destinataires, tableaux) s'arrête à 400 px de haut et défile dans sa zone : la barre de défilement reste visible, et l'en-tête d'un tableau reste en place. La carte Recharges Woyofal de la supervision fait de même.</p>
+<h3>Domotique et énergie</h3>
+<figure><img src="img/sup-energie-1jour.jpg" alt="Énergie consommée sur 1 jour"><figcaption>Énergie consommée, période « 1 jour » : une barre par heure depuis minuit (hors horaires en orange), à droite la puissance moyenne de chaque heure en kW face à hier à la même heure. Les valeurs de cette capture ont été fabriquées pour l'illustration.</figcaption></figure>
+<figure><img src="img/sup-energie-1.jpg" alt="Historique d'énergie"><figcaption>Énergie consommée sur 7 jours, 30 jours ou 12 mois : barres par jour (hors horaires en orange), cumul face à la période précédente, répartition par bâtiment, pièce ou équipement.</figcaption></figure>
+<figure><img src="img/sup-energie-2.jpg" alt="Courbe de consommation et courant"><figcaption>Courbe de consommation, courant électrique (tension, coupures, redémarrage échelonné) et filtres d'état.</figcaption></figure>
+<figure><img src="img/sup-energie-3.jpg" alt="Équipements et courbes"><figcaption>Une carte par équipement avec ses valeurs (puissance, tension, courant, énergie) et sa courbe sur 24 heures, 7 jours ou 30 jours.</figcaption></figure>
+<figure><img src="img/sup-energie-4.jpg" alt="Capteurs"><figcaption>Capteurs : température, humidité, luminosité et mouvement, avec leurs courbes.</figcaption></figure>
+<ul>
+<li>Les filtres <em>Tous, En marche, Hors horaires, Hors ligne</em> se combinent avec le site, le bâtiment, la pièce et la recherche.</li>
+<li>L'écart avec la période précédente n'est donné que si chaque équipement compté a 80 % de ses mesures des deux côtés ; jamais sur 12 mois.</li>
+<li><strong>1 jour</strong> : barres par heure depuis minuit et courbe de la puissance moyenne par heure (le nombre de kWh d'une heure est sa puissance moyenne en kW ; l'heure en cours est moyennée sur le temps écoulé). L'écart avec hier est donné sur la même durée, avec la même règle des 80 % de mesures.</li>
+<li>L'historique commence au premier jour de mesure. Les mesures sont gardées 30 jours.</li>
+<li>La fiche d'un équipement donne puissance, tension, courant, fréquence, facteur de puissance, température du module, énergie du jour et de la veille, hors horaires sur 24 h, temps de marche et durée de marche du module.</li>
+</ul>
+<h3>Vidéosurveillance, alarme, contrôle d'accès</h3>
+<figure class="duo"><img src="img/sup-video.jpg" alt="Vidéosurveillance"><img src="img/sup-alarme.jpg" alt="Alarme"></figure>
+<figure><img src="img/sup-acces.jpg" alt="Contrôle d'accès"><figcaption>Gauche : vidéo en direct. Droite : état des partitions et des zones. Bas : terminaux et passages, sans nom de personne.</figcaption></figure>
+<p>La supervision ne montre ni adresse de flux, ni identifiant, ni adresse IP, ni nom, matricule, service ou badge. Les passages sont affichés sans nom.</p>
+<p>Sur la page <em>Contrôle d'accès</em>, le <strong>pointage</strong> remplace la liste des derniers passages. Sans session (ou pour un opérateur), seuls les <strong>chiffres du jour</strong> s'affichent : présents, en retard, absents, sans nom, matricule ni service. Avec une session de gestionnaire ou d'administrateur, un tableau nominatif d'un jour ou d'un mois s'ouvre, en lecture seule : les corrections, les horaires et l'export restent au back-office. Les derniers passages restent dans l'onglet <em>Passages</em> du back-office et dans la carte Sécurité du tableau de bord.</p>
+<h3>Mur de caméras</h3>
+<figure><img src="img/mur-cameras.jpg" alt="Mur de caméras"><figcaption>Mur de caméras (<code>/mur-cameras</code>), toujours sombre : ici la disposition en 4 cases avec deux caméras.</figcaption></figure>
+<ul>
+<li>Dispositions 1, 4, 6 (une grande case et cinq petites), 9 et 16 ; placement d'une caméra par case (échange de cases), pages, défilement automatique toutes les 10, 30 ou 60 secondes, agrandissement d'une case, plein écran.</li>
+<li>Le flux principal est utilisé dans la grande case, le flux secondaire dans les autres.</li>
+<li>La disposition est gardée sur le poste. Un poste gestionnaire ou administrateur voit, sur une case agrandie, le lien <em>Réglages de la caméra</em>.</li>
+<li>Ouvert par <em>Mur de caméras</em> depuis la page Vidéosurveillance. Aucune commande, aucune adresse.</li>
+</ul>
+<h3>Affichage mural</h3>
+<figure><img src="img/mural.jpg" alt="Affichage mural"><figcaption>Affichage mural (<code>/mural</code>) : puissance, énergie du jour, économies, courbe heure par heure et équipements en marche hors horaires, lisibles à 3 mètres.</figcaption></figure>
+<p>Avec plusieurs sites sur la passerelle, l'adresse <code>/mural?site=&lt;identifiant du site&gt;</code> affiche un seul site : ses équipements, son nom, ses horaires et son tarif. Aucun lien de l'interface ne la propose : l'adresse se saisit à la main. Un site inconnu donne un message.</p>
+<h3>Sur téléphone</h3>
+<figure class="duo"><img src="img/tel-tableau.jpg" alt="Tableau de bord sur téléphone"><img src="img/tel-energie.jpg" alt="Énergie sur téléphone"></figure>
+<p>La barre du bas donne accès au tableau de bord et aux quatre modules. Le thème, le lien vers le back-office et la déconnexion sont en bas de page. L'application peut s'installer comme une application (manifeste et icônes), après installation de l'autorité de certification (page <code>/certificat</code>).</p>
+<h3>Thème sombre</h3>
+<figure><img src="img/sup-tableau-sombre.jpg" alt="Thème sombre"><figcaption>Même tableau de bord en thème sombre, le thème par défaut.</figcaption></figure>
+</section>
+
+<section class="chap">
+<h2 id="ch5">5. Domotique et énergie</h2>
+<p>Ce module suit des modules Wi-Fi de mesure et de relais (Gen2, Gen3 et Gen4, en RPC). Son objectif principal est de repérer et couper la consommation hors des horaires d'occupation.</p>
+<figure><img src="img/adm-domotique.jpg" alt="Domotique et énergie, back-office"><figcaption>Back-office, Domotique et énergie : modules rangés par site, bâtiment puis pièce, avec interrupteur, puissance, état et actions.</figcaption></figure>
+<h3>Ajouter un module</h3>
+<figure><img src="img/adm-ajout-module.jpg" alt="Ajouter un module"><figcaption>Fenêtre « Ajouter un module » : recherche sur le réseau de la passerelle (sans identifiants), puis nom, type d'équipement, bâtiment, pièce, adresse IP et mot de passe.</figcaption></figure>
+<ol>
+<li>Cliquer sur <em>Ajouter un module</em>. La recherche des modules du réseau démarre ; choisir un module remplit l'adresse.</li>
+<li>Donner un nom, un type (éclairage, climatiseur, prise, chauffe-eau, pompe, autre), un bâtiment et une pièce.</li>
+<li>Saisir le mot de passe du module s'il en a un. La connexion est testée avant l'ajout ; un seul essai de mot de passe est fait.</li>
+<li>Un équipement est créé par relais (un module à deux relais donne deux équipements).</li>
+</ol>
+<p>Les modules à mesure seule (sans relais) servent à suivre une consommation ; ils n'ont ni interrupteur, ni minuterie. L'onglet <em>Par Internet</em> sert aux modules d'un site sans passerelle locale (chapitre 14).</p>
+<div class="note"><p>Un module dont l'adresse a changé (DHCP) est retrouvé par la recherche : le bouton <em>Mettre à jour l'adresse</em> évite de le retirer puis de le rajouter. Un module protégé par un mot de passe que la plateforme ne connaît pas affiche ce message précis ; le mot de passe se saisit dans <em>Modifier</em> (administrateur).</p></div>
+<h3>Commander un équipement</h3>
+<ul>
+<li><strong>Interrupteur</strong> : allume ou éteint le relais. Chaque commande est inscrite au journal avec son auteur.</li>
+<li><strong>Programmer l'arrêt</strong> (minuterie) et <strong>arrêt quotidien</strong> à une heure fixe.</li>
+</ul>
+<figure><img src="img/adm-arret.jpg" alt="Programmer l'arrêt"><figcaption>Fenêtre « Programmer l'arrêt ».</figcaption></figure>
+<h3>Planning de la semaine</h3>
+<figure><img src="img/adm-planning.jpg" alt="Planning"><figcaption>Fenêtre « Planning de la semaine » : aucun planning, suivre les horaires du site, ou horaires propres à l'équipement.</figcaption></figure>
+<ul>
+<li><strong>Suivre les horaires du site</strong> : arrêt à chaque fermeture plus N minutes, allumage N minutes avant l'ouverture.</li>
+<li><strong>Horaires du site et arrêts propres</strong> : l'équipement suit le site et s'éteint en plus pendant des plages qui lui sont propres (pause du midi, par exemple), jusqu'à trois par jour. Case « Rallumer à la fin de chaque plage » : le rallumage n'a lieu que si le site est encore ouvert. Une plage qui commence hors des ouvertures du site est sans effet.</li>
+<li><strong>Horaires propres</strong> : trois plages par jour au plus, plage de nuit permise (éclairage extérieur, chambre froide, pompe).</li>
+<li>Chaque action part une seule fois, à son heure. Un équipement rallumé à la main reste allumé jusqu'à l'action suivante. Rattrapage après coupure : 10 minutes pour un allumage, 1 heure pour un arrêt.</li>
+<li>La case <em>Copier aussi les arrêts dans le module</em> écrit les arrêts des 7 prochains jours dans le module lui-même : ils s'exécutent même si la passerelle est arrêtée ou sans Internet. Jamais d'allumage ; 20 plannings au plus par module.</li>
+</ul>
+<h3>Modifier, retirer</h3>
+<figure><img src="img/adm-modifier-equipement.jpg" alt="Modifier un équipement"><figcaption>Fenêtre « Modifier » : nom, type, bâtiment, pièce, site, redémarrage échelonné, accès à l'interface du module et retrait (administrateur).</figcaption></figure>
+<p><strong>Code de commande</strong> (administrateur, équipements à relais) : dans <em>Modifier</em>, le champ <em>Code de commande</em> pose un code de 4 à 8 chiffres. Tant qu'il est posé, allumer ou éteindre l'équipement à la main, depuis le back-office ou la supervision connectée, ouvre une fenêtre qui demande ce code, à tous les comptes y compris les administrateurs. Cinq codes faux bloquent les commandes de cet équipement pendant 5 minutes. Les arrêts automatiques (planning, scénario, minuterie, arrêt quotidien) et <em>Programmer l'arrêt</em> ne le demandent pas. Les arrêts groupés (« Éteindre les N », une pièce, un bâtiment) refusent l'équipement protégé avec un message : il se commande seul. La console centrale ne commande pas un équipement protégé. Pour retirer le code, cocher <em>Retirer le code de commande</em>.</p>
+<h3>Capteurs Bluetooth et courant électrique</h3>
+<figure><img src="img/adm-capteurs.jpg" alt="Capteurs et courant"><figcaption>Capteurs relayés par les modules, et carte « Courant électrique ».</figcaption></figure>
+<ul>
+<li><strong>Capteurs</strong> : un capteur se lie à un module depuis l'interface web du module. Dans la plateforme, <em>Ajouter un capteur</em> lance la recherche des capteurs associés aux modules ; nom, bâtiment et pièce sont proposés d'après le module relais. Chaque fiche donne les valeurs, la pile, le signal, la dernière mesure et des seuils de température.</li>
+<li><strong>Alertes de capteur</strong> : pile sous 20 %, aucune nouvelle (30 minutes, ou 24 heures pour le mouvement), capteur plus associé, module relais retiré, température hors seuils.</li>
+<li><strong>Courant électrique</strong> : les coupures sont repérées au redémarrage des modules, avec les coupures partielles, les pannes du Wi-Fi, les sous-tensions et les surtensions (seuils 207 et 253 V par défaut). Alerte groupée « Tous les modules injoignables » et message « Courant rétabli ».</li>
+<li><strong>Redémarrage échelonné des climatiseurs</strong> (à activer équipement par équipement) : après une coupure, le module reste éteint ; la passerelle rallume les climatiseurs qui marchaient, 3 minutes après le retour puis toutes les 30 secondes, pendant les horaires d'occupation seulement. L'ancien réglage du module est gardé et rétabli à la désactivation.</li>
+</ul>
+<h3>Compteur général</h3>
+<p>Le tableau par phase (L1, L2, L3 et total) donne la tension, le courant, les puissances active et apparente et le facteur de puissance, puis la fréquence, le courant de neutre, le déséquilibre des courants et les énergies consommée et réinjectée relevées par le compteur. Il est dans la carte du compteur du back-office et en haut de la page <em>Domotique et énergie</em> de la supervision ; une valeur que le compteur ne donne pas s'affiche « – ».</p>
+<p>Un compteur triphasé posé sur l'arrivée générale suit la puissance appelée face à la puissance souscrite et la consommation en heures de pointe et hors pointe. Alertes sur la moyenne d'une minute (90 % réglable, dépassement). Les tarifs se saisissent depuis la facture ; les heures de pointe proposées (19 h à 23 h) sont à confirmer.</p>
+<h3>Économies et hors horaires</h3>
+<ul>
+<li>Seules les coupures faites par la plateforme comptent (scénario, arrêt programmé, minuterie, commande à distance hors horaires). L'interrupteur mural et l'application du fabricant ne comptent jamais.</li>
+<li>L'estimation est prudente : temps hors horaires seulement, 12 heures au plus par coupure, rien pendant un trou de mesure.</li>
+<li>Une alerte orange signale un équipement en marche hors horaires, avec <em>Éteindre à chaque fermeture du site</em>, <em>Planning</em> et <em>Plus tard</em>.</li>
+</ul>
+</section>
+
+<section class="chap">
+<h2 id="ch6">6. Vidéosurveillance</h2>
+<figure><img src="img/adm-cameras.jpg" alt="Caméras"><figcaption>Back-office, Vidéosurveillance, onglet Caméras : une carte par caméra avec ses flux, ses sorties relais, <em>Voir en direct</em>, <em>Contrôler</em>, <em>Réglages d'image</em>, <em>Modifier</em>.</figcaption></figure>
+<h3>Ajouter une caméra</h3>
+<figure><img src="img/adm-ajout-camera.jpg" alt="Ajouter une caméra"><figcaption>Fenêtre « Ajouter une caméra » : recherche sur le réseau puis adresse, identifiant et mot de passe.</figcaption></figure>
+<ul>
+<li>Toutes marques : il suffit de l'adresse IP, de l'identifiant et du mot de passe. La passerelle détecte ONVIF, avec repli sur RTSP.</li>
+<li>La recherche (ONVIF, Hikvision SADP, Dahua, XMeye) se fait sans identifiants et peut trouver une caméra réglée sur un autre réseau IP. Les autres réseaux (VLAN) se saisissent dans <em>Autres réseaux de caméras</em>.</li>
+<li><strong>Ajout groupé</strong> : cocher plusieurs caméras ; le premier refus de mot de passe arrête tout, sans contacter les autres.</li>
+</ul>
+<div class="limite"><p>Beaucoup de caméras bloquent le compte après 5 à 7 mots de passe erronés (Hikvision : 30 minutes). La passerelle ne boucle jamais sur des identifiants : au plus un refus, puis pause de 5 minutes de l'image et de la vidéo.</p></div>
+<h3>Vidéo en direct et contrôle</h3>
+<figure><img src="img/adm-camera-controle.jpg" alt="Contrôler une caméra"><figcaption>Fenêtre « Contrôler » : vidéo ou images fixes, photo, réglages d'image. Une caméra fixe l'indique : ni orientation ni zoom.</figcaption></figure>
+<ul>
+<li>La vidéo passe par go2rtc (WebRTC, repli MSE). À défaut, une image fixe est relayée toutes les 2 secondes.</li>
+<li><strong>Orientation et zoom</strong> (ONVIF et ISAPI) pour les caméras mobiles, avec arrêt de sécurité de 1,5 s si la commande n'est pas renouvelée.</li>
+<li><strong>Sorties relais</strong> des caméras ONVIF : une sortie monostable repasse au repos après sa durée.</li>
+</ul>
+<h3>Réglages d'image</h3>
+<figure><img src="img/adm-camera-image.jpg" alt="Réglages d'image"><figcaption>Fenêtre « Réglages d'image » : aperçu actualisé chaque seconde.</figcaption></figure>
+<p>Luminosité, contraste, saturation, netteté, jour et nuit, selon ce que la caméra déclare. Les valeurs d'avant le premier changement sont gardées pour pouvoir les rétablir. Pas d'orientation ni de zoom dans cette fenêtre.</p>
+<h3>Détections, véhicules, reconnaissance</h3>
+<figure><img src="img/adm-camera-detections.jpg" alt="Détections"><figcaption>Onglet Détections : tant que la reconnaissance est arrêtée, la liste le dit. Elle s'active dans l'onglet Reconnaissance.</figcaption></figure>
+<ul>
+<li>Le moteur de reconnaissance (<code>ia/installer.sh</code>) tourne sur le PC de la passerelle ; il reçoit des images, il n'a aucun mot de passe.</li>
+<li><strong>Personnes</strong> : détectées, sans identification. <strong>Véhicules</strong> : plaques lues, avec un journal et une liste autorisée.</li>
+<li>Les détections et leurs images restent hors des sauvegardes et ne sont jamais visibles sur la supervision.</li>
+</ul>
+</section>
+
+<section class="chap">
+<h2 id="ch7">7. Alarme</h2>
+<p>Centrales Hikvision AX PRO et AX Hybrid PRO, en ISAPI sur le réseau local ou par un boîtier de site.</p>
+<figure><img src="img/adm-alarme.jpg" alt="Alarme"><figcaption>Back-office, Alarme : partitions (Bureaux armée en total, Entrepôt désarmée), zones avec type, état et pile, accessoires, sorties relais.</figcaption></figure>
+<h3>Ajouter une centrale</h3>
+<figure><img src="img/adm-ajout-centrale.jpg" alt="Ajouter une centrale"><figcaption>Fenêtre « Ajouter une centrale » : adresse, mot de passe de la centrale et code de commande de 4 à 8 chiffres choisi à l'ajout.</figcaption></figure>
+<h3>Commander</h3>
+<figure><img src="img/adm-alarme-code.jpg" alt="Code de commande"><figcaption>Toute commande demande le code : armer total ou partiel, désarmer, contourner une zone, actionner une sortie relais.</figcaption></figure>
+<ul>
+<li>Le code est haché ; cinq codes erronés bloquent les commandes pendant 5 minutes.</li>
+<li><em>Armer tout</em> et <em>Désarmer tout</em> agissent sur toutes les partitions.</li>
+<li>La centrale est relevée toutes les 3 secondes. Événements, alertes (intrusion, sabotage, pile faible, zone hors ligne) et envoi par Telegram et e-mail suivent.</li>
+<li>Au plus un refus du mot de passe de la centrale, puis pause de 5 minutes.</li>
+</ul>
+</section>
+
+<section class="chap">
+<h2 id="ch8">8. Contrôle d'accès et pointage</h2>
+<p>La base des personnes est centralisée dans la passerelle (photo du visage, empreintes, badge, code personnel, portes autorisées, validité, suspension). Elle est envoyée d'elle-même aux terminaux autorisés (Hikvision, Dahua, ZKTeco). Les passages sont relevés toutes les 3 secondes.</p>
+<figure><img src="img/adm-acces-passages.jpg" alt="Passages"><figcaption>Onglet Passages : heure, personne, terminal, mode (visage, badge, empreinte) et résultat. Filtre « Refus et alarmes de porte » et export Excel.</figcaption></figure>
+<h3>Personnes</h3>
+<figure><img src="img/adm-acces-personnes.jpg" alt="Personnes"><figcaption>Onglet Personnes.</figcaption></figure>
+<figure><img src="img/adm-acces-ajout-personne.jpg" alt="Ajouter une personne"><figcaption>Fenêtre « Ajouter une personne » : identité, service, badge, code, portes, validité, photo du visage, empreintes.</figcaption></figure>
+<ul>
+<li><strong>Photo du visage</strong> : par l'appareil photo de l'ordinateur, par le téléphone (un QR code à scanner ouvre une page de prise de photo valable 10 minutes, une seule photo) ou par le lecteur.</li>
+<li><strong>Empreintes</strong> : enregistrées au lecteur, envoyées seulement aux terminaux de la même marque.</li>
+<li>Biométrie et codes personnels sont chiffrés (AES-256-GCM). La photo n'est servie qu'à une session du back-office.</li>
+</ul>
+<h3>Terminaux</h3>
+<figure><img src="img/adm-acces-terminaux.jpg" alt="Terminaux"><figcaption>Onglet Terminaux : état, portes, synchronisation, ouverture à distance, porte maintenue ouverte.</figcaption></figure>
+<ul>
+<li>Un terminal ZKTeco appelle la passerelle : il n'est accepté que s'il est ajouté et appelle depuis son adresse enregistrée.</li>
+<li>La synchronisation compare les personnes de la plateforme et celles du terminal par signature ; elle n'efface jamais un visage ou une empreinte du lecteur que la plateforme ne connaît pas, sauf suppression demandée dans la fiche.</li>
+<li><em>Importer</em> reprend les utilisateurs d'un terminal.</li>
+</ul>
+<h3>Pointage</h3>
+<figure><img src="img/adm-acces-pointage.jpg" alt="Pointage"><figcaption>Onglet Pointage : présents, en retard, absents, absences justifiées ; arrivée = premier passage accepté, départ = dernier passage, affiché après la fin de l'horaire.</figcaption></figure>
+<ul>
+<li>Horaires <strong>par service</strong> (sinon ceux du site), tolérance de retard réglable : bouton <em>Horaires de pointage</em>.</li>
+<li><em>Corriger</em> une arrivée ou un départ demande un motif, conservé.</li>
+<li><em>Exporter le mois en Excel</em> produit la feuille du mois.</li>
+<li>Sur la supervision, le pointage ne montre que des chiffres du jour sans nom, ou, avec une session de gestionnaire ou d'administrateur, le tableau nominatif en lecture seule (chapitre 4). Un compte limité à certains sites n'y a pas accès.</li>
+</ul>
+<div class="limite"><p>Les données biométriques exigent une autorisation préalable de la Commission de protection des données personnelles (loi n° 2008-12) avant une mise en service réelle.</p></div>
+</section>
+
+<section class="chap">
+<h2 id="ch9">9. Scénarios</h2>
+<p>Un scénario dit : <em>quand</em> un événement se produit, <em>alors</em> la passerelle agit. Les scénarios sont dans <em>Back-office, Scénarios</em> (gestionnaire et administrateur).</p>
+<figure><img src="img/adm-scenarios.jpg" alt="Scénarios"><figcaption>Page Scénarios : modèles à partir desquels créer, et liste des scénarios avec <em>Exécuter</em>, <em>Modifier</em>, <em>Suspendre</em>, <em>Retirer</em>.</figcaption></figure>
+<h3>Déclencheurs</h3>
+<table>
+<tr><th>Déclencheur</th><th>Quand</th></tr>
+<tr><td>Alarme armée, désarmée</td><td>Dès que la partition choisie change d'état (total, partiel ou les deux).</td></tr>
+<tr><td>Intrusion</td><td>L'alarme se déclenche.</td></tr>
+<tr><td>Porte forcée</td><td>Un terminal signale une porte forcée.</td></tr>
+<tr><td>Dernier passage hors horaires</td><td>Le dernier passage plus N minutes tombe hors horaires.</td></tr>
+<tr><td>Équipement en marche hors horaires</td><td>Un équipement reste en marche N minutes après la fermeture.</td></tr>
+<tr><td>Mouvement détecté (capteur)</td><td>À chaque mouvement vu par le capteur.</td></tr>
+<tr><td>Plus de mouvement (capteur)</td><td>Aucun mouvement depuis 5 à 240 minutes.</td></tr>
+<tr><td>Température au-dessus ou en dessous d'un seuil (capteur)</td><td>La température franchit le seuil, depuis 0 à 30 minutes.</td></tr>
+<tr><td>Humidité au-dessus ou en dessous d'un seuil (capteur)</td><td>Idem, en pourcentage.</td></tr>
+<tr><td>Luminosité au-dessus ou en dessous d'un seuil (capteur)</td><td>Idem, en lux (celle du détecteur de mouvement).</td></tr>
+</table>
+<h3>Scénarios déclenchés par un capteur</h3>
+<p>Les déclencheurs de capteur n'apparaissent que si au moins un capteur de la bonne sorte a été ajouté dans <em>Domotique et énergie, Capteurs</em> : un capteur de température et d'humidité propose la température et l'humidité ; un détecteur de mouvement propose le mouvement, l'immobilité et la luminosité. Sans capteur, la liste ne contient que les déclencheurs d'alarme, de porte et d'horaires.</p>
+<figure><img src="img/adm-scn-mouvement.jpg" alt="Scénario mouvement"><figcaption>Déclencheur « Mouvement détecté (capteur) » : choix du capteur (ou tous les capteurs de mouvement), option « Seulement hors horaires d'occupation ».</figcaption></figure>
+<figure><img src="img/adm-scn-immobilite.jpg" alt="Scénario plus de mouvement"><figcaption>Déclencheur « Plus de mouvement (capteur) » : durée de 5 à 240 minutes, par exemple pour éteindre une pièce vide.</figcaption></figure>
+<figure><img src="img/adm-scn-temperature.jpg" alt="Scénario température"><figcaption>Déclencheur « Température au-dessus d'un seuil » : seuil en °C et durée de 0 à 30 minutes. L'équipement visé, ici, est choisi dans la partie « Alors ».</figcaption></figure>
+<figure><img src="img/adm-scn-luminosite.jpg" alt="Scénario luminosité"><figcaption>Déclencheur de luminosité en dessous d'un seuil (en lux).</figcaption></figure>
+<ul>
+<li>Seul un capteur en ligne décide : un capteur muet ne déclenche rien.</li>
+<li>Une mesure déclenche le scénario <strong>une fois par franchissement</strong>. Il se réarme quand la mesure revient de sa marge (0,5 °C, 2 points d'humidité, 10 % du seuil et au moins 5 lux). Si le seuil est déjà franchi au premier relevé, rien ne part.</li>
+<li>« Plus de mouvement » est compté depuis le dernier mouvement ; une période déjà écoulée avant la création du scénario n'est pas rattrapée.</li>
+<li>La pile faible et le bouton d'un capteur ne sont pas des déclencheurs.</li>
+</ul>
+<h3>Actions</h3>
+<ul>
+<li><strong>Équipements</strong> : les éteindre, les allumer ou ne rien commander ; par type (éclairage, climatiseur, y compris ceux ajoutés plus tard) ou un par un.</li>
+<li><strong>Image de caméras</strong> envoyée aux destinataires des alertes du module concerné (pas pour « Plus de mouvement »). Il faut au moins un destinataire dans <em>Envoi des alertes</em>.</li>
+</ul>
+<h3>Garde-fous</h3>
+<ul>
+<li>Aucun enchaînement : un déclencheur n'est jamais un changement de relais.</li>
+<li>Anti-rebond d'une minute par scénario, un seul nouvel essai une minute plus tard pour un équipement en échec, jamais de boucle.</li>
+<li>Une coupure par scénario est comptée dans les économies. Le journal dit « scénario « nom » ».</li>
+<li><em>Exécuter</em> lance un scénario à la demande pour l'essayer.</li>
+</ul>
+</section>
+
+<section class="chap">
+<h2 id="ch10">10. Rapports et exports</h2>
+<figure><img src="img/adm-rapports-onglets.jpg" alt="Rapports et exports en quatre onglets"><figcaption>Rapports et exports : bandeau de quatre chiffres du bilan (économisé, consommation, hors horaires, jours mesurés), puis quatre onglets : <em>Bilan et économies</em>, <em>Export des mesures</em>, <em>Qualité du courant</em>, <em>Journal du contrôle d'accès</em>. Le dernier onglet ouvert est gardé sur le poste.</figcaption></figure>
+<figure><img src="img/adm-rapports-1.jpg" alt="Bilan et économies"><figcaption>Bilan du mois : économisé, consommation, hors horaires, jours mesurés, écart avec le mois précédent, économies par règle et par équipement, dernières coupures.</figcaption></figure>
+<figure><img src="img/adm-rapports-2.jpg" alt="Mesures électriques et journal d'accès"><figcaption>Mesures électriques : équipements, période, pas, plage horaire ; export Excel ou CSV. Journal du contrôle d'accès.</figcaption></figure>
+<ul>
+<li><strong>Bilan et économies</strong> : bilan du mois, classeur justificatif (feuilles Bilan, Équipements, Par jour, Coupures, Courant, Méthode), envoi à la demande. Envoi automatique le 1er du mois à 8 h aux destinataires qui ont coché « Bilan mensuel ».</li>
+<li><strong>Rapports en PDF</strong> : bilan mensuel, export des mesures, rapport d'un compteur général, qualité du courant et journal du contrôle d'accès (agrégats seulement : passages par jour et par heure, refus par motif, hors horaires ; aucun nom, matricule, badge ni donnée biométrique). L'en-tête du PDF reprend le nom, l'adresse, le téléphone et le logo du site (<em>Paramètres du site</em>, onglet <em>Site</em>). Chaque PDF commente les chiffres par des règles chiffrées, sans intelligence artificielle, et dit « impossible » avec sa raison quand une comparaison manque de mesures. Les classeurs Excel reçoivent une feuille <em>Synthèse</em> avec des graphiques.</li>
+<li><strong>Mesures électriques</strong> : pas de 5 à 60 minutes, par jour, par semaine ou par mois ; plage « toute la journée », « horaires d'occupation » ou « hors horaires » ; 250 000 lignes au plus.</li>
+<li><strong>Journal du contrôle d'accès</strong> : passages et liste des personnes, sans donnée biométrique. Fichier de données personnelles à conserver en lieu sûr.</li>
+</ul>
+</section>
+
+<section class="chap">
+<h2 id="ch11">11. Paramètres du site</h2>
+<p>La page est organisée en quatre onglets sous un bandeau de chiffres : <em>Site</em>, <em>Horaires</em>, <em>Énergie</em>, <em>Accès et matériel</em>. Un seul formulaire et un seul bouton Enregistrer servent les trois premiers ; un champ invalide d'un onglet caché ouvre cet onglet. Les pages <em>Envoi des alertes</em> (Destinataires, Telegram, E-mail), <em>Sauvegarde</em> (Sauvegarde chiffrée, Sauvegardes automatiques, Restaurer une sauvegarde) et <em>Scénarios</em> ont le même bandeau de chiffres, et les cartes y occupent toute la largeur.</p>
+<figure><img src="img/adm-parametres-1.jpg" alt="Sites de cette passerelle et horaires"><figcaption>Sites de cette passerelle et horaires d'ouverture de la semaine type.</figcaption></figure>
+<figure><img src="img/adm-parametres-2.jpg" alt="Tarif, objectif, tension"><figcaption>Abonnement Senelec ou prix unique, objectif de consommation du mois, seuils de tension, redémarrage après coupure.</figcaption></figure>
+<figure><img src="img/adm-parametres-3.jpg" alt="Jours fériés et périodes"><figcaption>Jours fériés du Sénégal et périodes particulières (ramadan, vacances).</figcaption></figure>
+<figure><img src="img/adm-parametres-4.jpg" alt="Accès à distance, HTTPS, boîtiers de site"><figcaption>Accès à distance et HTTPS, réglages techniques, boîtiers de site.</figcaption></figure>
+<h3>Horaires et calendrier</h3>
+<ul>
+<li>Semaine type : trois plages par jour au plus. Les jours fériés et périodes remplacent la semaine type.</li>
+<li><em>Ajouter les jours fériés du Sénégal</em> d'une année. Les fêtes musulmanes sont à date <strong>estimée</strong> (à plus ou moins un jour) tant qu'elles n'ont pas été corrigées à la main après l'annonce officielle.</li>
+<li>Période particulière (ramadan, vacances) : sa semaine type remplace celle du site entre deux dates.</li>
+<li>Hors horaires = jours fermés, jours fériés, et heures hors des plages.</li>
+</ul>
+<h3>Tarif et objectif</h3>
+<ul>
+<li><strong>Tarif</strong> : prix unique du kWh saisi à la main, ou abonnement Senelec du catalogue (voir la sous-section suivante).</li>
+<li><strong>Objectif de consommation du mois</strong> en kWh, un par site : jauge dès 80 %, rythme de fin de mois à partir de 5 journées complètes. Une alerte à 80 % et une au dépassement, une seule fois par mois.</li>
+<li>Seuils de tension (207 et 253 V par défaut) et délais du redémarrage échelonné.</li>
+</ul>
+<h3>Abonnements Senelec et calcul du coût</h3>
+<p>Tous les montants en FCFA de la plateforme (tableau de bord, historique, bilan, économies, consommation hors horaires, objectif) sont des kWh multipliés par le <strong>prix du kWh du site</strong>. Ce prix se règle dans <em>Paramètres du site</em>, champ <em>Abonnement Senelec</em>, et chaque site a le sien.</p>
+<div class="limite"><p><strong>À vérifier avant tout usage de facturation.</strong> Le catalogue reprend la grille tarifaire du 1<sup>er</sup> janvier 2026 (décision CRSE n° 2025-140) telle que la presse l'a publiée. Le document officiel du régulateur n'a pas été lu (le certificat de son site était expiré). Les prix sont modifiables dans le champ et doivent être comparés à une vraie facture. Le calcul n'a pas été confronté à une facture réelle.</p></div>
+<h4>Choisir entre prix unique et abonnement</h4>
+<ul>
+<li><em>Prix unique, saisi à la main</em> : un seul prix du kWh, quel que soit le mois ou l'heure. C'est le choix par défaut.</li>
+<li>Un abonnement du catalogue : le prix du kWh est alors calculé comme décrit ci-dessous. La ligne « Prix utilisé » sous le champ donne le prix retenu et son explication (par exemple « Domestique petite puissance, tranche 2 »).</li>
+</ul>
+<h4>Abonnements par tranches (consommation mensuelle)</h4>
+<p>Le prix du kWh dépend de la consommation du mois : trois prix, deux seuils en kWh par mois.</p>
+<table>
+<tr><th>Abonnement</th><th>Tranche 1</th><th>Tranche 2</th><th>Tranche 3</th><th>TVA sur la tranche 3</th></tr>
+<tr><td>Domestique petite puissance (DPP)</td><td>82 FCFA, jusqu'à 150 kWh</td><td>136,49 FCFA, de 150 à 250 kWh</td><td>159,36 FCFA, au-delà de 250 kWh</td><td>18 %</td></tr>
+<tr><td>Domestique moyenne puissance (DMP)</td><td>111,23 FCFA, jusqu'à 50 kWh</td><td>143,54 FCFA, de 50 à 300 kWh</td><td>158,46 FCFA, au-delà de 300 kWh</td><td>18 %</td></tr>
+<tr><td>Professionnel petite puissance (PPP)</td><td>147,43 FCFA, jusqu'à 50 kWh</td><td>189,84 FCFA, de 50 à 500 kWh</td><td>208,63 FCFA, au-delà de 500 kWh</td><td>aucune</td></tr>
+<tr><td>Professionnel moyenne puissance (PMP)</td><td>165,01 FCFA, jusqu'à 100 kWh</td><td>191,01 FCFA, de 100 à 500 kWh</td><td>210,81 FCFA, au-delà de 500 kWh</td><td>aucune</td></tr>
+</table>
+<figure><img src="img/tarif-tranches.jpg" alt="Champ Abonnement, abonnement par tranches"><figcaption>Champ « Abonnement Senelec » avec un abonnement par tranches (DPP) : type de compteur, tranche atteinte d'habitude, prix de chaque tranche et TVA sur la tranche 3. Tous les champs restent modifiables.</figcaption></figure>
+<ul>
+<li><strong>Compteur</strong> : « Facturé après consommation » ou « Woyofal (prépayé) ». Avec Woyofal, les tranches se comptent sur les kWh achetés du mois et la tranche 3 est valorisée au prix de la tranche 2 (voir <em>Compteur prépayé Woyofal</em> plus bas). À vérifier sur un reçu.</li>
+<li><strong>Quelle tranche est retenue.</strong> Avec un <em>compteur général</em> installé sur le site, la tranche est celle du mois précédent complet (si au moins 80 % de ses mesures existent), ou celle du mois en cours si elle est plus haute. Le mois en cours ne fait que monter la tranche, jamais la baisser. Sans compteur général, la plateforme garde la tranche indiquée dans le champ <em>Tranche atteinte d'habitude</em>.</li>
+<li>La TVA de 18 % ne s'applique qu'au prix de la tranche 3 des abonnements domestiques. Les abonnements professionnels du catalogue n'ont pas de TVA.</li>
+</ul>
+<h4>Abonnements à heures de pointe (grande puissance et moyenne tension)</h4>
+<table>
+<tr><th>Abonnement</th><th>Hors pointe (FCFA/kWh)</th><th>Pointe (FCFA/kWh)</th><th>Prime fixe (FCFA par kW)</th></tr>
+<tr><td>Domestique grande puissance (DGP)</td><td>118,37</td><td>170,53</td><td>956,13</td></tr>
+<tr><td>Professionnel grande puissance (PGP)</td><td>140,74</td><td>232,23</td><td>2 868,39</td></tr>
+<tr><td>Moyenne tension, courte utilisation (TCU)</td><td>155,50</td><td>248,28</td><td>961,76</td></tr>
+<tr><td>Moyenne tension, tarif général (TG)</td><td>111,91</td><td>184,65</td><td>4 093,60</td></tr>
+<tr><td>Moyenne tension, longue utilisation (TLU)</td><td>91,93</td><td>151,72</td><td>9 880,54</td></tr>
+</table>
+<figure><img src="img/tarif-pointe.jpg" alt="Champ Abonnement, abonnement à heures de pointe"><figcaption>Champ « Abonnement Senelec » avec un abonnement à heures de pointe (DGP) : prix hors pointe et prix de la pointe (19 h à 23 h), prime fixe rappelée sous les champs.</figcaption></figure>
+<ul>
+<li><strong>Prix retenu</strong> : une moyenne pondérée, <code>hors pointe + (pointe − hors pointe) × part en pointe</code>. Ce n'est pas un calcul heure par heure : la plateforme applique un seul prix moyen au kWh.</li>
+<li><strong>Part en pointe</strong> : avec un compteur général, la part de la consommation mesurée entre les heures de pointe sur le mois en cours et le mois précédent. Sans compteur général, la part est estimée d'après les équipements suivis sur les 30 derniers jours. Sans aucune mesure, le prix hors pointe est retenu (estimation prudente).</li>
+<li><strong>Heures de pointe</strong> : 19 h à 23 h par défaut, réglables dans la fenêtre du compteur général. Ces heures n'ont pas été confirmées sur la grille officielle.</li>
+<li><strong>Prime fixe</strong> : exprimée en FCFA par kW et par mois. Elle n'entre pas dans le prix du kWh. Elle est comptée avec le <em>compteur général</em> : puissance souscrite multipliée par la prime fixe, affichée dans la feuille du compteur.</li>
+</ul>
+<h4>Où se retrouve ce prix</h4>
+<ul>
+<li>Coût de l'énergie du jour et du mois sur le tableau de bord, dans l'historique d'énergie et dans la répartition.</li>
+<li>Montant des économies et de la consommation hors horaires dans le bilan mensuel, le classeur Excel et le message envoyé.</li>
+<li>Le journal et le bilan indiquent l'abonnement et la tranche utilisés, sans rien d'autre.</li>
+</ul>
+<h3>Compteur prépayé Woyofal</h3>
+<p>Pour un site au compteur prépayé (<em>Paramètres du site, Énergie</em> : abonnement avec compteur « Woyofal »), la plateforme suit le crédit et les achats. Les règles viennent de la grille CRSE du 1<sup>er</sup> janvier 2026 et de la presse, et chaque valeur se règle dans la grille tarifaire.</p>
+<figure><img src="img/adm-vue-prepaye.jpg" alt="Carte Compteur prépayé de la vue d'ensemble"><figcaption>Vue d'ensemble du back-office : une carte pleine largeur par site abonné. À gauche le crédit et les conseils d'achat (lien <em>Noter une recharge</em>) ; à droite la jauge des tranches, l'avancement du mois, les achats, le prix du prochain kWh, la redevance et la prévision. Ici sans lecture de crédit ni consommation mesurée.</figcaption></figure>
+<ul>
+<li><strong>Tranches sur les kWh achetés du mois civil</strong> : elles repartent de la tranche 1 le 1<sup>er</sup> du mois, le crédit non consommé est reporté. Seuils : DPP 150 et 250 kWh, DMP 50 et 300, PPP 50 et 500, PMP 100 et 500. La tranche 3 est valorisée au prix de la tranche 2.</li>
+<li><strong>Frais</strong> : redevance de 429 FCFA au premier achat du mois, taxe communale de 2,5 %, TVA de 18 % sur la tranche 3 domestique, recharge minimale de 1 000 FCFA. Au-delà de 100 000 FCFA, un droit de timbre est signalé mais pas calculé (taux inconnu).</li>
+<li><strong>Enregistrer une recharge</strong> (<em>Paramètres du site, Énergie</em> ou lien <em>Noter une recharge</em> de la vue d'ensemble) : date, montant payé et, si le ticket les donne, les kWh crédités ; sans eux, la plateforme les calcule et montre un aperçu avant l'enregistrement. Le tableau des recharges du mois indique l'écart avec le calcul quand le ticket a été saisi.</li>
+<li><strong>Crédit estimé</strong> : dernière lecture du compteur (code 801) moins la consommation moyenne mesurée. Sans lecture ou sans mesure, il reste « Non renseigné ». Notez le crédit lu avec le code 801 (<em>Crédit restant du compteur</em>, <em>Paramètres du site, Énergie</em>).</li>
+<li><strong>Prochaine recharge et conseils</strong> : jusqu'à quatre conseils (achat minimal jusqu'au 1<sup>er</sup> avec marge, report de fin de mois, jours de crédit restants). Les conseils en FCFA ne sont donnés qu'à une session du back-office, jamais à la supervision sans session.</li>
+<li><strong>Prévision jusqu'au 1<sup>er</sup> du mois prochain</strong> : durée, consommation prévue, crédit estimé, achat minimal avec marge et son montant, cumul et tranche prévus. Sans consommation mesurée (compteur général ou équipements suivis), elle dit « impossible ». Avec les seuls équipements suivis, elle sous-estime la consommation du compteur.</li>
+<li><strong>Supervision</strong> : la carte <em>Recharges Woyofal</em> du tableau de bord montre la jauge des tranches, l'avancement du mois, les achats et FCFA payés, la tranche atteinte, le prix du prochain kWh, les kWh avant la tranche suivante, la redevance et la prévision. La carte <em>Compteur prépayé</em> (crédit, conseils) n'y figure plus ; elle est dans la vue d'ensemble du back-office.</li>
+</ul>
+<div class="limite"><p>Redevance, taxe communale et droit de timbre viennent de sources non officielles ; aucun ticket réel n'a été comparé au calcul d'une recharge qui franchit un seuil. Le prix de revient des économies d'un site Woyofal ne suit pas les achats.</p></div>
+<h3>Accès à distance et HTTPS</h3>
+<ul>
+<li>La passerelle crée sa propre autorité de certification. Chaque téléphone ou PC l'installe une fois depuis <code>/certificat</code>, ce qui supprime l'avertissement du navigateur.</li>
+<li>Options : HTTPS obligatoire pour le réseau local, connexion exigée pour la supervision même sur le réseau local. Depuis l'extérieur, la supervision exige toujours une session.</li>
+</ul>
+</section>
+
+<section class="chap">
+<h2 id="ch12">12. Envoi des alertes</h2>
+<figure><img src="img/adm-alertes-1.jpg" alt="Envoi des alertes"><figcaption>Page Envoi des alertes : Telegram, messagerie, destinataires.</figcaption></figure>
+<figure><img src="img/adm-alertes-destinataire.jpg" alt="Ajouter un destinataire"><figcaption>Fenêtre « Ajouter un destinataire » : canal, niveau, modules suivis, bilan mensuel, sauvegardes.</figcaption></figure>
+<ul>
+<li><strong>Telegram</strong> : coller le jeton du bot, <em>Connecter le bot</em>, choisir la conversation.</li>
+<li><strong>E-mail</strong> : serveur SMTP (STARTTLS ou SSL/TLS ; le mot de passe n'est jamais envoyé sans chiffrement).</li>
+<li>Chaque destinataire choisit un niveau (critique, alerte, information) et les modules qui l'intéressent, et peut recevoir le bilan mensuel et les sauvegardes.</li>
+<li>Délais avant envoi : alarme ou accès critique 0 s, « injoignable » 2 min, « hors horaires » 5 min. Un message « Rétabli » suit 1 minute après la fin d'une alerte. Pas de renvoi pendant 30 minutes, sauf urgence de sécurité.</li>
+<li>Les messages ne contiennent jamais de nom de personne ni d'adresse IP, ni d'émoji.</li>
+</ul>
+</section>
+
+<section class="chap">
+<h2 id="ch13">13. Sauvegarde et restauration</h2>
+<figure><img src="img/adm-sauvegarde-1.jpg" alt="Sauvegarde"><figcaption>Page Sauvegarde (administrateur) : phrase de sauvegarde, sauvegarde manuelle, sauvegardes automatiques.</figcaption></figure>
+<ul>
+<li>Fichier <code>.yaxsave</code> chiffré : configuration et dossier des données. La <strong>phrase de sauvegarde</strong> n'est jamais gardée : sans elle, le fichier est illisible. La noter en lieu sûr.</li>
+<li>Sauvegardes automatiques (dossier, rotation, envoi par Telegram ou e-mail aux destinataires qui l'ont coché).</li>
+<li><em>Vérifier la sauvegarde</em> donne un résumé en chiffres seulement avant de restaurer.</li>
+<li>Restauration depuis le back-office, depuis la page de connexion d'un PC neuf (aucun compte) ou en ligne de commande. L'ancien contenu est déplacé dans un dossier <code>avant-restauration-…</code>, jamais effacé.</li>
+</ul>
+</section>
+
+<section class="chap">
+<h2 id="ch14">14. Plusieurs sites, boîtier de site et modules par Internet</h2>
+<figure><img src="img/adm-sites-1.jpg" alt="Sites"><figcaption>Page Sites : console centrale ou rattachement d'une passerelle à une console.</figcaption></figure>
+<h3>Plusieurs sites sur une passerelle</h3>
+<p>Une passerelle peut suivre plusieurs sites (par exemple un établissement et une maison) avec chacun son nom, ses horaires, son tarif et sa partie du bilan. Tout appareil porte un site. Avec un seul site, le champ <em>Site</em> reste masqué.</p>
+<ul>
+<li><strong>Destinataires des alertes par site</strong> : le champ <em>Sites</em> d'un destinataire (vide = tous) limite ses alertes, ses images de caméras et son bilan à ces sites. Un destinataire limité ne reçoit jamais le bilan global ni des images de plusieurs sites. Au retrait d'un site, il est retiré de la liste ; si la liste devient vide, le destinataire est suspendu.</li>
+<li><strong>Comptes limités à des sites de la passerelle</strong> : dans <em>Modifier</em> un compte, <em>Sites permis</em> propose les sites distants et ceux de la passerelle. Un compte limité voit seulement ces sites, sur une liste fermée de pages ; le reste est refusé (403). Sans <code>?site=</code>, le premier site permis est servi. Les réglages de monnaie et de courant lui sont fermés. Un administrateur voit toujours tous les sites.</li>
+<li><strong>Détail par site sur la console</strong> : la fenêtre d'un site rattaché affiche un tableau par site interne (équipements, en marche, injoignables, hors horaires, puissance, énergie du jour, économies du mois, alertes à traiter), seulement s'il y en a plusieurs.</li>
+</ul>
+<h3>Console centrale</h3>
+<p>Une passerelle peut jouer le rôle de console : elle reçoit l'état de chaque site (équipements, consommation, économies, courant, alertes sans nom, alarme, accès, sauvegarde) par une clé de rattachement à usage unique valable 24 heures. Les commandes de relais depuis la console sont permises seulement si le site les autorise. Pas d'alarme ni de porte depuis la console.</p>
+<h3>Modules raccordés par Internet</h3>
+<ol>
+<li>Back-office du serveur en ligne : <em>Ajouter un module</em>, onglet <em>Par Internet</em>. La fenêtre donne l'adresse de raccordement et un <strong>code de raccordement</strong> (<code>YAXM1-…</code>), montrés une seule fois.</li>
+<li>Sur un PC du site, lancer <code>node backend/tools/raccordement.js</code> : une page locale s'ouvre (<code>127.0.0.1</code>, port libre, clé dans l'adresse).</li>
+<li>Coller le code, chercher les modules, choisir le module, <em>Raccorder</em>. L'outil vérifie la plateforme et le module, définit un mot de passe au module s'il n'en a pas, écrit l'autorité et l'adresse, redémarre le module et attend sa connexion (jusqu'à 3 minutes).</li>
+<li>L'ancien réglage du module est gardé : <em>Rétablir l'ancien réglage</em> le remet.</li>
+</ol>
+<p>La liaison n'accepte qu'une liste fermée de commandes (relevés, relais, plannings d'arrêt), jamais de mise à jour ni de réinitialisation du module.</p>
+<h3>Boîtier de site</h3>
+<p>Un boîtier (Raspberry Pi) posé sur le site relie à la plateforme en ligne les caméras, centrales d'alarme et terminaux d'accès qui ne peuvent pas être joints directement. Il se crée dans <em>Paramètres du site, Boîtiers de site</em>. Les fenêtres d'ajout proposent alors de choisir le boîtier, puis de lancer la recherche par ce boîtier. Un terminal ZKTeco n'est pas accepté par boîtier (il appelle la passerelle).</p>
+</section>
+
+<section class="chap">
+<h2 id="ch15">15. Sécurité et vie privée</h2>
+<ul>
+<li><strong>Supervision en lecture seule.</strong> Aucun ajout, réglage ou export. Les interrupteurs n'y apparaissent qu'avec une session.</li>
+<li><strong>Rien de personnel ni de technique sur la supervision</strong> : pas de nom, matricule, service, badge, adresse IP, MAC, numéro de série ni adresse de flux vidéo.</li>
+<li><strong>Mots de passe, jetons et codes</strong> jamais renvoyés par l'API, jamais écrits au journal. Les comptes sont hachés (scrypt). Les secrets sont dans des fichiers en 0600.</li>
+<li><strong>Verrous contre les essais répétés</strong> : un seul refus de mot de passe par appareil, puis pause de 5 minutes.</li>
+<li><strong>Accès depuis Internet limité</strong> : par site, module et rôle, un compte peut ne voir que l'état de la vidéosurveillance, de l'alarme et du contrôle d'accès, sans contenu ni commande.</li>
+<li><strong>Journal</strong> : chaque action du back-office est inscrite avec son auteur et son poste.</li>
+<li><strong>Sauvegarde chiffrée</strong>, phrase jamais gardée.</li>
+<li><strong>Extérieur</strong> : rien de libre sans session (pages, API, vidéo). HTTPS avec autorité locale ou certificat fourni.</li>
+<li><strong>Données biométriques</strong> : autorisation de la CDP exigée avant usage réel ; biométrie sur un serveur à l'étranger à traiter avec elle.</li>
+</ul>
+</section>
+
+<section class="chap">
+<h2 id="ch16">16. Limites connues et points non vérifiés</h2>
+<p>Ce qui suit a été codé et essayé sur le banc d'essai avec des simulateurs, mais pas sur du matériel réel à la date de ce guide.</p>
+<table>
+<tr><th>Domaine</th><th>Non vérifié</th></tr>
+<tr><td>Caméras</td><td>Vraies caméras (19 chez l'utilisateur) : réglages d'image, orientation et zoom, plaques sénégalaises, nuit, H.265, charge de 16 vidéos réelles sur le mur.</td></tr>
+<tr><td>Alarme</td><td>Vraie centrale AX PRO (armement, sorties relais).</td></tr>
+<tr><td>Contrôle d'accès</td><td>Vrais terminaux Dahua et ZKTeco ; enregistrement d'une empreinte sur le Hikvision (échec relevé, cause inconnue, le message donne maintenant le code de refus du terminal) ; photo par téléphone.</td></tr>
+<tr><td>Capteurs et scénarios</td><td>Vrais capteurs Bluetooth avec les scénarios de capteur (rythme d'envoi de l'humidité et de la luminosité inconnu).</td></tr>
+<tr><td>Modules</td><td>Modules par Internet depuis un serveur en ligne et la 4G ; heure du module après une coupure sans Internet ; coexistence avec le cloud du fabricant.</td></tr>
+<tr><td>Accès depuis Internet</td><td>Un compte limité vu par un vrai relais ou un serveur en ligne ; mur de caméras avec une caméra limitée.</td></tr>
+<tr><td>Alertes</td><td>Vrai bot Telegram et vraie messagerie.</td></tr>
+<tr><td>Tarifs</td><td>Prix Senelec non comparés à une vraie facture ; heures de pointe à confirmer.</td></tr>
+<tr><td>Woyofal</td><td>Un vrai site prépayé avec compteur général ou équipements mesurés (estimation du crédit, prévision) ; un vrai ticket ; seuils de 7 jours et 20 kWh de la bande de crédit bas non confirmés.</td></tr>
+<tr><td>Rapports</td><td>Graphiques dans Excel, impression des PDF, logo réel, vrais journaux de coupures et d'accès.</td></tr>
+<tr><td>Plusieurs sites</td><td>Écran d'un compte limité dans un navigateur ; vue agrégée de plusieurs sites permis ; passage de plusieurs passerelles entre deux PC et par Internet.</td></tr>
+<tr><td>Écrans</td><td>Pointage de la supervision, carte Recharges Woyofal, historique sur 1 jour, listes à défilement : vus sur le banc seulement, pas sur un vrai téléphone, Firefox ni Safari.</td></tr>
+<tr><td>Boîtier de site</td><td>Raspberry Pi réel et appareils réels à travers une vraie liaison.</td></tr>
+<tr><td>Téléphone</td><td>Vrais Android et iPhone (installation de l'application, mur de caméras, QR code).</td></tr>
+<tr><td>Déploiement</td><td>Version 2 en conteneurs sur le serveur x64 : mise à jour lancée par l'utilisateur le 15 déc. 2026, version installée non relue depuis le Mac.</td></tr>
+</table>
+<div class="note"><p>Pour toute question de matériel ou de procédure d'installation, voir <code>docs/architecture.md</code>, <code>docs/catalogue-equipements.md</code> et le <code>README.md</code> du dépôt.</p></div>
+</section>
+
+</body>
+</html>

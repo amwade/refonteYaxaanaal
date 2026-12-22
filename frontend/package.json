@@ -1,0 +1,19 @@
+{
+  "name": "yaxaanaal-front",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && vite build --config vite.admin.config.js",
+    "build:vers": "vite build --outDir dist-neuf && vite build --config vite.admin.config.js --outDir ../dist-neuf/admin",
+    "test": "for e in mural murcameras connexion certificat supervision admin; do ECRAN=$e vite build --config vite.essai.config.js || exit 1; done && node tests/mural.mjs && node tests/connexion.mjs && node tests/certificat.mjs && node tests/supervision.mjs && node tests/historique.mjs && node tests/arret-lieu.mjs && node tests/code-commande.mjs && node tests/filtres.mjs && node tests/objectif.mjs && node tests/mur-cameras.mjs && node tests/rapports-onglets.mjs && node tests/onglets-pages.mjs && node tests/woyofal-ecran.mjs && node tests/credit-ecran.mjs && node tests/pointage-sup.mjs && node tests/admin.mjs"
+  },
+  "dependencies": {
+    "vue": "^3.5.47"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.1.1",
+    "jsdom": "^31.2.0",
+    "vite": "^8.4.2"
+  }
+}

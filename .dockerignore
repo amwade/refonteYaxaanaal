@@ -1,0 +1,16 @@
+# Seul ce que copie le Dockerfile entre dans l'image : jamais de configuration, de données ni de secrets
+**
+!server.js
+!backend/package.json
+!backend/package-lock.json
+!backend/server.js
+!backend/config.exemple.json
+!backend/core
+!backend/modules
+!backend/tools
+!frontend
+!docker/demarrer-conteneur.js
+frontend/node_modules
+frontend/dist
+frontend/dist-*
+frontend/tests

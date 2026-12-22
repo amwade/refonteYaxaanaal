@@ -1,0 +1,16 @@
+{
+  "siteName": "Nom du site",
+  "port": 3000,
+  "dataDir": "data",
+  "pollIntervalSeconds": 10,
+  "retentionDays": 30,
+  "tariffPerKwh": null,
+  "currency": "FCFA",
+  "devices": [],
+  "cameras": [],
+  "alarms": [],
+  "accessTerminals": [],
+  "scenarios": [],
+  "sensors": [],
+  "notifications": { "enabled": false, "telegram": {}, "email": {}, "recipients": [] }
+}

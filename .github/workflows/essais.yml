@@ -1,0 +1,54 @@
+# Essais à chaque envoi sur main ou production et à chaque demande de fusion : syntaxe, essais unitaires, essais d'API
+# sur le banc (simulateurs, aucun appareil réel, aucun secret). Node 24 : version installée sur la passerelle ;
+# Node 26 : version du PC de développement.
+name: Essais
+
+on:
+  push:
+    branches: [main, production]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: essais-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  essais:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [24, 26]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Syntaxe, essais unitaires, essais d'API sur le banc
+        run: node backend/tests/lancer.mjs
+        env:
+          BANC_DOSSIER: ${{ runner.temp }}/banc
+      - name: Journaux du banc (en cas d'échec)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: journaux-banc-node-${{ matrix.node }}
+          path: ${{ runner.temp }}/banc/*.log
+          retention-days: 7
+
+  front:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Écrans Vue identiques aux anciens, puis construction
+        working-directory: frontend
+        run: npm ci && npm test && npm run build

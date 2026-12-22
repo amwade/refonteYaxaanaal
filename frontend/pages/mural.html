@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr" data-app="mural">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Affichage mural · Yaxaanaal</title>
+  <link rel="icon" href="/img/favicon-32.png" sizes="32x32" type="image/png">
+  <meta name="theme-color" content="#0A1220">
+  <script src="/theme.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- Écran de hall ou de poste de garde : chiffres du site lus de loin, aucune commande, aucun nom de personne -->
+<main class="wall">
+  <header class="wall-h">
+    <img src="/img/mark-120.png" width="56" height="56" alt="Yaxaanaal">
+    <h1 id="w-site">Yaxaanaal</h1>
+    <span class="wall-date" id="w-date"></span>
+    <span class="wall-time num" id="w-time"></span>
+  </header>
+  <p class="wall-down" id="w-down" role="status" hidden></p>
+  <p class="wall-down" id="w-unknown" role="alert" hidden>Site inconnu : vérifiez l'adresse de cet affichage.</p>
+
+  <section class="wall-k" aria-label="Consommation du site">
+    <div class="wall-c"><span class="wall-l">Puissance maintenant</span><span class="wall-v num"><span id="w-power">–</span><small>W</small></span></div>
+    <div class="wall-c"><span class="wall-l">Aujourd'hui</span><span class="wall-v num"><span id="w-today">–</span><small>kWh</small></span><span class="wall-l num" id="w-today-s"></span></div>
+    <div class="wall-c"><span class="wall-l" id="w-save-l">Économisé ce mois</span><span class="wall-v num"><span id="w-save">–</span><small id="w-save-u">FCFA</small></span></div>
+  </section>
+
+  <div class="wall-m">
+    <section class="wall-c wall-p">
+      <h2>Aujourd'hui, heure par heure <span>· en orange, hors horaires</span></h2>
+      <div class="wall-prof" id="w-prof" role="img" aria-label="Énergie heure par heure : en attente des mesures">
+        <span class="wall-max num" id="w-max"></span>
+        <div class="wall-bars" id="w-bars"></div>
+        <div class="wall-x num" aria-hidden="true"><span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>24 h</span></div>
+      </div>
+    </section>
+    <section class="wall-c wall-o" id="w-off" aria-labelledby="w-off-t">
+      <h2 id="w-off-t">En marche hors horaires</h2>
+      <ul id="w-off-l"></ul>
+      <p id="w-off-n" hidden></p>
+    </section>
+  </div>
+
+  <footer class="wall-f"><span id="w-hours"></span><span>Actualisé toutes les 10 s</span></footer>
+</main>
+<script src="mural.js"></script>
+</body>
+</html>

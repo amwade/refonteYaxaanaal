@@ -1,0 +1,15 @@
+{
+  "postgres": {
+    "host": "127.0.0.1",
+    "port": 5432,
+    "database": "yaxaanaal",
+    "user": "yaxaanaal_app",
+    "passwordFile": "/chemin/des/secrets/postgres.app.motdepasse"
+  },
+  "s3": {
+    "endpoint": "http://127.0.0.1:9000",
+    "bucket": "yaxaanaal",
+    "accessKeyFile": "/chemin/des/secrets/minio/utilisateur",
+    "secretKeyFile": "/chemin/des/secrets/minio/motdepasse"
+  }
+}

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="fr" data-app="login">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Connexion au back-office · Yaxaanaal</title>
+  <link rel="icon" href="/img/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <meta name="theme-color" content="#0A1220">
+  <script src="/theme.js"></script>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="login-body">
+<main class="login">
+  <div class="login-brand">
+    <img class="login-logo" src="/img/logo-160.png" srcset="/img/logo-320.png 2x, /img/logo-480.png 3x" width="160" height="160" alt="Yaxaanaal, maison intelligente, vie sereine">
+    <span class="brand-tag">Back-office</span>
+  </div>
+
+  <div class="card login-card">
+    <p class="login-note" id="note" role="status" hidden></p>
+
+    <!-- Connexion -->
+    <form id="f-login" hidden>
+      <div><h1>Connexion</h1><p class="muted small">Ajouts, réglages, commandes et gestion des personnes se font ici.</p></div>
+      <label>Identifiant<input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="32"></label>
+      <label>Mot de passe<input name="password" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required maxlength="200"></label>
+      <label class="check"><input type="checkbox" id="show-pw"> Afficher le mot de passe</label>
+      <p class="form-err" role="alert" hidden></p>
+      <button class="btn-primary">Se connecter</button>
+      <button type="button" class="login-alt" id="to-forgot" hidden>Mot de passe oublié ?</button>
+      <p class="hint" id="forgot-hint">Mot de passe oublié : demandez à un autre administrateur de le réinitialiser (back-office, page Comptes).</p>
+    </form>
+
+    <!-- Double authentification : code de l'application après le mot de passe -->
+    <form id="f-2fa" hidden>
+      <div><h1>Double authentification</h1><p class="muted small">Saisissez le code à 6 chiffres affiché maintenant par l'application d'authentification de votre téléphone.</p></div>
+      <label>Code<input name="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" required maxlength="14"></label>
+      <p class="hint">Téléphone perdu ou oublié : saisissez un de vos codes de secours (10 signes, par exemple ABCDE-FGHJK). Chacun ne sert qu'une fois.</p>
+      <p class="form-err" role="alert" hidden></p>
+      <button class="btn-primary">Valider</button>
+      <button type="button" class="login-alt" data-to-login>Revenir à l'identifiant et au mot de passe</button>
+    </form>
+
+    <!-- Mot de passe oublié : code envoyé par e-mail (messagerie de « Envoi des alertes ») -->
+    <form id="f-forgot" hidden>
+      <div><h1>Mot de passe oublié</h1><p class="muted small">Un code de réinitialisation est envoyé à l'adresse e-mail du compte. Il est valable 30 minutes.</p></div>
+      <label>Identifiant ou adresse e-mail<input name="login" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="254"></label>
+      <p class="form-err" role="alert" hidden></p>
+      <button class="btn-primary">Envoyer le code</button>
+      <button type="button" class="login-alt" id="to-reset">J'ai déjà reçu un code</button>
+      <button type="button" class="login-alt" data-to-login>Revenir à la connexion</button>
+    </form>
+
+    <form id="f-reset" hidden>
+      <div><h1>Nouveau mot de passe</h1><p class="muted small" id="reset-sub">Saisissez le code reçu par e-mail et choisissez un nouveau mot de passe.</p></div>
+      <label>Identifiant ou adresse e-mail<input name="login" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="254"></label>
+      <label>Code reçu par e-mail<input name="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" required maxlength="20" placeholder="ABCDE-FGHJK"></label>
+      <label>Nouveau mot de passe<input name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="200"></label>
+      <label>Confirmer le mot de passe<input name="password2" type="password" autocomplete="new-password" required minlength="8" maxlength="200"></label>
+      <p class="hint">8 caractères au moins. Vos sessions ouvertes sur les autres postes sont fermées.</p>
+      <p class="form-err" role="alert" hidden></p>
+      <button class="btn-primary">Changer le mot de passe</button>
+      <button type="button" class="login-alt" data-to-login>Revenir à la connexion</button>
+    </form>
+
+    <!-- Activation de la double authentification, exigée des administrateurs (session d'activation seulement) -->
+    <form id="f-enroll" hidden>
+      <div><h1>Activer la double authentification</h1><p class="muted small">Elle est exigée des administrateurs de cette passerelle. Installez sur votre téléphone une application d'authentification (Google Authenticator, Microsoft Authenticator, FreeOTP…), puis scannez ce QR code avec elle.</p></div>
+      <div class="tfa-qr" id="enroll-qr"></div>
+      <p class="small muted">Sans appareil photo, saisissez cette clé dans l'application : <code class="tfa-key" id="enroll-key"></code></p>
+      <a class="login-alt tfa-open" id="enroll-open" href="#">Ouvrir dans l'application de ce téléphone</a>
+      <label>Code affiché par l'application<input name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength="7"></label>
+      <p class="form-err" role="alert" hidden></p>
+      <button class="btn-primary">Activer</button>
+      <button type="button" class="login-alt" id="enroll-out">Se déconnecter</button>
+    </form>
+
+    <!-- Codes de secours, affichés une seule fois -->
+    <div id="f-codes" class="stack" hidden>
+      <div><h1>Codes de secours</h1><p class="muted small">Si vous perdez votre téléphone, chacun de ces codes remplace une fois le code de l'application. Notez-les ou imprimez-les et rangez-les hors de ce poste : ils ne seront plus affichés.</p></div>
+      <ul class="tfa-codes" id="codes-list"></ul>
+      <button type="button" class="btn-ghost" id="codes-copy">Copier les codes</button>
+      <label class="check"><input type="checkbox" id="codes-noted"> J'ai noté les codes en lieu sûr</label>
+      <button type="button" class="btn-primary" id="codes-done" disabled>Continuer</button>
+    </div>
+
+    <!-- Premier compte, sur le PC de la passerelle uniquement -->
+    <form id="f-setup" hidden>
+      <div><h1>Créer le compte administrateur</h1><p class="muted small">Premier lancement : ce compte donnera accès au back-office. Vous pourrez ensuite créer d'autres comptes.</p></div>
+      <label class="setup-code" hidden>Code de mise en service<input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="ABCD-EFGH-JKMN"></label>
+      <p class="form-err code-err" role="alert" hidden></p>
+      <p class="hint setup-code" hidden>Il est remis avec le boîtier par l'installateur. Sur le PC de la passerelle, il s'affiche au démarrage et par la commande <code>node tools/mise-en-service.js</code>.</p>
+      <label>Nom et prénom<input name="name" autocomplete="name" required maxlength="60" placeholder="ex. Awa Ndiaye"></label>
+      <label>Identifiant<input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="32" pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,31}" title="3 à 32 caractères : lettres sans accent, chiffres, point, tiret ou tiret bas" placeholder="ex. awa.ndiaye"></label>
+      <label>Mot de passe<input name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="200"></label>
+      <label>Confirmer le mot de passe<input name="password2" type="password" autocomplete="new-password" required minlength="8" maxlength="200"></label>
+      <p class="hint">8 caractères au moins. Le mot de passe n'est conservé que sous forme chiffrée : notez-le en lieu sûr.</p>
+      <label>Adresse e-mail (facultatif)<input name="email" type="email" autocomplete="email" maxlength="254" placeholder="ex. awa.ndiaye@exemple.sn"></label>
+      <p class="hint">Elle sert à recevoir un code si vous oubliez le mot de passe, une fois la messagerie réglée dans Envoi des alertes.</p>
+      <p class="form-err" role="alert" hidden></p>
+      <button class="btn-primary">Créer le compte et se connecter</button>
+      <button type="button" class="login-alt" id="to-restore">Vous remplacez le PC d'une passerelle existante ? Restaurer une sauvegarde</button>
+    </form>
+
+    <!-- Premier démarrage : restauration d'une sauvegarde, sur le PC de la passerelle uniquement -->
+    <form id="f-restore" hidden>
+      <div><h1>Restaurer une sauvegarde</h1><p class="muted small">La passerelle reprend la configuration, les comptes, les personnes et l'historique de l'ancienne. Il faut le fichier <code>.yaxsave</code> et la phrase de sauvegarde choisie sur l'ancienne passerelle.</p></div>
+      <label class="setup-code" hidden>Code de mise en service<input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="ABCD-EFGH-JKMN"></label>
+      <p class="form-err code-err" role="alert" hidden></p>
+      <label>Fichier de sauvegarde (.yaxsave)<input name="file" type="file" accept=".yaxsave" required></label>
+      <label>Phrase de sauvegarde<input name="phrase" type="password" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="200" required></label>
+      <dl class="kv bk-sum" id="restore-sum" hidden></dl>
+      <p class="small" id="restore-wait" role="status" hidden></p>
+      <p class="form-err" role="alert" hidden></p>
+      <button class="btn-primary" id="restore-btn">Vérifier la sauvegarde</button>
+      <button type="button" class="login-alt" id="to-setup">Créer plutôt un nouveau compte administrateur</button>
+    </form>
+
+    <!-- Aucun compte, poste hors du réseau local -->
+    <div id="f-remote" class="stack" hidden>
+      <h1>Aucun compte pour l'instant</h1>
+      <p class="muted">Pour des raisons de sécurité, le premier compte du back-office se crée depuis le réseau local du site : sur le PC de la passerelle (<code>http://localhost:<span id="port">3000</span>/connexion</code>), ou sur un poste du même réseau avec le code de mise en service remis avec le boîtier.</p>
+      <p class="hint">Ensuite, ce premier administrateur pourra créer les comptes des autres personnes depuis n'importe quel poste.</p>
+    </div>
+  </div>
+
+  <a class="login-back" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Retour à la supervision</a>
+</main>
+<script src="/connexion.js"></script>
+</body>
+</html>

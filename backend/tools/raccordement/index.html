@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr" data-app="raccordement">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Raccordement des modules · Yaxaanaal</title>
+  <link rel="icon" href="/img/favicon-32.png" sizes="32x32" type="image/png">
+  <meta name="theme-color" content="#0A1220">
+  <script src="/theme.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/page.css">
+</head>
+<body>
+<header class="rc-top">
+  <img src="/img/mark-40.png" srcset="/img/mark-80.png 2x, /img/mark-120.png 3x" width="40" height="40" alt="Yaxaanaal">
+  <h1>Raccordement des modules</h1>
+  <span class="grow"></span>
+  <button type="button" class="icon-btn" data-theme-toggle></button>
+</header>
+
+<main class="rc-main">
+  <p class="rc-intro">Ce PC doit être branché au réseau du site, comme les modules, et chaque module déjà relié au Wi-Fi du site. Pour chaque module : créez son équipement dans le back-office (<b>Domotique et énergie → Ajouter un module → Par Internet</b>), copiez le code de raccordement affiché, puis cliquez sur <b>Raccorder</b> ci-dessous.</p>
+
+  <p class="rc-lost card" id="rc-lost" hidden>Cette page n'est plus reliée à l'outil. Ouvrez l'adresse affichée dans le terminal où l'outil a été lancé, ou relancez-le.</p>
+
+  <section class="card" aria-labelledby="rc-list-t">
+    <div class="rc-head">
+      <h2 id="rc-list-t">Modules trouvés sur ce réseau</h2>
+      <button type="button" class="btn-ghost" id="rc-scan">Relancer la recherche</button>
+    </div>
+    <p class="rc-st" id="rc-st" role="status">Recherche des modules…</p>
+    <ul class="rc-list" id="rc-list"></ul>
+    <form class="rc-add" id="rc-add">
+      <label>Saisir l'adresse d'un module<input name="address" placeholder="ex. 192.168.1.42" autocomplete="off" spellcheck="false" required></label>
+      <button class="btn-ghost">Ajouter à la liste</button>
+    </form>
+    <p class="form-err" id="rc-add-err" hidden></p>
+  </section>
+
+  <p class="hint">Les mots de passe des modules et les codes de raccordement ne sont gardés nulle part. L'ancien réglage de chaque module raccordé est gardé sur ce PC pour pouvoir le rétablir. À la fin, fermez cette page et arrêtez l'outil (Ctrl+C dans le terminal).</p>
+</main>
+
+<div class="modal-bg" id="modal-bg" hidden>
+  <form class="modal" id="m-rc" hidden novalidate>
+    <h3>Raccorder le module</h3>
+    <p class="muted small" id="m-rc-sub"></p>
+    <div class="rc-fields">
+      <label>Code de raccordement<textarea name="code" rows="3" class="mono" placeholder="YAXM1-…" autocomplete="off" spellcheck="false"></textarea></label>
+      <p class="hint">Affiché par le back-office à la création de l'équipement, ou par «&nbsp;Nouvelle adresse de raccordement&nbsp;» dans sa fenêtre Modifier.</p>
+      <label data-auth="on">Mot de passe du module<input name="password" type="password" autocomplete="off"></label>
+      <div data-auth="off" class="rc-fields">
+        <p class="small">Ce module n'a pas de mot de passe : n'importe quel appareil du réseau du site pourrait le régler. Définissez-en un, et gardez-le en lieu sûr.</p>
+        <label>Nouveau mot de passe (8 caractères au moins)<input name="newPassword" type="password" autocomplete="new-password"></label>
+        <label>Confirmer le mot de passe<input name="newPassword2" type="password" autocomplete="new-password"></label>
+      </div>
+      <label class="check" id="m-rc-replace" hidden><input type="checkbox" name="replace"> Remplacer ce réglage (l'ancien est gardé sur ce PC)</label>
+      <p class="hint">Le module va redémarrer : l'équipement branché peut s'éteindre quelques secondes, puis reprendre selon son réglage de démarrage.</p>
+    </div>
+    <ol class="rc-steps" id="m-rc-steps" aria-live="polite" hidden></ol>
+    <p class="rc-done" id="m-rc-done" hidden></p>
+    <p class="form-err" hidden></p>
+    <div class="modal-a"><span class="grow"></span><button type="button" class="btn-ghost" data-close>Annuler</button><button class="btn-primary" id="m-rc-go">Raccorder</button></div>
+  </form>
+
+  <form class="modal" id="m-rt" hidden novalidate>
+    <h3>Rétablir l'ancien réglage</h3>
+    <p class="muted small" id="m-rt-sub"></p>
+    <div class="rc-fields">
+      <p class="small">Le module reprend le réglage qu'il avait avant le raccordement, puis redémarre. La plateforme ne pourra plus le joindre. Si l'outil lui avait défini un mot de passe, il est retiré ; l'autorité écrite par l'outil reste dans le module.</p>
+      <label>Mot de passe du module<input name="password" type="password" autocomplete="off"></label>
+    </div>
+    <ol class="rc-steps" id="m-rt-steps" aria-live="polite" hidden></ol>
+    <p class="rc-done" id="m-rt-done" hidden></p>
+    <p class="form-err" hidden></p>
+    <div class="modal-a"><span class="grow"></span><button type="button" class="btn-ghost" data-close>Annuler</button><button class="btn-primary" id="m-rt-go">Rétablir</button></div>
+  </form>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="/common.js"></script>
+<script src="/page.js"></script>
+</body>
+</html>
