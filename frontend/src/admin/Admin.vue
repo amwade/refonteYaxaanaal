@@ -8,8 +8,9 @@ import FenRelais from '../commun/FenRelais.vue';
 import { sessionLost } from './api.js';
 import { S, coquille, demarrer, go, refresh } from './etat.js';
 import { demanderFermeture, fenetre } from './ui.js';
-import Menu from './coquille/Menu.vue';
-import Entete from './coquille/Entete.vue';
+import CoqueActuelle from './v8/CoqueActuelle.vue';
+import CoqueV8 from './v8/CoqueV8.vue';
+import { habillage } from '../commun/habillage.js';
 import Feuille from './coquille/Feuille.vue';
 import { closeMePop, closeSheet, installer, menu } from './coquille/chrome.js';
 import PageApercu from './apercu/PageApercu.vue';
@@ -87,10 +88,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="shell">
-    <Menu />
-    <main class="main">
-      <Entete />
+  <component :is="habillage.actif ? CoqueV8 : CoqueActuelle">
       <PageApercu />
       <PageEnergie />
       <PageCameras />
@@ -103,8 +101,7 @@ onMounted(() => {
       <PageComptes />
       <PageSites />
       <PageSauvegarde />
-    </main>
-  </div>
+  </component>
 
   <div class="me-pop" id="me-pop" role="dialog" aria-label="Mon compte" :hidden="!menu.compte"><div class="slot" id="p-me"></div></div>
   <Feuille />

@@ -11,18 +11,36 @@ Références : `Yaxaanaal_V8/` (maquettes `reference/index.html` et `console.htm
 ## Lots
 | Lot | Contenu | État |
 |---|---|---|
-| 0 | Dépôt, tag, branches, base de comparaison (`npm test` du front) | Fait. Publication de `develop` et `refonte/frontend-v8` : en attente (envoi refusé par le contrôle d'accès, voir bilan) |
-| 1 | Habillage (3 interfaces), activation réversible, menu V8 rattaché aux pages existantes | Codé, à vérifier à l'écran |
-| 2 | Coque : en-tête, profil, site, mobile (375/768/1440) | À faire |
-| 3 | Tableau de bord, sites, pièces, équipements, capteurs, horaires | À faire |
+| 0 | Dépôt, tag, branches, base de comparaison (`npm test` du front : 0 différence) | Fait. `develop` et `refonte/frontend-v8` en local, non publiées (envoi refusé par le contrôle d'accès, accord à donner) |
+| 1 | Coque V8 : trois interfaces, menu latéral ou barre horizontale, barre du haut, sous-menus « Module / Section », profil, téléphone | Fait, vu en capture sur le banc |
+| 2 | Tableau de bord au format de la maquette (bandeau Connect Home, cartes KPI, compteur, état des sites) | À faire |
+| 3 | Sites, pièces, équipements, capteurs, horaires | À faire |
 | 4 | Énergie (compteur, Woyofal, délestage, groupe, anomalies, factures) | À faire |
 | 5 | Sécurité (vidéo, alarme, accès, pointage), scénarios, alertes | À faire |
 | 6 | Rapports, administration, système | À faire |
-| 7 | Proposition séparée : console Super Admin SaaS | À faire |
+| 7 | Proposition séparée : console Super Admin SaaS (`reference/console.html`) | À faire |
 
-## Lot 1 : détail
-- `frontend/src/commun/habillage.js` : activation, choix de l'interface (`localStorage` `yax.v8`, `yax.ui`, aucun secret).
-- `frontend/src/admin/refonte-v8.css` : variables des trois habillages (valeurs lues dans `reference/index.html`), actif sous `html[data-v8="1"]`.
-- `frontend/src/admin/coquille/menu-v8.js` + `Menu.vue` : dix entrées du studio, sous-menus rattachés aux pages existantes (les entrées sans service sont marquées « projet »). Les sous-entrées qui sont des onglets d'une page ne sont pas encore reliées à l'onglet (à faire au lot 3).
-- Retour arrière : `?v8=0`, ou retirer l'import dans `admin/main.js`.
-- **Non vérifié** : rendu à l'écran, contrastes AA des trois habillages, 375/768/1440 px, interface de supervision (`/`) non touchée.
+## Lot 1 : coque V8
+Correction de l'utilisateur pendant le lot : « respecter exactement le design et l'organisation des menus ». La première version (couleurs et sous-menus en retrait dans le menu actuel) a été remplacée par une coque propre, construite d'après la feuille de style et le code de `reference/index.html`.
+
+- `frontend/src/commun/habillage.js` : activation (`?v8=1`, `?v8=0`) et interface choisie (`localStorage` `yax.v8`, `yax.ui` ; aucun secret).
+- `frontend/src/admin/v8/nav.js` : les 10 menus et leurs sous-menus, mêmes libellés et même ordre que la maquette, rattachés aux pages et onglets existants ; réservations des pages identiques à la coque actuelle ; Solaire et Interventions marqués « projet » (aucun service).
+- `frontend/src/admin/v8/CoqueV8.vue` : menu latéral « Supervision » (Nexus 224 px, Control Center 248 px foncé), carte de la passerelle en bas ; Connect Home sans menu latéral, barre horizontale, Administration retirée du menu (paramètres du site dans le menu du profil pour un gestionnaire) ; barre du haut : site (liste si plusieurs sites), état, cloche avec le nombre d'alertes, profil ; bandeau « Module / Section » ; titre de la section.
+- `frontend/src/admin/v8/ProfilV8.vue` : compte, choix de l'interface, paramètres du site (Connect Home), supervision, déconnexion. Remplace le sélecteur de profils du studio (retiré).
+- `frontend/src/admin/v8/CoqueActuelle.vue` : coque actuelle inchangée, utilisée quand la refonte n'est pas activée.
+- `frontend/src/admin/refonte-v8.css` : valeurs de la maquette (variables, 1100 px et 760 px). Logo seulement en haut.
+- Essais : `frontend/tests/refonte-v8.mjs` (14), suite `npm test` du front.
+
+### Écarts à la maquette, justifiés
+- Contrastes AA : gris secondaires de Connect Home (#5a7279) et Control Center (#5f7289) assombris ; ceux de la maquette font 4,3 à 4,5:1.
+- Petites capitales « SUPERVISION » et bouton principal #16a6a0 repris de la maquette alors que `CLAUDE.md` les proscrit (charte C+) : la maquette l'emporte pour la refonte, à confirmer.
+- Le contenu des pages reste celui des écrans actuels (cartes, tableaux) ; seuls les rayons, bordures, titres et boutons suivent la maquette. Les pages Rapports, Paramètres, Envoi des alertes, Sauvegarde gardent leurs onglets internes (certains onglets n'ont pas de sous-menu dans la maquette, par exemple le journal du contrôle d'accès). Les onglets de Domotique et énergie sont masqués : repris par les sous-menus.
+- Plusieurs sous-menus mènent au même écran tant que les lots 3 à 6 ne sont pas faits (Capteurs, Compteur principal, Délestage → Équipements ; Historique et Alertes et événements → Tableau de bord).
+- La barre du haut ne montre pas de ville sous le nom du site : seule l'adresse saisie est affichée (aucune donnée inventée).
+- La supervision (`/`), le mural, la connexion et le mur de caméras ne sont pas encore touchés.
+
+### Retour arrière
+`?v8=0` sur le poste ; dans le code, l'import de `refonte-v8.css` et le choix de coque dans `Admin.vue`.
+
+### Non vérifié
+Navigateur réel (captures Chromium sans interface seulement), thème « clair/sombre » de l'ancienne interface face aux trois interfaces (l'interface choisie l'emporte), clavier dans le menu du profil, compte opérateur et compte limité par site avec la nouvelle coque, console centrale.
