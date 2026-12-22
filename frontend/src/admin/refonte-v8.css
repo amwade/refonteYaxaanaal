@@ -1,0 +1,46 @@
+/* Refonte V8 : trois habillages d'après Yaxaanaal_V8/reference (variables du studio : .shell.home, .nexus, .business).
+   Actif seulement sous html[data-v8="1"] ; sans cet attribut, rien ne change. Les variables de l'application sont redéfinies,
+   aucun composant n'est touché. À contrôler à l'écran (contrastes AA, 375/768/1440 px). */
+html[data-v8="1"] { --r: 12px; }
+html[data-v8="1"][data-ui="home"] {
+  --bg: #f2f7f6; --side: #ffffff; --card: #ffffff; --card-2: #ecf5f3; --sunk: #ecf5f3; --chip: #ecf5f3; --hover: #ecf5f3; --sel: #d7f1e9;
+  --line: #dce8e5; --line-2: #c9dcd8; --line-3: #b4cdc7;
+  --text: #122d37; --muted: #4f6a72; --faint: #5b747b; --dim: #5a7279;
+  --accent: #087c72; --accent-ink: #ffffff; --link: #087c72; --link-h: #05524b;
+  --accent-soft: rgba(8, 124, 114, .08); --accent-line: rgba(8, 124, 114, .45);
+  --shadow: 0 5px 24px rgba(23, 59, 59, .04); color-scheme: light;
+}
+html[data-v8="1"][data-ui="nexus"] {
+  --bg: #0b1425; --side: #101d32; --card: #152239; --card-2: #1b2c43; --sunk: #0f1a2e; --chip: #1b2c43; --hover: #1b2c43; --sel: #164345;
+  --line: #293a52; --line-2: #34475f; --line-3: #44596f;
+  --text: #edf5fc; --muted: #9caec2; --faint: #9caec2; --dim: #8497ad;
+  --accent: #39d1c4; --accent-ink: #071d27; --link: #39d1c4; --link-h: #7fe6dc;
+  --accent-soft: rgba(57, 209, 196, .09); --accent-line: rgba(57, 209, 196, .45);
+  --shadow: none; color-scheme: dark;
+}
+html[data-v8="1"][data-ui="business"] {
+  --bg: #eef2f7; --side: #13243c; --card: #ffffff; --card-2: #f5f7fa; --sunk: #f5f7fa; --chip: #f5f7fa; --hover: #edf1f5; --sel: #dbf0ee;
+  --line: #dce3ed; --line-2: #cbd5e1; --line-3: #b4c3d6;
+  --text: #19304c; --muted: #4f6279; --faint: #5b6e85; --dim: #5f7289;
+  --accent: #087f80; --accent-ink: #ffffff; --link: #087f80; --link-h: #055455;
+  --accent-soft: rgba(8, 127, 128, .08); --accent-line: rgba(8, 127, 128, .45);
+  --shadow: 0 3px 12px rgba(16, 29, 50, .03); color-scheme: light;
+}
+/* Control Center : menu foncé sur page claire */
+html[data-v8="1"][data-ui="business"] .side { color: #eaf3fa; border-right: 0; }
+html[data-v8="1"][data-ui="business"] .side > a, html[data-v8="1"][data-ui="business"] .side .v8-sub a, html[data-v8="1"][data-ui="business"] .side .nav-group { color: #b4c6d8; }
+html[data-v8="1"][data-ui="business"] .side > a:hover, html[data-v8="1"][data-ui="business"] .side .v8-sub a:hover { background: #204553; color: #ffffff; }
+html[data-v8="1"][data-ui="business"] .side > a[aria-current="page"], html[data-v8="1"][data-ui="business"] .side .v8-sub a[aria-current="page"] { background: #204553; color: #78eadc; }
+html[data-v8="1"][data-ui="business"] .side > a[aria-current="page"] svg { color: #78eadc; }
+
+/* Sous-menus : visibles sous l'entrée de la page affichée */
+html[data-v8="1"] .v8-sub { display: grid; gap: 2px; margin: 0 0 8px 24px; padding-left: 12px; border-left: 1px solid var(--line); }
+html[data-v8="1"] .v8-sub a, html[data-v8="1"] .v8-sub span { display: block; padding: 4px 8px; border-radius: 8px; font-size: 14px; font-weight: 500; color: var(--muted); }
+html[data-v8="1"] .v8-sub a:hover { background: var(--hover); color: var(--text); }
+html[data-v8="1"] .v8-sub a[aria-current="page"] { color: var(--accent); font-weight: 600; }
+html[data-v8="1"] .v8-sub span[aria-disabled] { color: var(--dim); cursor: default; }
+html[data-v8="1"] .v8-ui { display: grid; gap: 4px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; }
+html[data-v8="1"] .v8-ui legend { font-size: 12px; color: var(--faint); padding: 0 4px; }
+html[data-v8="1"] .v8-ui label { display: flex; align-items: center; gap: 8px; font-size: 14px; min-height: 28px; }
+html[data-v8="1"] .v8-ui-bloc { padding: 0; margin: 0; border: 0; }
+html:not([data-v8="1"]) .v8-sub, html:not([data-v8="1"]) .v8-ui-bloc { display: none; }
