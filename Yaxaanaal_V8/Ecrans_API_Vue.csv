@@ -1,0 +1,34 @@
+﻿Identifiant;Menu;Écran;Profil minimal du studio;Point de départ dans frontend/src;GET associés;POST associés;Écart ou remarque
+dashboard;Tableau de bord;Tableau de bord;Supervision;admin/apercu/PageApercu.vue;/api/config | /api/devices | /api/energy/today | /api/meters | /api/savings/summary;;
+rooms;Sites et espaces;Espaces et pièces;Supervision;admin/energie/Lieux.vue;/api/devices | /api/config;;
+sites;Sites et espaces;Sites et bâtiments;Opérateur;admin/sites/PageSites.vue;/api/sites;/api/local-sites | /api/settings;
+devices;Domotique;Équipements;Supervision;admin/energie/PageEnergie.vue;/api/devices;/api/devices/:id/switch | /api/devices/:id/timer | /api/devices/:id/settings | /api/devices;
+sensors;Domotique;Capteurs;Supervision;admin/energie/SectionCapteurs.vue;/api/sensors | /api/sensors/:id/history;/api/sensors/discover | /api/sensors;
+schedules;Domotique;Horaires et plannings;Gestionnaire;admin/energie/FenPlanning.vue;/api/calendar;/api/plannings/preview | /api/devices/:id/planning | /api/calendar/holidays/senegal;
+energy;Énergie;Vue d’ensemble;Supervision;admin/energie/PageEnergie.vue;/api/energy/today | /api/meters | /api/recharges/summary;;
+energy-meter;Énergie;Compteur principal;Supervision;admin/energie/CarteCompteur.vue;/api/meters | /api/meters/:id/curve | /api/meters/:id/profile;/api/meters | /api/meters/:id/contract;Le service actuel traite trois phases. Le monophasé reste à intégrer et à valider.
+energy-consumption;Énergie;Consommations;Supervision;admin/energie/PageEnergie.vue;/api/energy/history | /api/devices/:id/history;;
+energy-tariffs;Énergie;Senelec et Woyofal;Gestionnaire;admin/parametres/PageParametres.vue;/api/tariff-grid | /api/recharges;/api/recharges/simulate | /api/recharges | /api/settings;
+energy-savings;Énergie;Économies d’énergie;Gestionnaire;admin/rapports/CarteBilan.vue;/api/savings;/api/settings;
+energy-quality;Énergie;Qualité électrique;Supervision;supervision/CourantCarte.vue | admin/energie/CourantCarte.vue;/api/power;/api/power/restart;
+energy-load;Énergie;Délestage;Gestionnaire;admin/energie/CarteDelestage.vue;/api/meters/:id/shed;/api/meters/:id/shed;Modes off, sim et on. Garder la simulation par défaut.
+energy-generator;Énergie;Groupe électrogène;Supervision;admin/energie/PageGroupe.vue;/api/generator;/api/generator/settings | /api/generator/refill | /api/generator/serviced;
+energy-solar;Énergie;Solaire · projet;Gestionnaire;À créer;;;Extension proposée. Aucun service photovoltaïque dédié identifié.
+anomalies;Énergie;Anomalies;Opérateur;admin/energie/PageAnomalies.vue;/api/anomalies | /api/anomalies/:id/series;/api/anomalies/:id/ignore | /api/anomalies/:id/reopen;
+factures;Énergie;Factures Senelec;Gestionnaire;admin/rapports/CarteFacturesSenelec.vue;/api/meters/:id/invoices;/api/meters/:id/invoices;Rapprochement Senelec du site. La facturation SaaS reste indépendante.
+automations;Automatisations;Scénarios et règles;Gestionnaire;admin/scenarios/PageScenarios.vue;/api/scenarios;/api/scenarios;
+automation-history;Automatisations;Historique;Gestionnaire;admin/scenarios/PageScenarios.vue;/api/events;;
+security;Sécurité;Vue d’ensemble;Supervision;admin/apercu/PageApercu.vue;/api/alarms | /api/access | /api/cameras;;
+cameras;Sécurité;Vidéosurveillance;Supervision;admin/cameras/PageCameras.vue;/api/cameras;;Flux vidéo via le WebSocket de la caméra selon les permissions.
+intrusion;Sécurité;Alarme intrusion;Supervision;admin/alarme/PageAlarme.vue;/api/alarms;/api/alarms/:id/command;Un code est requis pour les commandes réelles.
+access;Sécurité;Contrôle d’accès;Supervision;admin/acces/PageAcces.vue;/api/access | /api/access/events;/api/access/terminals/:id/open;Ouverture ponctuelle avec le droit operate.
+attendance;Sécurité;Pointage;Gestionnaire;admin/acces/OngletPointage.vue;/api/access/attendance | /api/access/attendance/month;/api/access/attendance/fix | /api/access/attendance/export.xlsx;
+notifications;Alertes;Alertes et événements;Opérateur;commun/AlerteActions.vue;/api/alerts | /api/events;/api/alerts/ack | /api/alerts/unack | /api/alerts/snooze;
+channels;Alertes;Destinataires;Administrateur;admin/alertes/PageAlertes.vue;/api/notifications;/api/notifications/recipients;
+reports;Rapports;Rapports et exports;Gestionnaire;admin/rapports/PageRapports.vue;/api/export/info | /api/export.pdf | /api/export.xlsx | /api/export.csv | /api/savings/report.pdf | /api/savings/report.xlsx | /api/power/report.pdf | /api/power/report.xlsx | /api/meters/:id/report.pdf | /api/meters/:id/report.xlsx | /api/meters/:id/export.csv;/api/access/export.pdf | /api/access/export.xlsx | /api/access/attendance/export.xlsx;
+scheduled-reports;Rapports;Rapports programmés;Gestionnaire;admin/rapports/CarteRapportsProgrammes.vue;/api/scheduled-reports;/api/scheduled-reports | /api/scheduled-reports/:id/run;
+maintenance;Maintenance;Inventaire et diagnostics;Administrateur;admin/coquille/BlocPasserelle.vue;/api/health | /api/devices;;
+interventions;Maintenance;Interventions · projet;Administrateur;À créer;;;Extension proposée. Aucun suivi générique des interventions dans les contrôleurs.
+settings;Administration;Passerelles et intégrations;Administrateur;admin/parametres/PageParametres.vue;/api/config | /api/sites | /api/https;/api/sites/link;
+users;Administration;Utilisateurs et rôles;Administrateur;admin/comptes/PageComptes.vue;/api/auth/accounts;/api/auth/accounts | /api/auth/policy;
+system;Administration;Système et sauvegardes;Administrateur;admin/sauvegarde/PageSauvegarde.vue;/api/health | /api/backup | /api/https;/api/health/settings;
