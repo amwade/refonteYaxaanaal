@@ -75,4 +75,6 @@ try {
   if (al) { await call(admin, 'POST', `/alarms/${al}/command`, { action: 'disarm', subsystem: 1, code: '1234' }).catch(() => {}); await call(admin, 'DELETE', `/alarms/${al}`, { code: '1234' }).catch(() => {}); }
   if (cam) await call(admin, 'DELETE', `/cameras/${cam}`).catch(() => {});
 }
+// Les simulateurs gardent le processus en vie : sans cet arrêt, l'essai attend jusqu'au délai du lanceur.
+sims.forEach((s) => s.kill());
 fin();
