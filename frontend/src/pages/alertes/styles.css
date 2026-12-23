@@ -1,2 +1,4 @@
 /* Automatisations, alertes et rapports : ce que les pages du groupe ajoutent à la maquette */
 .modal-actions .al-gauche{margin-right:auto}
+.al-suivi{margin-bottom:24px}
+.al-suivi .text-btn{padding:0;font-size:inherit}

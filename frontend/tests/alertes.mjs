@@ -101,4 +101,75 @@ await partie('automations', async () => {
   e.fermer();
 });
 
+await partie('notifications', async () => {
+  const cle = (id) => `cle-${id}`, h = 3600000, dans = Date.now();
+  const alerte = (id, level, title, plus = {}) => ({ level, deviceId: id, title, text: 'Cause.', action: null, siteId: 'principal', key: cle(id), canSnooze: true, ack: null, ...plus });
+  let liste = [alerte('porte', 'critical', 'Porte forcée : Entrée', { action: 'access', canSnooze: false }), alerte('clim-salle-1', 'warning', 'Climatiseur salle 1 en marche hors horaires', { action: 'off' }), alerte('lampe-hall', 'warning', 'Lampe hall a consommé hors horaires', { action: 'schedule' }),
+    alerte('plateforme:disque', 'warning', 'Espace disque presque plein', { ack: { kind: 'ack', at: dans - 2 * h, until: null, by: 'Awa · poste du réseau local' } }), alerte('rapports:x', 'warning', 'Rapport programmé non envoyé', { ack: { kind: 'snooze', at: dans, until: dans + h } }), alerte('inconnu', 'info', 'Mise à jour disponible')];
+  const etat = (k, v) => { liste = liste.map((a) => (a.key === k ? { ...a, ack: v } : a)); };
+  const evs = [['scenarios', 'scenario', 'Scénario « Soir »'], ['clim-salle-1', 'on', 'Climatiseur salle 1 allumé'], ['clim-salle-1', 'offline', 'Climatiseur salle 1 injoignable'], ['back-office', 'login', 'Connexion']].map(([deviceId, kind, text], i) => ({ ts: dans - (i + 1) * 600000, deviceId, kind, text, detail: 'Détail', by: 'Awa' }));
+  const api = { 'GET /alerts': () => liste, 'GET /events': evs, 'GET /events/read': { at: dans - 1500000 }, 'POST /events/read': () => ({ at: Date.now() }), 'GET /anomalies/count': { count: 2 },
+    'POST /alerts/ack': ({ corps }) => { etat(corps.key, { kind: 'ack', at: Date.now(), until: null, by: 'Essai' }); return { ack: {} }; }, 'POST /alerts/unack': ({ corps }) => { etat(corps.key, null); return { ack: null }; }, 'POST /alerts/snooze': ({ corps }) => { etat(corps.key, { kind: 'snooze', at: Date.now(), until: Date.now() + corps.hours * h }); return { ack: {} }; },
+    'POST /devices/:id/switch': { ok: true }, 'POST /devices/:id/planning': { name: 'Lampe hall', nextAction: null } };
+  let e = await ouvrir({ page: 'notifications', role: 'manager', api });
+  const ligne = (t) => e.$$('.setting-row').find((x) => x.textContent.includes(t)), dans1 = (t, b) => [...ligne(t).querySelectorAll('button, a')].find((x) => x.textContent.trim() === b);
+  await e.jusqua(() => e.$('.event-row .pill'));
+  check('ordre de la maquette : À traiter, puis titre et journal', lignes(e, '.main h1, .main h2').join('|') === 'À traiter|Alertes & événements', lignes(e, '.main h1, .main h2'));
+  check('critique d\'accès : prise en charge, jamais de report', dans1('Porte forcée', 'Prendre en charge') && !dans1('Porte forcée', 'Reporter 1 h') && ligne('Porte forcée').textContent.includes('Critique'));
+  check('déjà prise : par qui et quand, Libérer', ligne('Espace disque').textContent.includes('Prise en charge') && ligne('Espace disque').textContent.includes('par Awa') && dans1('Espace disque', 'Libérer') && !dans1('Espace disque', 'Reporter 1 h'));
+  check('reportée : en dernier, avec l\'heure de retour', lignes(e, '.setting-row').at(-2).includes("En veille jusqu'à"), lignes(e, '.setting-row').at(-2));
+  check('anomalies : nombre et lien', dans1('2 anomalies de consommation', 'Voir'));
+  e.cliquer(dans1('Porte forcée', 'Prendre en charge')); await e.jusqua(() => dans1('Porte forcée', 'Libérer'));
+  check('prendre en charge : corps', pareil(e.appel('POST /alerts/ack').corps, { key: cle('porte') }) && dans1('Porte forcée', 'Libérer'));
+  e.cliquer(dans1('Porte forcée', 'Libérer')); await e.jusqua(() => dans1('Porte forcée', 'Prendre en charge'));
+  check('libérer : corps', pareil(e.appel('POST /alerts/unack').corps, { key: cle('porte') }));
+  e.cliquer(dans1('Lampe hall', 'Reporter 1 h')); await e.jusqua(() => ligne('Lampe hall').textContent.includes('En veille'));
+  check('reporter 1 h : corps', pareil(e.appel('POST /alerts/snooze').corps, { key: cle('lampe-hall'), hours: 1 }));
+  e.cliquer(dans1('Climatiseur salle 1', 'Éteindre maintenant')); await e.jusqua(() => e.appel('POST /devices/:id/switch'));
+  check('éteindre maintenant', e.appel('POST /devices/:id/switch').corps.on === false && e.appel('POST /devices/:id/switch').chemin === '/devices/clim-salle-1/switch');
+  e.cliquer('texte:Climatiseur salle 1 en marche hors horaires'); await attendre(30);
+  check('détail : 1, 4 et 24 h', ['1 h', '4 h', '24 h'].every((t) => lignes(e, '#modal .btn').includes(t)));
+  e.cliquer(e.$$('#modal .btn').find((b) => b.textContent.trim() === '24 h')); await e.jusqua(() => e.appel('POST /alerts/snooze').corps.hours === 24);
+  check('reporter 24 h', e.appel('POST /alerts/snooze').corps.key === cle('clim-salle-1')); e.cliquer('texte:Fermer'); await fermee(e);
+  e.cliquer('texte:Lampe hall a consommé hors horaires'); await attendre(30); e.cliquer('texte:Éteindre à chaque fermeture du site'); await e.jusqua(() => e.appel('POST /devices/:id/planning'));
+  check('arrêt à chaque fermeture : planning du site', pareil(e.appel('POST /devices/:id/planning').corps, { planning: { mode: 'site', offAfter: 0, on: false } }));
+  await fermee(e); e.cliquer('texte:Mise à jour disponible'); await attendre(30); e.cliquer('texte:Masquer'); await fermee(e);
+  check('information masquée sur ce poste', !ligne('Mise à jour disponible'));
+  check('Nouveau : seulement après la dernière lecture', e.$$('.event-row .pill').length === 2, lignes(e, '.event-row'));
+  e.remplir('.head select', 'pannes'); await attendre(20);
+  check('filtre par sorte, avec le nombre', e.$$('.event-row').length === 1 && lignes(e, '.head option').includes('Pannes et mesures (1)'), lignes(e, '.head option'));
+  e.remplir('.head select', ''); e.cliquer('texte:Tout marquer comme lu'); await e.jusqua(() => !e.$('.event-row .pill'));
+  await attendre(30); check('tout marquer comme lu', e.appel('POST /events/read') && !e.$('.event-row .pill') && e.trouver('texte:Tout marquer comme lu').disabled, [Boolean(e.appel('POST /events/read')), e.$$('.event-row .pill').length, e.trouver('texte:Tout marquer comme lu').disabled]);
+  check('aucune erreur', !e.erreurs.length, e.erreurs);
+  e.fermer();
+
+  e = await ouvrir({ page: 'notifications', role: 'operator', api: { ...api, 'POST /alerts/ack': { statut: 404, corps: { error: 'Alerte inconnue ou déjà rétablie' } } } });
+  await e.jusqua(() => e.$('.setting-row'));
+  check('opérateur : prendre en charge, pas de report ni de planning', e.trouver('texte:Prendre en charge') && !e.texte().includes('Reporter') && !e.texte().includes('Éteindre à chaque'));
+  e.cliquer('texte:Prendre en charge'); await e.jusqua(() => e.doc.body.textContent.includes('déjà rétablie'));
+  check('refus du serveur dit', e.doc.body.textContent.includes('Alerte inconnue ou déjà rétablie'));
+  e.fermer();
+
+  e = await ouvrir({ app: 'supervision', page: 'notifications', role: 'operator', api });
+  await e.jusqua(() => e.$('.setting-row') && e.$('.event-row'));
+  check('supervision : ni détail ni auteur du journal, reportées masquées', !lignes(e, '.event-row').join().match(/Détail|Awa/) && !e.texte().includes('Rapport programmé'), lignes(e, '.event-row'));
+  check('supervision, opérateur : pas de lien vers l\'espace client pour un réglage interdit', !e.texte().includes("Ouvrir l'espace client"));
+  e.fermer();
+  e = await ouvrir({ app: 'supervision', page: 'notifications', role: 'admin', api });
+  await e.jusqua(() => e.$('.setting-row'));
+  check('supervision, administrateur : lien vers l\'espace client, report permis', e.$('.setting-row a[href="/admin/#system"]') && e.texte().includes('Reporter 1 h'));
+  e.fermer();
+  e = await ouvrir({ app: 'supervision', page: 'notifications' });
+  check('supervision sans session : page fermée', !e.texte('.main').includes('À traiter'));
+  e.fermer();
+  const nombreux = Array.from({ length: 20 }, (_, i) => alerte(`x${i}`, 'warning', `Équipement au nom très long de la salle des professeurs, numéro ${i}`));
+  e = await ouvrir({ page: 'notifications', api: { ...api, 'GET /alerts': [], 'GET /events': [], 'GET /anomalies/count': { count: 0 } } });
+  check('vide : dit quoi attendre', e.texte().includes('Rien à traiter') && e.texte().includes('Aucun événement'));
+  e.fermer();
+  e = await ouvrir({ page: 'notifications', api: { ...api, 'GET /alerts': nombreux } });
+  await e.jusqua(() => e.$$('.setting-row').length > 20);
+  check('vingt alertes : la liste défile', e.$('.al-suivi .defile').children.length === 21);
+  e.fermer();
+});
+
 fin();
