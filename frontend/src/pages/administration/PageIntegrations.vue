@@ -17,6 +17,7 @@ import AccesHttps from './AccesHttps.vue';
 import Affichage from './Affichage.vue';
 import BoitiersSite from './BoitiersSite.vue';
 import LiaisonConsole from './LiaisonConsole.vue';
+import ReleveUsage from './ReleveUsage.vue';
 import { cloud } from './passerelles.js';
 
 const https = useLecture('/https', 60000), console_ = useLecture('/sites', 15000), acces = useLecture('/access', 30000);
@@ -65,8 +66,8 @@ const connecteurs = computed(() => [
   </div>
   <SectionTitre titre="Connecteurs multi-marques" />
   <div id="connecteurs" class="panel"><div v-for="c in connecteurs" :key="c.nom" class="site-row"><div class="cell-flex"><span class="device-logo"><Ico n="devices" :s="17" /></span><div><b>{{ c.nom }}</b><span class="small">{{ c.detail }}</span></div></div><Pastille :ton="c.etat[0]">{{ c.etat[1] }}</Pastille></div></div>
-  <!-- Emplacement de la carte « Abonnement Yaxaanaal » (/api/subscription), écrite par un autre groupe -->
   <LiaisonConsole />
+  <ReleveUsage />
   <AccesHttps :occupe="envoi.frontLogin" @connexion="regler('frontLogin', $event)" />
   <BoitiersSite />
   <Affichage />

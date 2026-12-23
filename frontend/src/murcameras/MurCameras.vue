@@ -2,18 +2,22 @@
      aucune commande, aucune adresse. -->
 <script setup>
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
-import Icone from '../commun/Icone.vue';
-import { lireSupervision } from '../commun/api.js';
-import { chargerImage, camPaused, SNAP } from '../commun/cameras.js';
+import Bouton from '../ui/Bouton.vue';
+import Ico from '../ui/Ico.vue';
 import { hhmm } from '../commun/outils.js';
+import { api, siSessionPerdue } from '../etat/api.js';
+import { lireEnDirect } from '../etat/images.js';
+import { S } from '../etat/magasin.js';
 import { DEFILEMENTS, DISPOSITIONS, echanger, garderChoix, lireChoix, ranger } from './disposition.js';
 import Vignette from './Vignette.vue';
 
 const choix = reactive(lireChoix());
 watch(choix, () => garderChoix({ ...choix }));
 
-const cameras = ref([]), sites = ref([]), video = ref({ installed: false, running: false, error: null });
-const lu = ref(false), lecteur = ref(false), coupe = ref(null);
+// Poste extérieur au site : connexion exigée
+siSessionPerdue(() => { location.href = '/connexion?retour=supervision'; });
+const cameras = computed(() => S.tous.cameras), video = computed(() => S.video), sites = ref([]);
+const lu = ref(false), coupe = ref(null);
 const peutRegler = ref(false);
 const page = ref(0), agrandie = ref(null), placement = ref(false), pleinEcran = ref(false);
 const PLEIN = Boolean(document.documentElement.requestFullscreen);
@@ -37,7 +41,7 @@ const disposition = computed(() => (seule.value ? 1 : choix.cases));
 // Flux principal pour la grande case (une caméra, ou la première des six), secondaire ailleurs
 const grande = (i) => disposition.value === 1 || (disposition.value === 6 && i === 0);
 function flux(c, i) {
-  if (choix.mode !== 'live' || !video.value.running || !lecteur.value || !c.live || camPaused(c) || c.online === false) return null;
+  if (choix.mode !== 'live' || !lireEnDirect(c)) return '';
   return grande(i) || !c.hasSubStream ? 'main' : 'sub';
 }
 const note = computed(() => {
@@ -64,42 +68,33 @@ async function basculerPlein() {
 // ---------- Lecture ----------
 let chargement = false;
 async function chargerLecteur() {
-  if (lecteur.value || chargement) return;
+  if (S.lecteur || chargement) return;
   chargement = true;
   try {
-    const [{ VideoRTC }, { defineYaxVideo }] = await Promise.all([import(/* @vite-ignore */ `/go2rtc/video-rtc.js?v=${Date.now()}`), import('../commun/live.js')]);
+    const [{ VideoRTC }, { defineYaxVideo }] = await Promise.all([import(/* @vite-ignore */ `${location.origin}/go2rtc/video-rtc.js?v=${Date.now()}`), import('../commun/live.js')]);
     defineYaxVideo(VideoRTC);
-    lecteur.value = true;
+    S.lecteur = true;
   } catch (e) { console.warn('Lecteur vidéo indisponible', e); }
   finally { chargement = false; }
 }
 async function relever() {
   try {
-    const [cams, vid] = await Promise.all([lireSupervision('cameras'), lireSupervision('video')]);
-    cameras.value = cams; video.value = vid; lu.value = true; coupe.value = null;
+    const [cams, vid] = await Promise.all([api('/cameras'), api('/video')]);
+    S.tous = { ...S.tous, cameras: cams }; S.video = vid; lu.value = true; coupe.value = null;
     if (agrandie.value && !cams.some((c) => c.id === agrandie.value)) agrandie.value = null;
     if (vid.running) chargerLecteur();
   } catch { coupe.value ||= Date.now(); }
 }
-// Poste connecté (gestionnaire ou administrateur) : lien vers les réglages, dans le back-office
+// Poste connecté (gestionnaire ou administrateur) : lien vers les réglages, dans l'espace client
 async function lireCompte() {
-  try { peutRegler.value = ['admin', 'manager'].includes((await lireSupervision('auth/me')).user?.role); }
+  try { peutRegler.value = ['admin', 'manager'].includes((await api('/auth/me')).user?.role); }
   catch { /* gardé : dernière réponse */ }
 }
 async function lireSites() {
   try {
-    const c = await lireSupervision('config');
+    const c = await api('/config');
     sites.value = c.sites?.length > 1 ? c.sites.map((s) => ({ id: s.id, name: s.name })) : [];
   } catch { /* gardé : dernier réglage connu */ }
-}
-// Images fixes des seules cases affichées, sans vidéo : 1 s pour une caméra seule, 2 s sinon
-function imagesDues() {
-  if (document.hidden) return;
-  cases.value.forEach(({ c }, i) => {
-    if (!c || !c.hasSnapshot || c.online === false || camPaused(c) || flux(c, i)) return;
-    if (SNAP.busy.has(c.id) || Date.now() - (SNAP.at.get(c.id) || 0) < (disposition.value === 1 ? 1000 : 2000)) return;
-    chargerImage(c.id);
-  });
 }
 let attente = 0;
 function defiler() {
@@ -122,8 +117,7 @@ onMounted(async () => {
   lireSites();
   lireCompte();
   await relever();
-  imagesDues();
-  minuteurs.push(setInterval(relever, 5000), setInterval(imagesDues, 500), setInterval(defiler, 1000), setInterval(lireSites, 300000), setInterval(lireCompte, 60000));
+  minuteurs.push(setInterval(relever, 5000), setInterval(defiler, 1000), setInterval(lireSites, 300000), setInterval(lireCompte, 60000));
 });
 onUnmounted(() => {
   document.removeEventListener('keydown', touche);
@@ -133,53 +127,33 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <main class="mur">
+  <main class="shell nexus mur">
     <header class="mur-h">
-      <a class="btn-ghost sm" href="/#cameras"><Icone n="chev" class="mur-retour" />Vidéosurveillance</a>
+      <Bouton ico="left" href="/#cameras">Vidéosurveillance</Bouton>
       <h1>Mur de caméras</h1>
-      <div class="seg" role="group" aria-label="Disposition">
-        <button v-for="[n, nom] in DISPOSITIONS" :key="n" type="button" :data-cases="n" :aria-label="nom" :title="nom" :aria-pressed="choix.cases === n" @click="disposer(n)">{{ n }}</button>
-      </div>
-      <div v-if="pages > 1 && !seule" class="mur-pages">
-        <button type="button" class="btn-ghost sm" data-page="-1" aria-label="Page précédente" @click="allerPage(numero - 1)"><Icone n="chev" class="mur-prec" /></button>
-        <span class="num" data-page-n>Page {{ numero + 1 }}/{{ pages }}</span>
-        <button type="button" class="btn-ghost sm" data-page="1" aria-label="Page suivante" @click="allerPage(numero + 1)"><Icone n="chev" class="mur-suiv" /></button>
-      </div>
-      <label v-if="pages > 1" class="mur-champ">Défilement
-        <select name="defilement" :value="choix.defilement" @change="choix.defilement = Number($event.target.value)">
-          <option v-for="s in DEFILEMENTS" :key="s" :value="s">{{ s ? `toutes les ${s} s` : 'arrêté' }}</option>
-        </select>
-      </label>
-      <label v-if="sites.length" class="mur-champ">Site
-        <select name="site" :value="site" @change="choisirSite($event.target.value)">
-          <option value="">Tous les sites</option>
-          <option v-for="s in sites" :key="s.id" :value="s.id">{{ s.name }}</option>
-        </select>
-      </label>
-      <span class="grow"></span>
-      <a v-if="seule && peutRegler" class="btn-ghost sm" data-reglages :href="`/admin/#cameras/${encodeURIComponent(seule.id)}`" target="_blank" rel="noopener"><Icone n="edit" />Réglages de la caméra</a>
-      <div v-if="video.running" class="seg" role="group" aria-label="Vidéo ou images">
-        <button type="button" data-mode="live" :aria-pressed="choix.mode === 'live'" @click="choix.mode = 'live'">Vidéo en direct</button>
-        <button type="button" data-mode="snap" :aria-pressed="choix.mode === 'snap'" @click="choix.mode = 'snap'">Images fixes</button>
-      </div>
-      <button v-if="visibles.length > 1" type="button" class="btn-ghost sm" data-placer :aria-pressed="placement" aria-label="Placer les caméras" title="Placer les caméras" @click="basculerPlacement"><Icone n="edit" />Placement</button>
-      <button v-if="PLEIN" type="button" class="btn-ghost sm" data-plein :aria-pressed="pleinEcran" @click="basculerPlein"><Icone n="screen" />Plein écran</button>
+      <div class="legend" role="group" aria-label="Disposition"><button v-for="[n, nom] in DISPOSITIONS" :key="n" type="button" class="segment" :class="{ active: choix.cases === n }" :data-cases="n" :aria-label="nom" :title="nom" :aria-pressed="choix.cases === n" @click="disposer(n)">{{ n }}</button></div>
+      <div v-if="pages > 1 && !seule" class="mur-pages"><Bouton class="btn-ico" ico="left" data-page="-1" aria-label="Page précédente" @click="allerPage(numero - 1)" /><span data-page-n>Page {{ numero + 1 }}/{{ pages }}</span><Bouton class="btn-ico" ico="right" data-page="1" aria-label="Page suivante" @click="allerPage(numero + 1)" /></div>
+      <label v-if="pages > 1" class="mur-champ">Défilement<select class="champ" name="defilement" :value="choix.defilement" @change="choix.defilement = Number($event.target.value)"><option v-for="s in DEFILEMENTS" :key="s" :value="s">{{ s ? `toutes les ${s} s` : 'arrêté' }}</option></select></label>
+      <label v-if="sites.length" class="mur-champ">Site<select class="champ" name="site" :value="site" @change="choisirSite($event.target.value)"><option value="">Tous les sites</option><option v-for="s in sites" :key="s.id" :value="s.id">{{ s.name }}</option></select></label>
+      <span class="pousse"></span>
+      <Bouton v-if="seule && peutRegler" ico="sun" data-reglages :href="`/admin/#cameras/${encodeURIComponent(seule.id)}`" target="_blank" rel="noopener">Réglages de la caméra</Bouton>
+      <div v-if="video.running" class="legend" role="group" aria-label="Vidéo ou images"><button v-for="[m, l] in [['live', 'Vidéo en direct'], ['snap', 'Images fixes']]" :key="m" type="button" class="segment" :class="{ active: choix.mode === m }" :data-mode="m" :aria-pressed="choix.mode === m" @click="choix.mode = m">{{ l }}</button></div>
+      <Bouton v-if="visibles.length > 1" ico="move" data-placer :aria-pressed="placement" title="Placer les caméras" @click="basculerPlacement">Placement</Bouton>
+      <Bouton v-if="PLEIN" ico="screen" data-plein :aria-pressed="pleinEcran" @click="basculerPlein">Plein écran</Bouton>
     </header>
-    <p v-if="coupe" class="mur-avis bad" role="status"><Icone n="warn" />Passerelle injoignable depuis {{ hhmm(coupe) }} : nouvel essai toutes les 5 s.</p>
-    <p v-if="note" class="mur-avis" role="status"><Icone n="info" />{{ note }}</p>
+    <div v-if="coupe" class="offline-banner" role="status"><Ico n="warning" :s="18" /><span>Passerelle injoignable depuis {{ hhmm(coupe) }} : nouvel essai toutes les 5 s.</span></div>
+    <p v-if="note" class="mur-avis" role="status">{{ note }}</p>
 
     <p v-if="!lu" class="mur-vide">Chargement des caméras…</p>
-    <p v-else-if="!visibles.length" class="mur-vide">{{ cameras.length ? 'Aucune caméra sur ce site.' : 'Aucune caméra. Les caméras s’ajoutent dans le back-office.' }}</p>
+    <p v-else-if="!visibles.length" class="mur-vide">{{ cameras.length ? 'Aucune caméra sur ce site.' : "Aucune caméra. Les caméras s'ajoutent dans l'espace client." }}</p>
     <div v-else class="mur-grille" :data-disposition="disposition">
-      <div v-for="(k, i) in cases" :key="k.cle" class="mur-case" :data-cam="k.c?.id">
+      <div v-for="(k, i) in cases" :key="k.cle" class="camera mur-case" :data-cam="k.c?.id">
         <template v-if="k.c">
-          <Vignette :c="k.c" :flux="flux(k.c, i)" />
-          <select v-if="placement" class="mur-choix" :aria-label="`Caméra de la case ${i + 1}`" :value="k.c.id" @change="placer(i, $event.target.value)">
-            <option v-for="c in visibles" :key="c.id" :value="c.id">{{ c.name }}</option>
-          </select>
+          <Vignette :c="k.c" :flux="flux(k.c, i)" :rythme="disposition === 1 ? 1000 : 2000" />
+          <select v-if="placement" class="champ mur-choix" :aria-label="`Caméra de la case ${i + 1}`" :value="k.c.id" @change="placer(i, $event.target.value)"><option v-for="c in visibles" :key="c.id" :value="c.id">{{ c.name }}</option></select>
           <button v-else type="button" class="mur-zoom" :aria-label="seule ? 'Revenir au mur' : `Agrandir ${k.c.name}`" @click="agrandie = seule ? null : k.c.id"></button>
         </template>
-        <span v-else class="mur-libre">Case libre</span>
+        <span v-else class="cam-center">Case libre</span>
       </div>
     </div>
   </main>

@@ -1,0 +1,44 @@
+/* Ajouts à la maquette : ce qu'elle ne montre pas (compte en bouton, connexion, états, clé montrée une fois), avec ses couleurs. */
+
+/* Gris discret de la maquette (#687b92) : 4,34:1 sur blanc et 4,01:1 sur le fond, sous le minimum AA de 4,5:1 */
+.shell.business { --muted: #5f7289; }
+
+button.identity { border: 0; background: none; padding: 0; text-align: left; border-radius: 99px; }
+#err { color: #aa3444; font-weight: 600; }
+.offline-banner .link { margin-left: auto; }
+#rows > .empty .btn, .suite, .passerelle + .btn { margin-top: 14px; }
+.suite { text-align: center; }
+#toast { overflow-wrap: anywhere; }
+dialog { max-height: calc(100dvh - 32px); overflow: auto; }
+dialog h2, dialog .detail b { overflow-wrap: anywhere; }
+dialog .detail .link { padding: 4px 0; }
+dialog h3 { margin: 22px 0 4px; font-size: 15px; }
+dialog .field small { color: #61778e; font-size: 12px; font-weight: 400; }
+
+/* Passerelle ou compte listé dans une fiche */
+.passerelle { border-top: 1px solid #dce3ed; padding: 10px 0 4px; font-size: 14px; }
+.passerelle p { margin: 4px 0 6px; }
+
+/* Clé ou codes montrés une seule fois */
+.secret { display: block; margin: 12px 0; padding: 12px; border: 1px solid #dce3ed; border-radius: 9px; background: #f6f8fa; color: #19304c; font: 14px/1.6 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; user-select: all; white-space: pre-wrap; }
+.qr { display: block; width: 190px; height: 190px; margin: 14px auto; background: #fff; }
+
+/* Page de connexion */
+.shell.business.entree { display: grid; grid-template-columns: minmax(0, 420px); place-content: center; gap: 18px; padding: 24px 16px; }
+.entree .logo { padding: 0; }
+.entree .logo img { width: 41px; height: 41px; }
+.entree .logo small { color: var(--muted); }
+.entree h1 { font-size: 22px; margin: 0 0 6px; letter-spacing: -.5px; }
+.entree p { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 0; }
+.entree code { font-size: 13px; overflow-wrap: anywhere; }
+.entree .field { font-size: 14px; font-weight: 600; }
+.entree .btn.primary { width: 100%; margin-top: 6px; }
+.entree #err:empty { display: none; }
+.entree #err { margin: 10px 0; color: #aa3444; }
+.entree .offline-banner { font-size: 14px; }
+.entree .retour { display: block; margin: 12px auto 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+  button:not(:disabled):active { transform: none; }
+}

@@ -208,7 +208,7 @@ await partie('settings', async () => {
   let e = await ouvrir({ page: 'settings', role: 'admin', api: { 'POST /https': ({ corps }) => { envoye = corps; return rep || { ...https, ...corps }; }, 'POST /settings': ({ corps }) => { envoye = corps; return rep || { ...cfg, ...corps }; } } });
   await e.jusqua(() => e.$('#acces-https'));
   check('intégrations : titre de la maquette', e.texte('.head') === 'Paramètres & intégrationsInfrastructure hybride Edge–Cloud et catalogue multi-marques.', e.texte('.head'));
-  check('intégrations : les trois lignes de la maquette puis les connecteurs, puis les ajouts', /Passerelle locale.*HTTPS obligatoire.*Synchronisation Cloud.*Connecteurs multi-marques.*Console centrale.*Accès à distance et HTTPS.*Boîtiers de site.*Affichage et relevés/.test(e.texte()));
+  check('intégrations : les trois lignes de la maquette puis les connecteurs, puis les ajouts', /Passerelle locale.*HTTPS obligatoire.*Synchronisation Cloud.*Connecteurs multi-marques.*Console centrale.*Console de l.éditeur.*Accès à distance et HTTPS.*Boîtiers de site.*Affichage et relevés/.test(e.texte()));
   check('intégrations : plus de démonstration', !/simul|démonstration|réinitialiser/i.test(e.texte()));
   check('intégrations : passerelle, adresse et équipements réels', e.$$('.main .setting-row')[0].textContent.includes('192.0.2.10:3444 · 4 équipements connectés') && e.$$('.main .setting-row')[0].textContent.includes('En ligne'), e.$$('.main .setting-row')[0].textContent);
   check('connecteurs : un module à deux relais compte une fois', /Shelly.*\d en ligne/.test(ligne(e, 'Shelly', '#connecteurs .site-row').textContent), ligne(e, 'Shelly', '#connecteurs .site-row').textContent);
@@ -234,6 +234,30 @@ await partie('settings', async () => {
   check('interface refusée : ancien choix remis', e.$('#affichage select').value === 'business');
   check('sans console : deux façons de commencer', e.texte('.main').includes('Non rattaché') && bouton(e, 'Rattacher à une console') && !e.$('#liaison-console .switch'));
   check('aucune erreur', !e.erreurs.length, e.erreurs);
+  e.fermer();
+
+  // Relevé d'usage vers la console de l'éditeur
+  const cle = `YAXS1-${'k'.repeat(43)}`, sent = { v: 1, version: '1.0.0', sites: 2, devices: 4, devicesOnline: 3 };
+  let usage = { enabled: false, everyMin: 5, sent }, refusUsage = refus(400, "Clé refusée par la console de l'éditeur");
+  e = await ouvrir({ page: 'settings', role: 'admin', api: { 'GET /subscription': () => usage,
+    'POST /subscription': ({ corps }) => { envoye = corps; return refusUsage || (usage = { enabled: true, url: corps.url, linkedAt: Date.now(), linkedBy: 'Essai', stopped: false, stoppedAt: null, lastSentAt: Date.now(), lastError: null, everyMin: 5, sent }); },
+    'DELETE /subscription': () => (usage = { enabled: false, everyMin: 5, sent }) } });
+  await e.jusqua(() => e.$('#releve-usage form'));
+  check('relevé d\'usage : désactivé, ce qui partirait est montré', e.texte('#releve-usage').includes('Désactivé') && e.texte('#releve-usage').includes('version 1.0.0, 2 sites, 4 équipements, dont 3 en ligne'), e.texte('#releve-usage'));
+  envoye = null; e.soumettre('#releve-usage form'); await attendre(20);
+  check('relevé d\'usage : adresse et clé demandées', envoye === null && e.texte('#releve-usage').includes('Saisissez l'));
+  e.remplir('#releve-usage [name=url]', ' https://console.exemple.sn '); e.remplir('#releve-usage [name=key]', cle); e.soumettre('#releve-usage form'); await e.jusqua(() => e.texte('#releve-usage').includes('Clé refusée'));
+  check('relevé d\'usage refusé : raison affichée, clé effacée', pareil(envoye, { url: 'https://console.exemple.sn', key: cle }) && e.$('#releve-usage [name=key]').value === '' && e.$('#releve-usage [name=url]').value !== '');
+  refusUsage = null; e.remplir('#releve-usage [name=key]', cle); e.soumettre('#releve-usage form'); await e.jusqua(() => !e.$('#releve-usage form'));
+  check('relevé d\'usage activé : console et dernier envoi, clé ni affichée ni stockée', e.texte('#releve-usage').includes('console.exemple.sn') && e.texte('#releve-usage').includes('Dernier envoi réussi') && !e.doc.body.innerHTML.includes(cle) && !stocke(e).includes('YAXS1-'), e.texte('#releve-usage'));
+  const retirer = () => bouton(e, 'Désactiver le relevé') || bouton(e, 'Confirmer la désactivation'); e.cliquer(retirer()); await attendre(10); check('désactivation : confirmation demandée', !e.appel('DELETE /subscription'));
+  e.cliquer(retirer()); await e.jusqua(() => e.$('#releve-usage form'));
+  check('relevé d\'usage désactivé', Boolean(e.appel('DELETE /subscription')) && e.texte('#releve-usage').includes('Désactivé'));
+  check('relevé d\'usage : aucune erreur d\'écran', !e.erreurs.length, e.erreurs);
+  e.fermer();
+  e = await ouvrir({ page: 'settings', role: 'admin', api: { 'GET /subscription': { enabled: true, url: 'https://console.exemple.sn', linkedAt: Date.now() - 86400000, linkedBy: 'Essai', stopped: true, stoppedAt: Date.now(), lastSentAt: null, lastError: 'Clé refusée', everyMin: 5, sent } } });
+  await e.jusqua(() => e.$('#releve-usage'));
+  check('clé refusée : arrêt dit, nouvelle clé possible', e.texte('#releve-usage').includes('Arrêté') && Boolean(e.$('#releve-usage [name=key]')) && Boolean(bouton(e, 'Remplacer la clé')));
   e.fermer();
 
   // Rattachement à une console

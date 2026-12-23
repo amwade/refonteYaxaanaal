@@ -129,6 +129,7 @@ app.handle = async function handle(req, res) {
     // POST /api/https { force, frontLogin } (« HTTPS obligatoire » sur le réseau local, connexion exigée pour la supervision)
     if ((await systeme_https.https(app, { req, res, parts, secure, actor, M, can, refuse })) !== SUIVANT) return;
     if ((await systeme_surveillance.surveillance(app, { req, res, parts, actor, M, can, refuse })) !== SUIVANT) return;
+    if ((await require('../../modules/systeme/controller/abonnement').abonnement(app, { req, res, parts, actor, M, can, refuse })) !== SUIVANT) return;
     if ((await systeme_interventions.interventions(app, { req, res, url, parts, sess, actor, M, full, can, refuse })) !== SUIVANT) return;
     if ((await systeme_diagnostic.diagnostic(app, { req, res, parts, sess, actor, M, full, can, refuse })) !== SUIVANT) return;
 
