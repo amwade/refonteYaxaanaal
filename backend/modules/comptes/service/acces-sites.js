@@ -83,7 +83,10 @@ app.siteGuard = async function siteGuard({ req, res, url, parts, M, sess }) {
     else if (root === 'events' && M === 'POST' && id === 'read' && !parts[3]) { /* heure de lecture du compte lui-même, rien d'un autre site */ } else return block();
   } else if (root === 'local-sites') {
     if (M === 'GET' && !id) res.yaxFilter = filters(scope)['local-sites'];
-    else if (id && parts[3] === 'attach' && M === 'POST') { if (!inScope(scope, id)) return block(); }
+    else if (id && parts[3] === 'attach' && M === 'POST') {
+      if (!inScope(scope, id)) return block();
+      res.yaxFilter = filters(scope)['local-sites']; // la réponse d'une écriture reprend la vue : filtrée comme la lecture
+    }
     else return block();
   } else if (SITE_QUERY.has(root) || root === 'settings') {
     // ?site= obligatoire dans la liste permise
@@ -92,7 +95,7 @@ app.siteGuard = async function siteGuard({ req, res, url, parts, M, sess }) {
     if (root !== 'settings') {
       if (!given) url.searchParams.set('site', first(scope));
       else if (!inScope(scope, given)) return block();
-    }
+    } else res.yaxFilter = filters(scope).config; // la réponse de POST /api/settings est la configuration entière
   } else if (root === 'export.xlsx' || root === 'export.csv' || root === 'export.pdf') {
     // Équipements de la demande : tous dans les sites permis ; sans choix, ceux des sites permis seulement
     const asked = (url.searchParams.get('devices') || url.searchParams.get('device') || '').split(',').filter(Boolean);
