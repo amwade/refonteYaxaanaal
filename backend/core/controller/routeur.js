@@ -18,6 +18,7 @@ const video_boitiers = require('../../modules/video/controller/boitiers');
 const systeme_https = require('../../modules/systeme/controller/https');
 const systeme_sauvegarde = require('../../modules/systeme/controller/sauvegarde');
 const systeme_surveillance = require('../../modules/systeme/controller/surveillance');
+const systeme_interventions = require('../../modules/systeme/controller/interventions');
 const sites_console = require('../../modules/sites/controller/console');
 const alertes_notifications = require('../../modules/alertes/controller/notifications');
 const alarme_intrusions = require('../../modules/alarme/controller/intrusions');
@@ -125,6 +126,7 @@ app.handle = async function handle(req, res) {
     // POST /api/https { force, frontLogin } (« HTTPS obligatoire » sur le réseau local, connexion exigée pour la supervision)
     if ((await systeme_https.https(app, { req, res, parts, secure, actor, M, can, refuse })) !== SUIVANT) return;
     if ((await systeme_surveillance.surveillance(app, { req, res, parts, actor, M, can, refuse })) !== SUIVANT) return;
+    if ((await systeme_interventions.interventions(app, { req, res, url, parts, sess, actor, M, full, can, refuse })) !== SUIVANT) return;
 
     // ----- Sauvegarde et restauration chiffrées (administrateur ; restauration aussi au premier démarrage, sur le PC de la passerelle) -----
     // GET /api/backup · POST key { passphrase, replace } · POST key/check { passphrase } · POST download (fichier .yaxsave) ·

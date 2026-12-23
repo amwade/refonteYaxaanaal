@@ -32,6 +32,7 @@ const charger = () => [
   require('./modules/energie/service/programmation'),
   require('./modules/systeme/service/sauvegarde-auto'),
   require('./modules/systeme/service/surveillance'),
+  require('./modules/systeme/service/interventions'),
   require('./modules/sites/service/liaison-sites'),
   require('./modules/systeme/service/relance'),
   require('./modules/energie/service/bilans'),
