@@ -25,6 +25,10 @@ function champs(v, chemin = '', out = new Set()) {
   return out;
 }
 
+// Champs ajoutés exprès par la refonte V8 (docs/refonte/CONTRATS.md, sections 2 et 10) : déclencheur « à une heure donnée », ville
+// et type d'un site, interface par défaut
+const AJOUTS_V8 = /^\.(ui|sites\[\]\.(city|kind|kindLabel)|options\.kinds\.time)$/;
+
 const obtenu = { lectures: {}, refus: {} };
 for (const route of lectures) {
   for (const [vue, [cookie, opts, query]] of Object.entries(vues)) {
@@ -68,7 +72,7 @@ if (process.env.CONTRAT_ECRIRE === '1') {
     if (!b || a.code !== b.code) { ecart(nom, `code ${b?.code} au lieu de ${a.code}`); continue; }
     // Aucune alerte à cette heure (les alertes hors horaires n'existent que hors des heures ouvrées) : liste vide, rien à comparer
     const vide = (c) => { const m = c.match(/^(.*?(?:alerts)?\[\])\./); return Boolean(m) && (nom.endsWith(' GET /alerts') || m[1].endsWith('alerts[]')) && !b.champs.some((x) => x.startsWith(`${m[1]}.`)); };
-    const moins = a.champs.filter((c) => !b.champs.includes(c) && !(FERME && DU_JOUR.test(c)) && !vide(c)), plus = b.champs.filter((c) => !a.champs.includes(c) && !AJOUTS.test(c));
+    const moins = a.champs.filter((c) => !b.champs.includes(c) && !(FERME && DU_JOUR.test(c)) && !vide(c)), plus = b.champs.filter((c) => !a.champs.includes(c) && !AJOUTS.test(c) && !AJOUTS_V8.test(c));
     if (moins.length || plus.length) ecart(nom, `manquants [${moins.join(' ')}] ajoutés [${plus.join(' ')}]`);
   }
   for (const [nom, code] of Object.entries(ref.refus)) if (obtenu.refus[nom] !== code) ecart(nom, `code ${obtenu.refus[nom]} au lieu de ${code}`);
