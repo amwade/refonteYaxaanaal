@@ -68,7 +68,7 @@ const duDelestage = (e) => e.kind === 'shed' || (e.kind === 'settings' && e.devi
   <template v-if="!compteur"><SansCompteur /><p class="small">Le délestage compare la puissance du compteur principal à la puissance souscrite : sans compteur, il ne décide jamais.</p></template>
   <Etat v-else-if="!d" :charge="l.charge" :erreur="l.erreur" @essayer="l.recharger()" />
   <template v-else>
-    <Panneau titre="Mode de délestage">
+    <Panneau titre="Mode de délestage" class="mode-delestage">
       <LigneReglage titre="Mode" :texte="AIDE[d.mode]"><select id="load-mode" class="module-select" aria-label="Mode de délestage" :value="d.mode" :disabled="occupe === 'mode'" @change="changerMode"><option v-for="[k, t] in MODES" :key="k" :value="k">{{ t }}</option></select></LigneReglage>
       <LigneReglage titre="Simulation" :texte="simulation"><Pastille :ton="d.mode === 'sim' ? 'good' : ''" point>{{ d.mode === 'sim' ? 'En cours' : 'Arrêtée' }}</Pastille></LigneReglage>
       <LigneReglage v-if="!d.subscribedKw" titre="Puissance souscrite" texte="Non renseignée : sans elle, le délestage ne décide jamais."><Bouton primaire @click="ouvrir('abonnement-compteur', { id })">Renseigner l'abonnement</Bouton></LigneReglage>
@@ -84,8 +84,8 @@ const duDelestage = (e) => e.kind === 'shed' || (e.kind === 'settings' && e.devi
       </Panneau></div>
     <SectionTitre titre="Équipements délestables"><button type="button" class="text-btn" @click="aller('devices')">Tous les équipements</button></SectionTitre>
     <Tableau :nombre="d.items.length" titre="Équipements délestables" vide="Aucun équipement délestable. Choisissez la priorité d'un équipement dans Domotique, Équipements, Modifier." :cols="['Équipement', 'Priorité', { t: 'Puissance', droite: true }, 'État', 'Dernière coupure']">
-      <tr v-for="it in d.items" :key="it.id"><td><b>{{ it.name }}</b><span v-if="it.building || it.room" class="small sous-nom">{{ [it.building, it.room].filter(Boolean).join(' › ') }}</span></td>
-        <td><select class="module-select" :aria-label="`Priorité de ${it.name}`" :value="String(it.priority)" :disabled="occupe === it.id" @change="priorite(it, $event)"><option value="1">1 (d'abord)</option><option value="2">2</option><option value="3">3 (en dernier)</option><option value="">Retirer</option></select></td>
+      <tr v-for="it in d.items" :key="it.id"><td class="nom-long"><b>{{ it.name }}</b><span v-if="it.building || it.room" class="small sous-nom">{{ [it.building, it.room].filter(Boolean).join(' › ') }}</span></td>
+        <td><select class="module-select choix-priorite" :aria-label="`Priorité de ${it.name}`" :value="String(it.priority)" :disabled="occupe === it.id" @change="priorite(it, $event)"><option value="1">1 (d'abord)</option><option value="2">2</option><option value="3">3 (en dernier)</option><option value="">Retirer</option></select></td>
         <td class="droite">{{ it.online ? `${nf(it.powerW)} W` : '–' }}</td><td><Pastille :ton="etatDelestable(it, d.mode)[0]">{{ etatDelestable(it, d.mode)[1] }}</Pastille></td><td>{{ it.lastCut ? instant(it.lastCut) : '–' }}</td></tr>
     </Tableau>
   </template>

@@ -18,7 +18,7 @@ const part = (w) => (total.value > 0 ? (w / total.value) * 100 : 0);
 
 <template>
   <Panneau titre="Répartition de la puissance" :sous="sous">
-    <div v-if="mesures.length" class="defile"><Jauge v-for="d in mesures" :key="d.id" :libelle="d.name" :valeur="watts(puissance(d))" :pct="part(puissance(d))" /></div>
+    <div v-if="mesures.length" class="puissances" :class="{ defile: mesures.length > 8 }"><Jauge v-for="d in mesures" :key="d.id" :libelle="d.name" :valeur="watts(puissance(d))" :pct="part(puissance(d))" /></div>
     <div v-else class="empty">{{ equipements.length ? 'Aucun équipement joignable : rien à répartir.' : 'Aucun équipement suivi sur ce site.' }}</div>
     <Jauge v-if="autres != null" libelle="Autres usages" :valeur="watts(autres)" :pct="part(autres)" couleur="#94a3b8" />
     <div class="meter-balance"><span>Usages suivis</span><b>{{ mesures.length ? watts(suivisW) : '–' }}</b><template v-if="compteur"><span>Total de référence</span><b>{{ watts(compteurW) }}</b></template></div>
