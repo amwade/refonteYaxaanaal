@@ -1,8 +1,10 @@
 # Refonte V8 : guide pour écrire un écran
 
 La demande : **exactement le design de `Yaxaanaal_V8/reference/index.html`**, sans rien de l'ancienne interface, et sans perdre une seule
-fonction. La maquette dit à quoi ressemble l'écran ; les anciens composants (`frontend/src/admin`, `frontend/src/supervision`,
-`frontend/src/commun`, encore dans le dépôt le temps de la réécriture) disent ce qu'il doit savoir faire.
+fonction. La maquette dit à quoi ressemble l'écran. La réécriture est faite : les nouveaux écrans n'importent plus rien de
+`frontend/src/admin`, `frontend/src/supervision` ni des composants de `frontend/src/commun` (seuls `outils.js` et `live.js` en restent).
+Ces anciens dossiers, `frontend/pages/` et leurs essais sont encore dans le dépôt jusqu'à leur retrait (liste dans `SUIVI.md`) : ne rien y
+écrire ni en copier.
 
 ## 1. La référence
 
@@ -27,6 +29,9 @@ frontend/src/
   etat/                               API, session, site, données relevées, commandes
   pages/<groupe>/                     un dossier par groupe : index.js (espace client), supervision.js (supervision)
   commun/outils.js                    nombres, dates, horaires, textes des capteurs et des alarmes
+  commun/live.js                      lecteur vidéo
+  console/                            console de l'éditeur, application à part (`npm run build:console`)
+  connexion/, certificat/, mural/, murcameras/, photo/, seules/   pages hors de la coque
 ```
 
 Un groupe exporte `pages = { 'energy-meter': Composant }` (clés de `coque/navigation.js`) et `fenetres = { compteur: Composant }`. `index.js` sert
@@ -131,7 +136,7 @@ BANC_URL=http://127.0.0.1:<port> node tests/outils/capture.mjs <dossier> '[
 ## 10. Place de chaque fonction
 
 **domotique** (`devices`, `sensors`, `schedules`). Équipements : barre de filtres de la maquette (recherche, espace, état Tous, En ligne, Hors ligne, Actifs, plus Hors
-horaires) ; `parametre` (`#devices/<pièce>`) ouvre sur une pièce ; total du lieu et « Éteindre la pièce » ; bouton Compteur principal ; fiche (toutes les mesures,
+horaires) ; `parametre` (`#devices/<pièce>`) ouvre sur une pièce ; bâtiment choisi sous le nom du site (tableau de bord et équipements) ; regroupement par bâtiment ou pièce ; total du lieu et « Éteindre la pièce » ; bouton Compteur principal ; fiche (toutes les mesures,
 courbe 24 h, 7 et 30 jours, planning, copie des arrêts, module) avec minuterie et arrêt quotidien, planning, modifier (type, lieu, site, seuil, code de commande,
 mot de passe, priorité de délestage, autres relais, nouvelle adresse de raccordement, page du module, retrait) ; ajout (recherche, boîtier, Internet). Capteurs : liste, fiche
 (courbes, pile, signal, seuils), ajout, retrait. Horaires : tableau des plannings et prochaine action, Nouveau planning ; puis horaires du site (semaine), jours
@@ -146,7 +151,7 @@ périodes (jour, 7 jours, 30 jours, mois, 12 mois), par équipement ou bâtiment
 recharges Woyofal (achat, lecture, simulation, conseils, retrait) ; bilan du mois, objectif, coupures, envoi du bilan ; factures Senelec et comparaison ; anomalies, courbe, ignorer,
 rouvrir, réglages ; groupe électrogène complet ; production solaire.
 
-**video** (`cameras`, et la page `/mur-cameras`). Vignettes de la maquette, vue agrandie en direct, ajout (recherche, plusieurs à la fois, boîtier), fiche, réglages d'image, contrôle
+**video** (`cameras`, et la page `/mur-cameras`). Vignettes de la maquette, recherche au-delà de quatre caméras, vue agrandie en direct, ajout (recherche, plusieurs à la fois, boîtier), fiche, réglages d'image, contrôle
 (orientation, positions, commandes), sorties, reconnaissance (réglages, détections, véhicules), lien vers le mur. `#cameras/<id>` ouvre les réglages d'image.
 
 **securite** (`security`, `intrusion`, `access`, `attendance`, et la page `/photo`). Vue d'ensemble ; centrales, partitions, zones (inhiber), sorties, liens zone et caméras, intrusions en images,

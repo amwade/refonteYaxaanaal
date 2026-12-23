@@ -46,32 +46,34 @@ La même application répond aussi en **HTTPS** sur le port **3443** (`https://<
 certificat de la passerelle sur chaque appareil (§ 17).
 Sous Windows, autorisez Node.js dans le pare-feu quand il le demande (ports 3000 et 3443).
 
-### Supervision et back-office
+### Supervision et espace client
 
 L'interface a deux parties :
 
 | | Adresse | Accès | Contenu |
 |---|---|---|---|
-| **Supervision** | `http://<PC>:3000/` | libre sur le réseau local ; connexion exigée depuis l'extérieur (et partout si l'option est cochée, § 17) | Consultation seule, en direct : énergie et courbes, vidéo, état des alarmes et des zones, état des portes et passages **sans le nom des personnes**. *À traiter*, *Activité*, interrupteurs des relais et lien de téléchargement des mesures seulement si le poste a une session du back-office ouverte (voir ci-dessous) |
-| **Back-office** | `http://<PC>:3000/admin/` | après connexion sur `/connexion`, selon le **rôle** du compte | Toutes les commandes et la gestion : allumer, éteindre, programmer l'arrêt, armer et désarmer, ouvrir une porte ; ajouter, modifier ou retirer Shelly, caméras, centrales, terminaux et personnes ; rapports et exports Excel ; paramètres du site ; comptes |
+| **Supervision** | `http://<PC>:3000/` | libre sur le réseau local ; connexion exigée depuis l'extérieur (et partout si l'option est cochée, § 17) | Consultation seule, en direct : énergie et courbes, vidéo, état des alarmes et des zones, état des portes et pointage **sans le nom des personnes**. Alertes, interrupteurs des relais et liens de téléchargement seulement si le poste a une session ouverte (voir ci-dessous) |
+| **Espace client** | `http://<PC>:3000/admin/` | après connexion sur `/connexion`, selon le **rôle** du compte | Toutes les commandes et la gestion : allumer, éteindre, programmer l'arrêt, armer et désarmer, ouvrir une porte ; ajouter, modifier ou retirer modules, caméras, centrales, terminaux et personnes ; rapports et exports ; réglages des sites ; comptes |
 
-**Menu du back-office** : sur ordinateur, le menu est replié par défaut en une colonne d'icônes (le nom de la page apparaît
-au survol) ; *Déplier le menu*, en bas, l'ouvre en entier. Ce choix est gardé par poste et vaut pour la supervision et le
-back-office. Menu replié, le site et le lien vers la supervision sont en haut à droite, l'état de la passerelle sous le titre,
-et le compte (mot de passe, déconnexion) derrière l'icône de la personne. Sur téléphone, la barre du bas donne la vue
-d'ensemble et les quatre modules ; les autres pages, le site, le thème, le compte et la déconnexion sont dans **Menu**, en haut
-à droite. Sur la fiche d'un équipement, *Interface du module* et *Retirer* sont alors dans la fenêtre *Modifier*.
+**Trois présentations** : l'espace client s'affiche en **Connect Home** (maison), **Nexus** (menu latéral) ou **Control
+Center** (menu en haut, sombre). Elles se choisissent dans le menu du profil ; le choix est gardé sur chaque poste, et
+l'administrateur règle celle proposée d'office (*Administration → Passerelles et intégrations*). Connect Home ne montre pas
+*Administration*.
+
+**Menus** : *Tableau de bord*, *Sites et espaces*, *Domotique*, *Énergie*, *Automatisations*, *Sécurité*, *Alertes*,
+*Rapports*, *Maintenance*, *Administration*. Chaque menu a ses sections ; un compte ne voit que celles que son rôle permet.
+La nouvelle place des anciennes fonctions est décrite dans `docs/refonte/SUIVI.md`.
 
 **Premier compte** : ouvrez **http://localhost:3000/connexion sur le PC de la passerelle lui-même**. Tant qu'aucun compte
 n'existe, la page propose de créer le premier (nom, identifiant, adresse e-mail facultative, mot de passe de 8 caractères au
 moins). Pour un boîtier sans écran, la page s'ouvre aussi depuis un **poste du réseau local** : elle demande alors le **code de
 mise en service** (12 signes, créé au premier démarrage, voir § 22). Ce premier compte ne peut jamais être créé depuis
 l'extérieur, ni à travers un tunnel ou un proxy installé sur le PC. Il est **administrateur**. Les comptes suivants se créent
-dans *Back-office → Comptes*, avec leur rôle :
+dans *Administration → Utilisateurs et rôles*, avec leur rôle :
 
 | Rôle | Peut faire |
 |---|---|
-| **Opérateur** | Consulter le back-office (vue d'ensemble, équipements, caméras, alarme, passages et terminaux), traiter les alertes, allumer, éteindre, poser une minuterie, armer et désarmer (code de la centrale en plus), ouvrir ou maintenir une porte |
+| **Opérateur** | Consulter l'espace client (vue d'ensemble, équipements, caméras, alarme, passages et terminaux), traiter les alertes, allumer, éteindre, poser une minuterie, armer et désarmer (code de la centrale en plus), ouvrir ou maintenir une porte |
 | **Gestionnaire de site** | En plus : paramètres du site, horaires, jours fériés, plannings et arrêts quotidiens, fiches des équipements et des caméras, scénarios, personnes du contrôle d'accès, rapports, bilan et exports, redémarrage échelonné |
 | **Administrateur** | Tout : en plus, comptes et rôles, ajout et retrait des modules, caméras, centrales et terminaux, recherche des caméras, envoi des alertes (Telegram, e-mail), accès à distance et HTTPS, sauvegarde et restauration, interfaces web des appareils |
 
@@ -80,8 +82,8 @@ change son propre rôle ; changer le rôle d'une personne ferme ses sessions. Le
 montré qu'aux administrateurs.
 
 **Mot de passe oublié** : *Mot de passe oublié* sur la page de connexion envoie un code valable 30 minutes à l'adresse e-mail
-du compte, par la messagerie réglée dans *Envoi des alertes* (§ 22). Sans adresse ni messagerie, un administrateur le
-réinitialise dans *Back-office → Comptes → Modifier*. S'il n'y a qu'un compte et aucune adresse : arrêtez la passerelle,
+du compte, par la messagerie réglée dans *Alertes → Destinataires* (§ 22). Sans adresse ni messagerie, un administrateur le
+réinitialise dans *Administration → Utilisateurs et rôles → Modifier*. S'il n'y a qu'un compte et aucune adresse : arrêtez la passerelle,
 supprimez `data/comptes.json`, redémarrez et recréez le premier compte depuis `http://localhost:3000/connexion` (les
 appareils, la base des personnes et l'historique sont conservés).
 
@@ -100,24 +102,24 @@ Chaque module qui dispose d'un relais a son interrupteur :
 | **Caméra** | une par sortie d'alarme ONVIF, toutes marques | Une sortie « impulsion » (monostable) revient seule au repos après sa durée. ONVIF ne permet pas de lire l'état : la plateforme affiche celui de la dernière commande |
 | **Terminal d'accès** | « Porte maintenue ouverte » par porte (Hikvision, Dahua, ZKTeco) | Confirmation demandée. Tant que la porte est maintenue ouverte, une alerte reste dans *À traiter* |
 
-Les interrupteurs sont toujours dans le back-office. Sur la **supervision**, ils n'apparaissent que si le poste a une
-session du back-office ouverte (encart « Connecté · commandes et alertes ici » en bas du menu, avec « Se déconnecter de ce
+Les interrupteurs sont toujours dans l'espace client. Sur la **supervision**, ils n'apparaissent que si le poste a une
+session de l'espace client ouverte (encart « Connecté · commandes et alertes ici » en bas du menu, avec « Se déconnecter de ce
 poste »), comme *À traiter*, *Activité* et la cloche des alertes. Sans session, la supervision montre seulement l'état de
 chaque relais, par un témoin, et n'affiche ni alerte ni journal (l'API les refuse aussi : 401). Même connectée, la
 supervision n'affiche ni nom de personne ni auteur des actions. Chaque commande est inscrite au journal avec son auteur.
 
-**Objectif de consommation du mois** (*Back-office → Paramètres du site*, gestionnaire ou administrateur) : un nombre de kWh
+**Objectif de consommation du mois** (*Sites et espaces → Sites et bâtiments*, gestionnaire ou administrateur) : un nombre de kWh
 par site. La case *Consommé en <mois>* du tableau de bord montre la part atteinte et, à partir de 5 journées de mesures,
 la consommation attendue en fin de mois au rythme actuel. Une alerte part à 80 %, une autre au dépassement (*À traiter*,
 Telegram et e-mail des destinataires du module énergie), et le bilan mensuel reprend l'objectif. Le chiffre ne compte que
 les équipements suivis par un module : ce n'est pas la consommation de la facture du bâtiment.
 
-**Filtrer les équipements** (*Domotique et énergie*) : *Tous*, *En marche*, *Hors horaires*, *Hors ligne*, chacun avec son
+**Filtrer les équipements** (*Domotique → Équipements*) : *Tous*, *En marche*, *Hors horaires*, *Hors ligne*, chacun avec son
 nombre parmi les équipements du bâtiment, de la pièce et de la recherche en cours. Le choix revient à *Tous* au
 rechargement de la page.
 
 **Éteindre une pièce ou un bâtiment** (supervision, poste connecté) : bouton *Éteindre* sur le titre d'un bâtiment du
-tableau de bord et d'un groupe de *Domotique et énergie* (regroupement par bâtiment ou par pièce) ; sans regroupement,
+tableau de bord et d'un groupe de *Domotique → Équipements* (regroupement par bâtiment ou par pièce) ; sans regroupement,
 choisir une pièce fait apparaître *Éteindre la pièce* dans la barre. Une liste à cocher précède l'arrêt : les éclairages
 et les climatiseurs en marche sont cochés, les autres équipements non (réfrigérateur, serveur…). Les équipements hors
 ligne ne sont pas proposés et ceux sans relais sont signalés, à éteindre sur place.
@@ -145,25 +147,25 @@ firmware : si une commande est refusée, le message d'erreur s'affiche et rien n
 | `calendar` | Calendrier du site (§ 16) : `week` (horaires d'ouverture par jour, 3 plages au plus), `holidays` (jours fériés), `periods` (ramadan, vacances…). Sert à repérer la consommation hors horaires |
 | `occupancy` | Ancienne forme (`start`, `end`, `days`) : convertie en `calendar.week` au premier démarrage, puis tenue à jour comme résumé |
 | `siteName` | Nom du site affiché dans le menu |
-| `devices[].autoOffAt` | Arrêt automatique chaque jour à cette heure (se règle aussi depuis le back-office) |
+| `devices[].autoOffAt` | Arrêt automatique chaque jour à cette heure (se règle aussi depuis l'espace client) |
 | `devices[].planning` | Planning hebdomadaire de l'équipement (§ 16) : suivre les horaires du site ou horaires propres |
 | `video.go2rtc` | Chemin du programme go2rtc (par défaut `bin/go2rtc`, `bin/go2rtc.exe` sous Windows) |
 | `video.webrtcPort` | Port WebRTC de la vidéo en direct (8555 par défaut, TCP et UDP) |
 | `video.apiPort` | Port interne de go2rtc, sur 127.0.0.1 seulement (1984 par défaut) |
 | `alarmPollSeconds` | Fréquence de lecture de l'état des centrales d'alarme (3 s par défaut) |
-| `accessTerminals` | Terminaux de contrôle d'accès, ajoutés depuis le back-office (contient leurs mots de passe) |
+| `accessTerminals` | Terminaux de contrôle d'accès, ajoutés depuis l'espace client (contient leurs mots de passe) |
 | `accessLogDays` | Durée de conservation du journal des passages (90 jours par défaut) |
-| `https` | HTTPS (§ 17) : `enabled` (`false` pour le couper), `port` (3443 par défaut ; `HTTPS_PORT` dans l'environnement le remplace), `force` (HTTPS obligatoire sur le réseau local, se règle dans le back-office) |
-| `security.frontLogin` | `true` : connexion exigée pour la supervision même sur le réseau local (se règle dans le back-office) |
+| `https` | HTTPS (§ 17) : `enabled` (`false` pour le couper), `port` (3443 par défaut ; `HTTPS_PORT` dans l'environnement le remplace), `force` (HTTPS obligatoire sur le réseau local, se règle dans l'espace client) |
+| `security.frontLogin` | `true` : connexion exigée pour la supervision même sur le réseau local (se règle dans l'espace client) |
 
-Le nom du site, les horaires d'ouverture, les jours fériés, les périodes particulières, le tarif et la monnaie se règlent aussi dans *Back-office → Paramètres du site*.
-Les comptes du back-office sont dans `data/comptes.json` (mots de passe hachés scrypt, adresses e-mail, clés de la double
+Le nom du site, les horaires d'ouverture, les jours fériés, les périodes particulières, le tarif et la monnaie se règlent aussi dans *Sites et espaces → Sites et bâtiments* et *Domotique → Horaires et plannings*.
+Les comptes de l'espace client sont dans `data/comptes.json` (mots de passe hachés scrypt, adresses e-mail, clés de la double
 authentification, empreintes des codes de secours ; fichier lisible par le seul compte qui lance la passerelle), pas dans
 `config.json`. Le code de mise en service est dans `data/mise-en-service.json` (0600), effacé dès que le premier compte existe.
 Ces fichiers, `config.json` et les fichiers d'état de `data/` s'écrivent d'un bloc (fichier temporaire, écriture sur le disque,
 puis renommage) : une coupure de courant pendant l'écriture laisse l'ancienne version entière.
 
-Les autres Shelly (Gen2/Gen3/Gen4) s'ajoutent depuis le back-office : **Domotique et énergie → Ajouter un module**.
+Les autres Shelly (Gen2/Gen3/Gen4) s'ajoutent depuis l'espace client : **Domotique → Équipements → Ajouter**.
 La fenêtre cherche d'elle-même les modules du réseau (voir « Recherche sur le réseau » au § 5) : un clic sur l'un d'eux
 remplit son adresse. La passerelle teste la connexion avant d'enregistrer l'appareil dans `config.json`.
 
@@ -178,7 +180,7 @@ Les données sont dans `data/<id>.jsonl` (une ligne par tranche) et exportables 
 
 ## 5. Fonctions de la plateforme
 
-Tout ce qui se consulte est sur la supervision ; tout ce qui agit (commande, ajout, réglage, export) est dans le back-office.
+Tout ce qui se consulte est sur la supervision ; tout ce qui agit (commande, ajout, réglage, export) est dans l'espace client.
 
 - **Délestage (déc. 2026)** : sur la fiche du compteur général, le bloc *Délestage* coupe des équipements désignés
   (priorité 1 à 3, champ *Délestage* de leur fenêtre *Modifier*) quand la puissance appelée reste au-dessus de 95 % de la
@@ -187,40 +189,24 @@ Tout ce qui se consulte est sur la supervision ; tout ce qui agit (commande, ajo
   par heure au plus, 60 minutes au plus par équipement, un rallumage à la main respecté 30 minutes, aucune décision sur une
   mesure absente ou ancienne. Les coupures ne sont pas comptées dans les économies. Laissez la simulation tourner au moins
   deux semaines avant de passer en actif.
-- **Anomalies de consommation (déc. 2026)** : l'onglet *Anomalies* de *Domotique et énergie* signale une puissance en hausse
+- **Anomalies de consommation (déc. 2026)** : la page *Énergie → Anomalies* signale une puissance en hausse
   (+25 % pendant 3 jours face à la médiane des 28 jours précédents), une marche plus longue que le même jour des semaines
   précédentes (+50 % et 2 h au moins), un équipement allumé sans consommer depuis 30 min, et, avec un compteur général, une
   consommation de fond nocturne en hausse. Chaque fiche montre la courbe des 35 derniers jours, le coût mensuel estimé si
   cela continue et le geste à faire sur place ; une anomalie peut être ignorée 7, 30 ou 90 jours. Un message par anomalie
   (Telegram, e-mail), calcul chaque jour dès 6 h. Seuils réglables dans *Réglages* ; une règle sans assez de mesures le dit.
   Les chiffres sont des estimations d'après les mesures de la passerelle.
-- **Supervision (piste 4, déc. 2026)** : menu en **colonne d'icônes** de 80 px (nom de la page au survol ou au clavier) ;
-  *Déplier le menu* l'élargit avec les libellés, l'état de la passerelle et le compte ; le choix est gardé sur chaque poste.
-  Le **tableau de bord** montre en haut la puissance actuelle, l'énergie du jour par bâtiment (barre ; en orange, la part
-  consommée hors horaires) et les économies du mois ; puis les **équipements regroupés par bâtiment**, une ligne par
-  équipement (état en clair avec son heure, « Allumé depuis 07:30 », « En marche hors horaires depuis 18:30 » ; puissance ;
-  interrupteur pour un poste connecté). Dans chaque bâtiment, ce qui demande attention passe en premier : hors ligne, puis
-  hors horaires, en marche, éteint. L'heure n'est affichée que si la passerelle la connaît (changement vu, ou lu dans le
-  journal après un redémarrage). La supervision ne montre ni adresse IP, ni MAC, ni numéro de série des appareils. À droite : le **fil de la journée** (allumages,
-  arrêts, coupures, passages ; poste connecté seulement), la carte **Sécurité** (centrales, terminaux, derniers passages sans
-  nom) et l'état du **courant**. La pastille du site, en haut, choisit le bâtiment affiché. Sur téléphone, les pages sont dans
-  une barre d'icônes en bas ; le thème, le back-office et la déconnexion sont en bas de la page. Si la passerelle ne répond
-  plus, un bandeau le dit et les dernières valeurs restent affichées en gris, interrupteurs désactivés. La courbe de
-  consommation est en tête de *Domotique et énergie*.
-  Le bandeau donne aussi la **pointe sur 5 min** du jour, l'**énergie heure par heure** depuis minuit (part hors horaires en
-  orange), l'écart avec le **même jour de la semaine précédente** à la même heure (seulement si les mesures des deux jours
-  sont complètes à 80 % au moins pour chaque équipement, après 1 h de mesures) et, à côté des économies, ce qui a été
-  **consommé hors horaires depuis le début du mois**. Quand des équipements marchent hors horaires, un **bandeau orange** les
-  compte avec leur puissance et leur coût par heure ; un poste connecté peut les **éteindre** après une fenêtre de
-  confirmation (une case par équipement, arrêt compté dans les économies). Un bâtiment dont au moins trois équipements sont
-  tous éteints se réduit à une ligne (« Afficher »). La carte Sécurité donne le nombre de **caméras en ligne** et nomme
-  celles qui manquent (trois au plus). Elle montre aussi en petit les **images des quatre premières caméras** du site, avec
-  leur heure, renouvelées toutes les 10 s ; un clic agrandit l'image en direct.
+- **Tableau de bord** : puissance, énergie du jour, économies, compteur général, puis les équipements avec leur état en
+  clair et son heure (« Allumé depuis 07:30 »), la sécurité, le courant et les alertes. Avec plusieurs bâtiments, une liste
+  sous le nom du site en choisit un. Quand des équipements marchent hors horaires, une bande les compte ; un poste connecté
+  peut les éteindre après une fenêtre de confirmation (une case par équipement, arrêt compté dans les économies). La
+  supervision ne montre ni adresse IP, ni MAC, ni numéro de série. Si la passerelle ne répond plus, un bandeau le dit et
+  les commandes sont désactivées.
 - **Mur de caméras** (`/mur-cameras`, bouton *Mur de caméras* de *Vidéosurveillance*) : 1, 4, 6, 9 ou 16 caméras à
   l'écran. *Placement* choisit la caméra de chaque case ; un clic sur une case l'agrandit (Échap pour revenir) ; quand il y a
   plus de caméras que de cases, pages à la main (flèches) ou défilement toutes les 10, 30 ou 60 s ; vidéo en direct ou images
   fixes ; plein écran. La disposition reste enregistrée sur le poste. Mêmes règles d'accès que la supervision.
-- **Réglages d'image** (*Back-office → Vidéosurveillance → Réglages d'image*, gestionnaire ou administrateur, caméras
+- **Réglages d'image** (*Sécurité → Vidéosurveillance → Réglages d'image*, gestionnaire ou administrateur, caméras
   ONVIF) : luminosité, contraste, saturation, netteté, jour ou nuit. Ils modifient la caméra elle-même ; les valeurs d'avant
   le premier changement fait ici peuvent être rétablies.
 - **Affichage mural** (`/mural`) : écran de hall ou de poste de garde, lu à 3 m (textes de 24 à 64 px) : puissance, énergie
@@ -230,15 +216,17 @@ Tout ce qui se consulte est sur la supervision ; tout ce qui agit (commande, ajo
   n'affiche que ce site (nom, horaires, équipements, énergie, économies) ; un identifiant inconnu donne « Site inconnu ».
 
 - **Courbe de consommation** sur 6 h, 24 h, 7 jours ou 30 jours, totale ou par équipement. Les plages hors horaires sont grisées et le tracé passe en orange quand un équipement consomme hors horaires.
-- **À traiter** (postes connectés seulement) : équipement injoignable (ou tous les modules à la fois : coupure de courant ou Wi-Fi), surchauffe du module, sous-tension ou surtension, équipement en marche hors horaires, consommation hors horaires répétée, mise à jour du firmware disponible. Sur la supervision d'un poste connecté, *À traiter* n'occupe pas la page : la **cloche** en haut de l'écran donne le nombre d'alertes et ouvre une fenêtre au premier plan (fermée par Échap, la croix ou un clic à côté) ; une nouvelle alerte orange ou rouge est aussi annoncée par un court message en bas de l'écran. Chaque alerte renvoie au back-office, où se trouvent « Éteindre maintenant » et « Éteindre à chaque fermeture du site ».
-- **Bâtiments et pièces** : chaque équipement peut avoir un **bâtiment** et une **pièce** (back-office → *Modifier* ou *Ajouter un module* ; les noms déjà saisis sont proposés). Sur la supervision, la **pastille du site** en haut de l'écran (tableau de bord et *Domotique et énergie*) n'affiche qu'un bâtiment ; le tableau de bord regroupe toujours les équipements par bâtiment. Dans *Domotique et énergie*, la barre au-dessus des équipements choisit une pièce et **regroupe** par bâtiment ou par pièce (« Bâtiment A › Bureau »), avec pour chaque groupe les équipements en marche, la puissance et l'énergie du jour. Les choix sont gardés sur chaque poste. La barre n'apparaît que s'il y a au moins deux lieux. Dans le back-office, *Domotique et énergie* range les modules par bâtiment (nombre d'équipements, en marche, hors ligne, puissance), puis par pièce.
-- **Thème clair ou sombre** : bouton soleil ou lune en haut de la supervision et du back-office. Le thème sombre reste celui par défaut ; le choix est gardé sur chaque poste (navigateur) et suivi par les pages de connexion, du certificat et « passerelle injoignable ». La vidéo reste sur fond sombre.
-- **Modules raccordés par Internet** (back-office, administrateur, § 23) : *Ajouter un module → Par Internet* ajoute un
+- **À traiter** (postes connectés seulement) : équipement injoignable (ou tous les modules à la fois : coupure de courant ou Wi-Fi), surchauffe du module, sous-tension ou surtension, équipement en marche hors horaires, consommation hors horaires répétée, mise à jour du firmware disponible. Sur la supervision d'un poste connecté, *À traiter* n'occupe pas la page : la **cloche** en haut de l'écran donne le nombre d'alertes et ouvre une fenêtre au premier plan (fermée par Échap, la croix ou un clic à côté) ; une nouvelle alerte orange ou rouge est aussi annoncée par un court message en bas de l'écran. Chaque alerte renvoie à l'espace client, où se trouvent « Éteindre maintenant » et « Éteindre à chaque fermeture du site ».
+- **Bâtiments et pièces** : chaque équipement peut avoir un **bâtiment** et une **pièce** (*Domotique → Équipements*,
+  *Modifier* ou *Ajouter* ; les noms déjà saisis sont proposés). La liste *Regroupement* range les équipements par bâtiment
+  ou par pièce, avec pour chaque groupe les équipements en marche, la puissance et l'énergie du jour. Les choix sont gardés
+  sur chaque poste.
+- **Modules raccordés par Internet** (espace client, administrateur, § 23) : *Ajouter un module → Par Internet* ajoute un
   module installé sur un site **sans passerelle**. Le module se connecte lui-même à la passerelle par Internet, sans réglage
   du routeur du site ; l'équipement se commande et se mesure comme les autres. Le **code de raccordement**, montré une
   seule fois, se colle dans l'**outil de raccordement** (`node tools/raccordement.js`, sur un PC portable branché au réseau
   du site), qui règle le module ; *Modifier → Nouvelle adresse de raccordement* le remplace.
-- **Recherche sur le réseau** (back-office, administrateur) : les fenêtres *Ajouter un module*, *Ajouter une centrale
+- **Recherche sur le réseau** (espace client, administrateur) : les fenêtres *Ajouter un module*, *Ajouter une centrale
   d'alarme* et *Ajouter un terminal* cherchent d'elles-mêmes les appareils du réseau, **sans aucun identifiant** (rien n'est
   modifié sur les appareils), comme *Ajouter une caméra*. *Choisir* remplit l'adresse (et la marque d'un terminal), puis il
   ne reste que le mot de passe. Modules : annonce mDNS (`_shelly._tcp`), puis analyse des adresses du réseau de la passerelle
@@ -254,10 +242,10 @@ Tout ce qui se consulte est sur la supervision ; tout ce qui agit (commande, ajo
   historique, personnes envoyées au terminal) ; pour un module, tous ses relais suivent. La passerelle n'accepte que
   l'adresse où sa dernière recherche (moins de 15 min) a retrouvé le même appareil : jamais une adresse saisie à la main.
 - **Interrupteurs des relais** : Shelly (chaque canal), sorties des centrales et des caméras, portes maintenues ouvertes (voir « Relais et interrupteurs » au § 2).
-- **Programmer l'arrêt** (back-office) : dans 30 min, 1 h ou 2 h (minuterie interne du Shelly, qui fonctionne même si la passerelle s'arrête) ou chaque jour à une heure donnée (géré par la passerelle).
+- **Programmer l'arrêt** (espace client) : dans 30 min, 1 h ou 2 h (minuterie interne du Shelly, qui fonctionne même si la passerelle s'arrête) ou chaque jour à une heure donnée (géré par la passerelle).
 - **Horaires du site et plannings** (§ 16) : horaires d'ouverture différents selon le jour (jusqu'à 3 plages, ex. vendredi 08:00 – 13:00 et 15:00 – 17:30), jours fériés du Sénégal ajoutés d'un clic, périodes particulières (ramadan, vacances) ; **planning de la semaine** par équipement : suivre les horaires du site (arrêt à chaque fermeture, allumage avant l'ouverture) ou horaires propres (éclairage extérieur 19:00 → 06:00).
-- **Activité** (postes connectés seulement) : allumages et extinctions avec leur origine (interrupteur mural, back-office, application du fabricant, minuterie), coupures réseau, arrêts programmés. Le journal du back-office indique en plus **qui** a agi et depuis quel poste ; la supervision d'un poste connecté ne montre ni les auteurs ni les connexions.
-- **Téléchargement des mesures** (après connexion) : *Back-office → Rapports et exports*, ou « Télécharger les mesures » sous la courbe de la supervision d'un poste connecté. On choisit :
+- **Activité** (postes connectés seulement) : allumages et extinctions avec leur origine (interrupteur mural, espace client, application du fabricant, minuterie), coupures réseau, arrêts programmés. Le journal de l'espace client indique en plus **qui** a agi et depuis quel poste ; la supervision d'un poste connecté ne montre ni les auteurs ni les connexions.
+- **Téléchargement des mesures** (après connexion) : *Rapports → Rapports et exports*, ou « Télécharger les mesures » sous la courbe de la supervision d'un poste connecté. On choisit :
   - les **équipements** (tous ou certains) ;
   - la **période** : raccourcis (aujourd'hui, hier, 7 derniers jours, cette semaine, ce mois-ci, mois dernier, 30 derniers jours) ou dates et heures libres, dans la limite des mesures conservées (`retentionDays`, 30 jours) ;
   - le **pas** (une ligne par 5 min, 15 min, 30 min, heure, jour, semaine ou mois, calé sur l'heure locale) ;
@@ -266,38 +254,37 @@ Tout ce qui se consulte est sur la supervision ; tout ce qui agit (commande, ajo
   Le classeur Excel contient un « Résumé » (énergie, part hors horaires, coût, puissance moyenne et maximale, heures de marche), un « Comparatif » (énergie de chaque équipement par pas, et total) et une feuille par équipement (énergie, hors horaires, coût, puissances, tension, courant, température, temps de marche). Le CSV (point-virgule, virgule décimale, dates JJ/MM/AAAA HH:MM, s'ouvre directement dans Excel) donne une ligne par équipement et par pas. Énergie en Wh pour les pas de moins d'une heure, en kWh au-delà.
 - **Vidéosurveillance** : caméras réelles, toutes marques (voir § 9). Vidéo en direct de chaque caméra (flux secondaire en vignette, flux principal en plein cadre d'un clic), ou image fixe actualisée toutes les 2 s.
 - **Alarme** : centrales Hikvision réelles (voir § 10). État de chaque partition et de chaque zone sur la supervision ;
-  armement total ou partiel, désarmement et contournement dans le back-office ; alarmes et sabotages dans *À traiter* et le journal.
+  armement total ou partiel, désarmement et contournement dans l'espace client ; alarmes et sabotages dans *À traiter* et le journal.
 - **Contrôle d'accès** : terminaux Hikvision, Dahua et ZKTeco réels (voir § 11). Sur la supervision : état des terminaux et
-  passages (heure, porte, mode, résultat) sans nom. Dans le back-office : base des personnes (photo du visage, empreintes,
+  passages (heure, porte, mode, résultat) sans nom. Dans l'espace client : base des personnes (photo du visage, empreintes,
   badge, code, portes autorisées, dates de validité), envoi automatique aux terminaux, journal nominatif, ouverture des
   portes à distance, export Excel.
-- **Alertes envoyées hors de l'écran** (back-office → *Envoi des alertes*) : les alertes « À traiter » partent par
+- **Alertes envoyées hors de l'écran** (*Alertes → Destinataires*) : les alertes « À traiter » partent par
   **Telegram** ou par **e-mail** vers les personnes ou groupes choisis, même quand personne ne regarde l'écran (voir § 12).
-- **Scénarios entre modules** (back-office → *Scénarios*) : la passerelle agit d'elle-même. Alarme armée ou dernier départ :
+- **Scénarios entre modules** (*Automatisations → Scénarios et règles*) : la passerelle agit d'elle-même. Alarme armée ou dernier départ :
   couper climatiseurs et éclairage ; appareil oublié hors horaires : l'éteindre ; intrusion ou porte forcée : allumer
   l'éclairage et envoyer l'image des caméras par Telegram ou e-mail (voir § 13).
   Un capteur ajouté peut aussi déclencher un scénario : mouvement détecté, plus de mouvement depuis 5 à 240 min (pièce vide :
   éteindre), température, humidité ou luminosité (celle du détecteur de mouvement) au-dessus ou en dessous d'un seuil (0 à 30 min de durée). Un capteur muet ou retiré ne déclenche rien.
 - **Économies et bilan mensuel** : la supervision affiche « Économisé en <mois> » (en FCFA) : l'énergie évitée par les
-  coupures de la plateforme (scénarios, arrêt programmé, minuterie, coupure à distance hors horaires). *Back-office →
-  Rapports et exports → Bilan et économies* : bilan de chaque mois, classeur Excel justificatif, envoi automatique le 1er du
+  coupures de la plateforme (scénarios, arrêt programmé, minuterie, coupure à distance hors horaires). *Énergie → Économies d'énergie* : bilan de chaque mois, classeur Excel justificatif, envoi automatique le 1er du
   mois par Telegram et e-mail (voir § 14).
 - **Courant électrique** (délestages) : journal des coupures de courant (repérées au redémarrage des modules), des
   sous- et surtensions et des pannes du Wi-Fi, avec alertes et message « Courant rétabli » ; **redémarrage échelonné des
   climatiseurs** au retour du courant, pour éviter le pic de démarrage et protéger les compresseurs (voir § 15). Carte
-  *Courant électrique* sur la supervision (tableau de bord et *Domotique et énergie*) et dans le back-office.
-- **Sauvegarde chiffrée** (back-office → *Sauvegarde*, administrateur) : un fichier `.yaxsave` qui contient toute la
+  *Courant électrique* sur la supervision (tableau de bord) et dans *Énergie → Qualité électrique*.
+- **Sauvegarde chiffrée** (*Administration → Système et sauvegardes*, administrateur) : un fichier `.yaxsave` qui contient toute la
   passerelle (configuration, comptes, personnes, historique), chiffré par une phrase que la passerelle ne garde pas ;
   sauvegardes automatiques dans un dossier (clé USB, disque réseau) et envoi par Telegram ou e-mail ; restauration sur un
   PC neuf depuis la page de connexion, sans rien ressaisir (voir § 18).
-- **Plusieurs sites** (back-office → *Sites*) : une passerelle par bâtiment et une **console centrale** qui les regroupe :
+- **Plusieurs sites** (*Sites et espaces → Sites et bâtiments*) : une passerelle par bâtiment et une **console centrale** qui les regroupe :
   état de chaque site, alertes, consommation, économies, coupures de courant, alarme, sauvegardes ; commandes à distance si
   le site les permet ; comptes limités à certains sites ; alertes des sites par Telegram et e-mail ; bilan mensuel de tous
   les sites (voir § 19).
-- **Plusieurs lieux sur une même passerelle** (back-office → *Paramètres du site → Sites de cette passerelle*) : un
+- **Plusieurs lieux sur une même passerelle** (*Sites et espaces → Sites et bâtiments*) : un
   établissement et une maison suivis par le même PC, chacun avec son nom, ses horaires, son tarif du kWh et sa partie du
   bilan ; le tableau de bord de la supervision montre un site à la fois (voir § 21).
-- **Comptes** (back-office → *Comptes* et *Mon compte*) : adresse e-mail par compte, mot de passe oublié par code envoyé par
+- **Comptes** (*Administration → Utilisateurs et rôles* et *Mon compte*) : adresse e-mail par compte, mot de passe oublié par code envoyé par
   e-mail, double authentification par application (Google Authenticator, Microsoft Authenticator, FreeOTP…) avec 10 codes de
   secours, réglage qui l'exige des administrateurs, accès support ouvert pour quelques jours par l'administrateur du client ;
   code de mise en service pour créer le premier compte d'un boîtier sans écran (voir § 22).
@@ -306,7 +293,7 @@ Tout ce qui se consulte est sur la supervision ; tout ce qui agit (commande, ajo
 
 **Règle générale** : les lectures (GET) de l'état en direct sont libres, mais réduites pour la supervision (pas de nom de
 personne, pas d'auteur ni d'identifiant d'appareil). Toute écriture (POST, DELETE), tout export et toute route de gestion
-exigent une **session du back-office** (cookie `yax_session` en HTTP, `__Host-yax_session` avec `Secure` en HTTPS ;
+exigent une **session de l'espace client** (cookie `yax_session` en HTTP, `__Host-yax_session` avec `Secure` en HTTPS ;
 HttpOnly, SameSite=Strict, lié à l'adresse du poste, sauf sur un serveur en ligne, § 24) : sans elle, réponse 401. Une session dont le **rôle** ne suffit pas
 reçoit 403 avec le rôle exigé (« Action réservée : il faut le rôle Administrateur »). Une requête qui modifie quelque chose
 depuis une page d'un autre site est refusée (403). Depuis l'extérieur du réseau local (ou si la connexion est exigée partout),
@@ -363,9 +350,9 @@ identifiant est bloqué 5 minutes (réponse 423).
 | GET | `/api/export/info` | Plus ancienne mesure conservée, durée de conservation, pas possibles (session) |
 | GET | `/api/devices/:id/export.xlsx` · `export.csv` | Même export, limité à un équipement |
 | POST | `/api/devices/:id/timer` `{ "minutes": 60 }` | Arrêt dans N minutes (0 = annuler) |
-| POST | `/api/devices/:id/planning` `{ planning, copyOffs }` | Planning de la semaine (`null` pour le retirer) : `{ mode: 'site', offAfter, on, onBefore }` (minutes, 0 à 120 ; avec `pauses` (7 jours de plages) et `pausesOn` : arrêts propres de l'équipement en plus des horaires du site, rallumage à la fin tant que le site est ouvert) ou `{ mode: 'custom', week, on, holidays: 'closed'\|'normal' }` ; 409 sans relais. `copyOffs` : copier aussi les arrêts dans le module (§ 16), copie faite avant la réponse si le module répond. La fiche renvoyée contient `planningText`, `nextAction` et `offsCopy` (`{ on, count, text, state: ok\|pending\|wait\|error\|full, error, clock }`, back-office seulement) ; `DELETE /api/devices/:id` renvoie `offsLeft` si des arrêts sont restés dans un module injoignable |
+| POST | `/api/devices/:id/planning` `{ planning, copyOffs }` | Planning de la semaine (`null` pour le retirer) : `{ mode: 'site', offAfter, on, onBefore }` (minutes, 0 à 120 ; avec `pauses` (7 jours de plages) et `pausesOn` : arrêts propres de l'équipement en plus des horaires du site, rallumage à la fin tant que le site est ouvert) ou `{ mode: 'custom', week, on, holidays: 'closed'\|'normal' }` ; 409 sans relais. `copyOffs` : copier aussi les arrêts dans le module (§ 16), copie faite avant la réponse si le module répond. La fiche renvoyée contient `planningText`, `nextAction` et `offsCopy` (`{ on, count, text, state: ok\|pending\|wait\|error\|full, error, clock }`, espace client seulement) ; `DELETE /api/devices/:id` renvoie `offsLeft` si des arrêts sont restés dans un module injoignable |
 | POST | `/api/devices/:id/settings` `{ "autoOffAt": "18:30" }` | Arrêt quotidien (`null` pour supprimer), nom, pièce (`room`), bâtiment (`building`, 60 caractères au plus, vide pour le retirer), type, `site` (site de la passerelle, § 21), `restartAfterCut` (redémarrage échelonné : modifie le réglage de démarrage du module, 502 s'il est injoignable, 409 sans relais) |
-| GET | `/api/generator` | Groupe électrogène : libre = état seulement (`configured`, `state` run|stop|unknown|off, `since`) ; session du back-office = réglages, heures, entretien, carburant estimé, 30 dernières marches. Gestionnaire : `POST /api/generator/settings {enabled, deviceId, inputId, closedIsRunning, offGridMin, everyH, initialH, tankL, lph, warnH}`, `POST /api/generator/serviced`, `POST /api/generator/refill {levelL}` |
+| GET | `/api/generator` | Groupe électrogène : libre = état seulement (`configured`, `state` run|stop|unknown|off, `since`) ; session de l'espace client = réglages, heures, entretien, carburant estimé, 30 dernières marches. Gestionnaire : `POST /api/generator/settings {enabled, deviceId, inputId, closedIsRunning, offGridMin, everyH, initialH, tankL, lph, warnH}`, `POST /api/generator/serviced`, `POST /api/generator/refill {levelL}` |
 | GET | `/api/health` | État de la passerelle (administrateur) : disque, base, envoi des alertes, certificat, vidéo, démarrages. `POST /api/health/settings {diskWarnPct, diskCritPct}` : seuils du disque (1 à 50 %, critique sous l'avertissement) |
 | POST | `/api/alerts/ack`, `/api/alerts/unack`, `/api/alerts/snooze` | Prise en charge d'une alerte (`{key}`, `operate`), retrait, mise en sommeil de 1, 4 ou 24 h (`{key, hours}`, `manage`, refusée pour une alerte critique d'alarme ou de contrôle d'accès). `GET /api/alerts` donne `key`, `ack`, `canSnooze` ; un destinataire a `escalateAfter` (minutes, second niveau) ; `POST /api/notifications/escalation {scope: off|security|critical}` (administrateur) |
 | GET | `/api/alerts`, `/api/events` | Alertes en cours, journal d'activité : **session exigée** (401 sans). Avec `vue=supervision` : sans nom, sans auteur ni connexion, textes et détails sans adresse IP ; sinon avec les auteurs, les connexions et `limit` ≤ 500 |
@@ -401,10 +388,10 @@ identifiant est bloqué 5 minutes (réponse 423).
 | DELETE | `/api/alarms/:id` `{ code }` | Retirer une centrale |
 
 Sur la supervision, `/api/cameras` et `/api/alarms` ne renvoient ni identifiant ni adresse de flux ou d'interface web.
-Armer, désarmer et commander une sortie exigent à la fois la session du back-office et le code de la centrale.
+Armer, désarmer et commander une sortie exigent à la fois la session de l'espace client et le code de la centrale.
 `/api/alarms` donne `outputs` : n°, nom, état, défaut.
 
-**Contrôle d'accès** (`/api/access`). Les routes marquées « session » exigent une session du back-office (401 sinon).
+**Contrôle d'accès** (`/api/access`). Les routes marquées « session » exigent une session de l'espace client (401 sinon).
 
 | Méthode | Route | Usage |
 |---|---|---|
@@ -430,7 +417,7 @@ Armer, désarmer et commander une sortie exigent à la fois la session du back-o
 | POST | `/api/access/terminals/:id/open` `{ door }` · `/import` · `/sync` · `/address` | Ouvrir une porte, importer les utilisateurs du terminal, relancer l'envoi, confirmer la nouvelle adresse d'un ZKTeco (session) |
 | GET · POST | `/iclock/*` | Protocole PUSH (ADMS) appelé par les terminaux ZKTeco |
 
-**Envoi des alertes** (`/api/notifications`) : toutes les routes exigent une session du back-office (401 sinon). Ni le jeton du
+**Alertes → Destinataires** (`/api/notifications`) : toutes les routes exigent une session de l'espace client (401 sinon). Ni le jeton du
 bot ni le mot de passe SMTP ne sont jamais renvoyés.
 
 | Méthode | Route | Usage |
@@ -444,7 +431,7 @@ bot ni le mot de passe SMTP ne sont jamais renvoyés.
 | POST · DELETE | `/api/notifications/recipients/:id` | Modifier (aussi `{ enabled }` pour suspendre ou reprendre) · retirer un destinataire |
 | POST | `/api/notifications/recipients/:id/test` | Envoyer un message d'essai ; 400 si la cause est un réglage (jeton, adresse, mot de passe), 502 si le service ne répond pas |
 
-**Scénarios** (`/api/scenarios`) : toutes les routes exigent une session du back-office (401 sinon).
+**Scénarios** (`/api/scenarios`) : toutes les routes exigent une session de l'espace client (401 sinon).
 
 | Méthode | Route | Usage |
 |---|---|---|
@@ -479,8 +466,7 @@ Déclencheur `time` : `when: { kind: 'time', … }` part une fois par jour chois
 | POST | `/api/recharges/reading?site=` | `{kwh}` : crédit restant lu au compteur (code 801) |
 | DELETE | `/api/recharges/:id?site=` | Retire une recharge |
 
-**Économies et bilan mensuel** (`/api/savings`) : seule la tuile de la supervision est libre ; le reste exige une session du
-back-office (401 sinon).
+**Économies et bilan mensuel** (`/api/savings`) : seule la tuile de la supervision est libre ; le reste exige une session de l'espace client (401 sinon).
 
 | Méthode | Route | Usage |
 |---|---|---|
@@ -519,7 +505,7 @@ back-office (401 sinon).
 
 | Méthode | Route | Usage |
 |---|---|---|
-| GET | `/api/power?site=` | Un site de la passerelle ou tous : `state` (`normal`, `dark` tous les modules du site injoignables, `low`, `high`), `since`, `limits`, `now` (tension moyenne, mini, maxi, fréquence, nombre de modules), `month` (coupures, partielles, durée totale, la plus longue, début inconnu, sous- et surtensions, modules redémarrés, pannes du réseau, équipements rallumés), `events` (30 derniers jours, 50 au plus). Back-office seulement : `restart` (`enabled`, `candidates` = climatiseurs à relais non réglés, `queue`) |
+| GET | `/api/power?site=` | Un site de la passerelle ou tous : `state` (`normal`, `dark` tous les modules du site injoignables, `low`, `high`), `since`, `limits`, `now` (tension moyenne, mini, maxi, fréquence, nombre de modules), `month` (coupures, partielles, durée totale, la plus longue, début inconnu, sous- et surtensions, modules redémarrés, pannes du réseau, équipements rallumés), `events` (30 derniers jours, 50 au plus). Espace client seulement : `restart` (`enabled`, `candidates` = climatiseurs à relais non réglés, `queue`) |
 | POST | `/api/power/restart` `{ ids, on }` | Activer (`on: true`) ou désactiver le redémarrage échelonné de plusieurs équipements, un module après l'autre → `{ done, failed, power }` |
 
 **Sauvegarde et restauration** (`/api/backup`) : administrateur (403 sinon). Seules `inspect` et `restore` sont aussi permises
@@ -550,7 +536,7 @@ depuis un poste du réseau local avec le code de mise en service (en-tête `X-Ya
 | POST | `/api/sites/:id/key` `{ url }` | Nouvelle clé pour un site (PC du site remplacé sans sauvegarde) ; l'ancienne liaison vaut jusqu'à son utilisation |
 | POST · DELETE | `/api/sites/:id` `{ name }` | Renommer · retirer (son jeton ne vaut plus rien) |
 | POST · DELETE | `/api/sites/link` `{ key }` | Rattacher ce site à une console · le détacher |
-| POST | `/api/sites/link/options` `{ commands, siteUrl }` | Permettre ou refuser les commandes de la console ; adresse de ce back-office montrée par la console |
+| POST | `/api/sites/link/options` `{ commands, siteUrl }` | Permettre ou refuser les commandes de la console ; adresse de cet espace client montrée par la console |
 
 **Sites de cette passerelle** (`/api/local-sites`, § 21) : gestionnaire de site ; ajout et retrait : administrateur.
 
@@ -591,11 +577,11 @@ node tools/mock-shelly.js 8082 "" 2pm     # Shelly 2PM : relais 1 = lampe, relai
 node tools/mock-shelly.js 8083 "" pm      # Shelly PM Mini : mesure seule, sans relais
 node tools/mock-shelly.js 8085 "" em1     # compteur monophasé (aussi : 3em triphasé, relais sans mesure, dimmer variateur, cover volet)
 ```
-puis ajoutez-le dans le back-office avec l'adresse `127.0.0.1:8081`. `MOCK_HOST=127.0.0.1` limite un simulateur à ce PC
+puis ajoutez-le dans l'espace client avec l'adresse `127.0.0.1:8081`. `MOCK_HOST=127.0.0.1` limite un simulateur à ce PC
 (Shelly, caméra, centrale, terminal ; sinon, il répond à tout le réseau local). Chaque Shelly simulé répond sans mot de passe
 à `/shelly` et à la recherche mDNS (`_shelly._tcp`) ; la centrale et les terminaux simulés répondent à SADP (Hikvision) ou
 DHDiscover (Dahua). Ces réponses ne partent que vers les sondes venant du PC lui-même, en unicast, et annoncent l'adresse
-`MOCK_HOST` (sinon celle du PC, ou `MOCK_IP`) : ils apparaissent ainsi dans les fenêtres d'ajout du back-office.
+`MOCK_HOST` (sinon celle du PC, ou `MOCK_IP`) : ils apparaissent ainsi dans les fenêtres d'ajout de l'espace client.
 
 Capteurs Bluetooth simulés : le profil `lampe` relaie un capteur de température et d'humidité et un détecteur de mouvement
 (`MOCK_BLU=1` pour un autre profil, `MOCK_BLU=0` pour aucun), lus par `Shelly.GetComponents` en pages de 9 comme sur un 1PM
@@ -616,7 +602,7 @@ node tools/mock-camera.js 8090 8554 admin demo1234 onvif    # ONVIF avec WS-Secu
 node tools/mock-camera.js 8091 9554 admin demo1234 digest   # ONVIF protégé par HTTP Digest
 node tools/mock-camera.js 8092 9555 admin demo1234 rtsp     # sans ONVIF : chemins RTSP Hikvision
 ```
-puis *Vidéosurveillance → Ajouter une caméra* avec l'adresse `127.0.0.1:8090`. Pour le mode `rtsp`, passer par l'API
+puis *Sécurité → Vidéosurveillance → Ajouter une caméra* avec l'adresse `127.0.0.1:8090`. Pour le mode `rtsp`, passer par l'API
 avec `"rtspPort": 9555`, car le formulaire suppose le port RTSP standard 554. Évitez le port 8555, pris par la vidéo WebRTC.
 La vidéo simulée (640 × 352 et 320 × 176, 10 images/s) n'est pas compressée : quelques Mbit/s, réservée aux essais.
 La caméra simulée a deux sorties relais ONVIF : `AlarmOut_1` (bistable) et `AlarmOut_2` (impulsion de 5 s).
@@ -630,7 +616,7 @@ Centrale d'alarme simulée (Hikvision AX PRO : 2 partitions, 8 zones, sirène, c
 ```bash
 node tools/mock-alarm.js 8095 admin demo1234 10   # port, identifiant, mot de passe, temporisation en secondes
 ```
-puis *Alarme → Ajouter une centrale* : elle apparaît dans la liste (recherche SADP) avec l'adresse `127.0.0.1:8095`. La page http://127.0.0.1:8095/simulateur permet
+puis *Sécurité → Alarme intrusion → Ajouter une centrale* : elle apparaît dans la liste (recherche SADP) avec l'adresse `127.0.0.1:8095`. La page http://127.0.0.1:8095/simulateur permet
 d'ouvrir une porte, déclencher un détecteur, simuler un sabotage, une pile faible ou un détecteur hors ligne, et de faire
 expirer les sessions, et de basculer ses deux sorties relais (gâche du portail, éclairage extérieur) comme le ferait un
 clavier. Comme une vraie centrale, le simulateur verrouille le compte 5 min après 5 mots de passe refusés.
@@ -707,7 +693,7 @@ Au premier `git clone`, comparer l'empreinte affichée avec celles publiées par
 Vidéo : go2rtc pour Linux (ARM64 sur un Raspberry Pi 4 ou 5) dans `/opt/yaxaanaal/bin/go2rtc` (§ 9) ; `bin/` est hors du
 dépôt, une mise à jour ne le touche pas.
 
-**Reprendre la configuration d'un autre PC** : sur l'ancien, *Back-office → Sauvegarde* → télécharger un fichier `.yaxsave`.
+**Reprendre la configuration d'un autre PC** : sur l'ancien, *Administration → Système et sauvegardes* → télécharger un fichier `.yaxsave`.
 Sur la nouvelle passerelle, **avant de créer un compte**, ouvrir sa page de connexion depuis la machine elle-même, par
 exemple par un tunnel depuis un poste : `ssh -L 3000:localhost:3000 <compte>@<adresse-de-la-passerelle>`, puis
 http://localhost:3000/connexion → *Restaurer une sauvegarde*. Configuration, comptes, historique et autorité HTTPS sont
@@ -796,7 +782,7 @@ connus et ce qui n'est pas vérifié.
 
 ## 9. Caméras (vidéosurveillance)
 
-**Vidéosurveillance → Ajouter une caméra** : adresse IP, identifiant et mot de passe de la caméra, quelle que soit la marque.
+**Sécurité → Vidéosurveillance → Ajouter une caméra** : adresse IP, identifiant et mot de passe de la caméra, quelle que soit la marque.
 Le nom et l'emplacement sont facultatifs.
 
 ### Recherche des caméras du réseau
@@ -872,7 +858,7 @@ Le mot de passe RTSP est envoyé sur la connexion même qui a reçu le défi de 
 Hikvision refusent sinon un mot de passe pourtant juste.
 Si le port RTSP refuse la connexion (changement de réseau, limite de connexions de la caméra), la passerelle réessaie une fois
 1,5 s plus tard : sans risque pour le compte, puisqu'aucun identifiant n'a été transmis. Un ajout qui échoue est inscrit au
-journal du back-office avec son message d'erreur (jamais sur la supervision).
+journal de l'espace client avec son message d'erreur (jamais sur la supervision).
 
 La connexion est testée avant l'enregistrement. La caméra est enregistrée dans `config.json` (clé `cameras`), **mot de passe compris** :
 ne diffusez pas ce fichier. L'API ne renvoie jamais le mot de passe.
@@ -930,12 +916,12 @@ réseau local, par l'API ISAPI (celle de la page web de la centrale) : pas de Hi
 - Vérifiez que vous ouvrez sa page web avec `http://<ip>` et le compte **admin** de la centrale : c'est ce compte qu'il faut
   donner. Seul le HTTP est pris en charge (port 80 par défaut ; indiquez `ip:port` sinon).
 
-**Ajout** : *Back-office → Alarme → Ajouter une centrale*, avec l'adresse IP, l'identifiant, le mot de passe et un **code de commande**
+**Ajout** : *Sécurité → Alarme intrusion → Ajouter une centrale*, avec l'adresse IP, l'identifiant, le mot de passe et un **code de commande**
 de 4 à 8 chiffres, propre à Yaxaanaal (ce n'est pas le code du clavier). La fenêtre liste d'elle-même les centrales du
 réseau (recherche SADP, sans identifiants) : *Choisir* remplit l'adresse. La passerelle se connecte, lit le modèle, le numéro
 de série, le firmware, les partitions et les zones, puis enregistre la centrale dans `config.json`.
 
-**Ce que fait la page Alarme** (les boutons de commande ne sont que dans le back-office ; la supervision affiche l'état)
+**Ce que fait la page Alarme** (les boutons de commande ne sont que dans l'espace client ; la supervision affiche l'état)
 - Pour chaque partition active : état (désarmée, armement en cours, armée totale ou partielle, ALARME), boutons *Désarmer*,
   *Armer partiel*, *Armer total* ; *Armer tout* et *Désarmer tout* pour l'ensemble.
 - Pour chaque zone : détecteur, type de zone (temporisée, instantanée, incendie…), état (fermée, ouverte, déclenchée,
@@ -943,7 +929,7 @@ de série, le firmware, les partitions et les zones, puis enregistre la centrale
 - Avant d'armer, la page signale les zones ouvertes. La centrale refuse l'armement tant qu'une zone est ouverte et non contournée.
 - Sirènes, claviers et répéteurs, avec leur état et leur pile.
 - *À traiter* : alarme en cours, centrale injoignable, autoprotection, détecteur en défaut, pile faible, mot de passe refusé,
-  commandes bloquées. Le journal d'activité indique si une commande vient du back-office (avec le compte et le
+  commandes bloquées. Le journal d'activité indique si une commande vient de l'espace client (avec le compte et le
   poste) ou d'ailleurs (clavier, badge, application Hik-Connect).
 - L'état est relu toutes les 3 s : une alarme apparaît sur le tableau de bord en quelques secondes.
 
@@ -976,12 +962,12 @@ est donc envoyée à toutes ses portes, quelle que soit leur marque.
 Les modèles d'empreinte sont propres à chaque marque : une empreinte enregistrée sur un Hikvision n'est envoyée qu'aux
 Hikvision, une empreinte ZKTeco qu'aux ZKTeco. La photo du visage, elle, est envoyée à tous les terminaux.
 
-**Où se fait la gestion** : dans *Back-office → Contrôle d'accès* (ouverture des portes à distance, personnes, terminaux)
-et *Back-office → Rapports et exports* (export du journal). La supervision montre l'état des terminaux et les passages
-sans le nom des personnes ; la base des personnes, les photos et le journal nominatif ne sont visibles que dans le back-office.
+**Où se fait la gestion** : dans *Sécurité → Contrôle d'accès* (ouverture des portes à distance, personnes, terminaux)
+et *Rapports → Rapports et exports* (export du journal). La supervision montre l'état des terminaux et les passages
+sans le nom des personnes ; la base des personnes, les photos et le journal nominatif ne sont visibles que dans l'espace client.
 
 **Ajouter un terminal Hikvision ou Dahua** : adresse IP fixe (réservation DHCP), compte administrateur du terminal, HTTP
-(port 80 ou `ip:port`). *Back-office → Contrôle d'accès → Terminaux → Ajouter un terminal* : la fenêtre liste les terminaux
+(port 80 ou `ip:port`). *Sécurité → Contrôle d'accès → Terminaux → Ajouter un terminal* : la fenêtre liste les terminaux
 du réseau (SADP, DHDiscover, sans identifiants) et *Choisir* remplit la marque et l'adresse ; sinon, marque « Détection automatique » : la passerelle reconnaît la
 marque sans envoyer le mot de passe, puis ne fait qu'**un essai** ; en cas de refus, elle attend 5 minutes avant tout nouvel
 essai pour ne pas faire verrouiller le compte.
@@ -1033,12 +1019,12 @@ personnes non envoyées. Les alertes de la supervision ne citent pas de nom.
 **Stockage** (dossier `data/acces/`, fichiers lisibles par le seul compte qui lance la passerelle) : `utilisateurs.json`,
 `biometrie/` (photos et empreintes **chiffrées** AES-256-GCM), `journal.jsonl`, `synchro.json`, et la clé `cle.bin`. Les codes
 personnels sont chiffrés eux aussi. Sauvegardez `cle.bin` avec le reste : sans elle, photos et empreintes sont illisibles.
-L'API ne renvoie jamais de mot de passe, de code, de modèle d'empreinte ; la photo n'est servie qu'à une session du back-office.
+L'API ne renvoie jamais de mot de passe, de code, de modèle d'empreinte ; la photo n'est servie qu'à une session de l'espace client.
 
 **Données personnelles (Sénégal)** : photos du visage et empreintes sont des données biométriques. Au Sénégal, leur
 traitement relève de la loi n° 2008-12 sur la protection des données à caractère personnel et demande une **autorisation
 préalable de la CDP** (Commission de Protection des Données Personnelles) avant la mise en service. Informez les personnes
-concernées, limitez les comptes du back-office et gardez une durée de conservation raisonnable (`accessLogDays`).
+concernées, limitez les comptes de l'espace client et gardez une durée de conservation raisonnable (`accessLogDays`).
 
 **Limites actuelles** : testé uniquement avec les simulateurs (`tools/mock-access.js`), pas encore sur un vrai terminal.
 Points à vérifier sur le matériel : chez Hikvision, l'envoi et la capture des empreintes et la capture du visage (selon le
@@ -1050,7 +1036,7 @@ Quand un Hikvision refuse une capture du visage ou une lecture d'empreinte, le m
 
 ## 12. Alertes envoyées hors de l'écran (Telegram, e-mail)
 
-*Back-office → Envoi des alertes.* La passerelle relit les alertes « À traiter » toutes les 5 secondes et envoie les
+*Alertes → Destinataires.* La passerelle relit les alertes « À traiter » toutes les 5 secondes et envoie les
 nouvelles aux destinataires choisis. Elle doit avoir **accès à Internet** (api.telegram.org en HTTPS, ou le serveur SMTP).
 
 **Telegram (conseillé : gratuit, immédiat, groupes possibles)**
@@ -1089,7 +1075,7 @@ destinataire ; l'interrupteur en haut de la page suspend tout.
 - Les alertes du même moment partent **dans un seul message** par destinataire.
 - Si Internet ou le service coupe, le message attend et l'envoi est réessayé (30 s, puis de plus en plus espacé, jusqu'à
   15 min) pendant **1 heure** ; au plus 30 messages en attente. Un échec et le retour à la normale sont inscrits au journal
-  du back-office ; la page montre, pour chaque destinataire, le dernier envoi réussi et la dernière erreur.
+  de l'espace client ; la page montre, pour chaque destinataire, le dernier envoi réussi et la dernière erreur.
 
 **Confidentialité** : les messages ne contiennent **ni nom de personne ni adresse IP** (comme la supervision) ; seulement
 le site, le niveau, le module, l'appareil et l'heure. Le jeton du bot et le mot de passe SMTP sont dans `config.json` et ne
@@ -1104,7 +1090,7 @@ Meta).
 
 ## 13. Scénarios entre modules
 
-*Back-office → Scénarios.* Un scénario dit **quand** agir et **quoi** faire ; la passerelle l'exécute d'elle-même et inscrit
+*Automatisations → Scénarios et règles.* Un scénario dit **quand** agir et **quoi** faire ; la passerelle l'exécute d'elle-même et inscrit
 chaque exécution au journal (les allumages et extinctions portent le nom du scénario). Cinq modèles sont proposés en tête de
 page ; tout reste modifiable.
 
@@ -1151,7 +1137,7 @@ La plateforme chiffre ce que ses propres coupures ont fait économiser, pour le 
 | Scénario (§ 13) | à toute heure |
 | Arrêt programmé : planning de la semaine (§ 16) ou arrêt quotidien (« Éteindre chaque jour à … ») | à toute heure |
 | Minuterie posée depuis la plateforme (« Programmer l'arrêt ») | à toute heure |
-| Extinction à distance (back-office, interrupteur de la supervision d'un poste connecté) | seulement hors horaires d'occupation |
+| Extinction à distance (espace client, interrupteur de la supervision d'un poste connecté) | seulement hors horaires d'occupation |
 | Interrupteur mural, application du fabricant, programmation faite dans le module | jamais |
 
 **Calcul (estimation prudente)** : énergie évitée = puissance mesurée avant la coupure × temps passé éteint **hors
@@ -1161,41 +1147,38 @@ horaires**, jusqu'au premier de ces moments : rallumage, reprise des horaires d'
   relevé. Un appareil en veille (sous le seuil de marche) ne compte pas.
 - Pendant un trou dans les mesures (module injoignable, passerelle arrêtée), rien n'est compté. Une coupure en cours reprend
   après un redémarrage de la passerelle.
-- L'économie est rattachée au jour de la coupure. Montant = énergie × tarif du kWh (*Paramètres du site*) ; sans tarif,
+- L'économie est rattachée au jour de la coupure. Montant = énergie × tarif du kWh (*Sites et espaces → Sites et bâtiments*) ; sans tarif,
   le bilan reste en kWh.
 
 **Où le voir**
-- **Abonnement Senelec** (*Paramètres du site*) : au lieu d'un prix unique, choisissez le type d'abonnement. Basse tension
+- **Abonnement Senelec** (*Énergie → Senelec et Woyofal*) : au lieu d'un prix unique, choisissez le type d'abonnement. Basse tension
   (DPP, DMP, PPP, PMP, facturé ou Woyofal) : le prix est celui de la tranche atteinte, calculée d'après le compteur général
   s'il y en a un, sinon la tranche indiquée. Grande puissance et moyenne tension (DGP, PGP, TCU, TG, TLU) : moyenne des prix
   de pointe (19 h à 23 h) et hors pointe, selon la part mesurée en pointe ; c'est un prix moyen, pas un calcul heure par
   heure. Les prix préremplis viennent de la grille du 1er janvier 2026 reprise de la presse (document officiel non lu) :
   à comparer avec une facture.
-- **Grille tarifaire** (*Paramètres du site → Énergie*, administrateur) : prix par tranche, seuils, TVA, redevance, taxe communale,
+- **Grille tarifaire** (*Énergie → Senelec et Woyofal*, administrateur) : prix par tranche, seuils, TVA, redevance, taxe communale,
   droit de timbre, recharge minimale et réglages du conseil d'achat sont des données, pas du code. Une modification vaut tout de
   suite pour tous les sites de la passerelle qui n'ont pas saisi leurs propres prix ; *Rétablir celle de la plateforme* revient à la
   grille livrée avec la version (mise à jour par les versions signées ; un avis s'affiche si la grille modifiée date d'une version
   plus ancienne). Il n'y a pas de rôle « super administrateur » : l'administrateur de la passerelle règle la sienne.
-- **Recharges Woyofal** (*Paramètres du site → Énergie*, site au compteur prépayé) : notez chaque recharge (date, montant, kWh du
+- **Recharges Woyofal** (*Énergie → Senelec et Woyofal*, site au compteur prépayé) : notez chaque recharge (date, montant, kWh du
   ticket si vous voulez comparer). Les tranches se comptent sur les kWh **achetés** dans le mois civil et repartent de zéro le
   1er ; une recharge qui franchit un seuil est calculée par parts, la redevance n'est prise qu'au premier achat du mois, le crédit
   non consommé est reporté. La carte montre le cumul du mois, la tranche, le prix du kWh suivant, les mois précédents, et un
   **conseil d'achat** : montant minimal pour tenir jusqu'au 1er (d'après la consommation mesurée et le crédit restant lu au code 801),
   et, en fin de mois, l'intérêt de reporter une partie de l'achat après le 1er pour rester en tranche 1. Les redevance et taxe communale
   viennent de la presse, aucun document officiel ne les donne : comparer avec un ticket. Journal dans `data/recharges.json`.
-- **Carte « Compteur prépayé »** (tableau de bord de la supervision et vue d'ensemble du back-office, seulement pour un site au
-  compteur Woyofal) : crédit estimé en kWh (dernière lecture du code 801 moins la consommation moyenne mesurée depuis), date avant
-  laquelle recharger (crédit moins la marge de sécurité de la grille ; « À recharger maintenant » en orange sous 3 jours de crédit),
-  achats du mois et tranche, deux à quatre conseils. Sans lecture ou sans consommation mesurée, la carte le dit au lieu d'estimer.
-  La supervision ne reçoit que des kWh et des dates ; les montants en FCFA des conseils ne vont qu'au back-office.
-  Quand le crédit passe sous un seuil (7 jours de crédit estimé, ou 20 kWh lus quand la consommation n'est pas mesurée ; les deux se règlent
-  dans la grille, bloc *Conseil d'achat*), une **bande orange** s'affiche en tête du tableau de bord et de la vue d'ensemble, avec la date
-  de recharge et le premier conseil ; la carte reste en bas de la colonne de droite. Le bouton *Noter une recharge* n'existe que dans le back-office.
-- **Tableau de bord de la supervision** (disposition du 17 déc. 2026) : bandeau de trois blocs (puissance, énergie du jour avec sa courbe,
-  consommé du mois) et une ligne pour l'économisé et le consommé hors horaires du mois ; colonne de droite : Sécurité, Courant, Compteur
-  général, Compteur prépayé. *Fil de la journée* est retiré (lien *Journal* dans l'en-tête, avec une session, vers la vue d'ensemble du back-office).
+- **Compteur prépayé** (*Énergie → Vue d'ensemble* et *Senelec et Woyofal*, seulement pour un site au compteur Woyofal) :
+  crédit estimé en kWh (dernière lecture du code 801 moins la consommation moyenne mesurée depuis), date avant laquelle
+  recharger (crédit moins la marge de sécurité de la grille ; « À recharger maintenant » en orange sous 3 jours de crédit),
+  achats du mois et tranche, deux à quatre conseils. Sans lecture ou sans consommation mesurée, la page le dit au lieu
+  d'estimer. La supervision ne reçoit que des kWh et des dates ; les montants en FCFA des conseils ne vont qu'à l'espace
+  client. Quand le crédit passe sous un seuil (7 jours de crédit estimé, ou 20 kWh lus quand la consommation n'est pas
+  mesurée ; les deux se règlent dans la grille, bloc *Conseil d'achat*), une bande en tête du tableau de bord le signale.
+  Le bouton *Noter une recharge* n'existe que dans l'espace client.
 - Supervision : bandeau du tableau de bord, **Économisé en <mois>** (montant, kWh évités, nombre de coupures), sans aucun nom.
-- Back-office : *Vue d'ensemble* (même chiffre) et *Rapports et exports → Bilan et économies* : choix du mois, économisé,
+- Espace client : *Tableau de bord* (même chiffre) et *Énergie → Économies d'énergie* : choix du mois, économisé,
   consommation, hors horaires, jours mesurés, comparaison avec le mois précédent, économies par règle, tableau par
   équipement, dernières coupures, **Télécharger le bilan (Excel)**, **Télécharger le bilan (PDF)** et **Envoyer maintenant**.
 - Classeur : *Bilan*, *Équipements*, *Par jour*, *Coupures* (chaque coupure, son origine, sa puissance, sa durée comptée et
@@ -1205,7 +1188,7 @@ horaires**, jusqu'au premier de ces moments : rallumage, reprise des horaires d'
 **Rapports professionnels (16 déc. 2026, lot 1 : le bilan mensuel)** : en tête, le nom du site centré, son adresse et son
 téléphone, le logo, la période et la date d'édition, puis des repères : horaires d'ouverture, abonnement Senelec, prix du kWh,
 nombre d'équipements, de caméras, de centrales et de terminaux (un repère sans valeur n'est pas affiché). Adresse, téléphone
-et logo se règlent dans *Paramètres du site* (un jeu par site) ; le logo (PNG ou JPEG, 500 Ko au plus) est envoyé aussitôt,
+et logo se règlent dans *Sites et espaces → Sites et bâtiments* (un jeu par site) ; le logo (PNG ou JPEG, 500 Ko au plus) est envoyé aussitôt,
 et n'est jamais dans la vue réduite de la supervision. Le PDF (`core/pdf.js`, sans dépendance : texte Helvetica avec accents,
 traits, images) donne les indicateurs, l'**interprétation**, la consommation par jour (dont hors horaires), le cumul du mois
 face au mois précédent, l'énergie évitée par jour, la répartition par équipement, les tableaux et la méthode. Le classeur
@@ -1217,7 +1200,7 @@ côtés ; le jour en cours (mesures partielles) n'entre pas dans l'analyse ; san
 courant et contrôle d'accès en PDF.
 
 **Envoi automatique** : le **1er de chaque mois à 8 h**, le bilan du mois écoulé (résumé et classeur joint) part aux
-destinataires de *Envoi des alertes* qui ont coché *Bilan mensuel de l'énergie* (Telegram : message puis classeur ;
+destinataires de *Alertes → Destinataires* qui ont coché *Bilan mensuel de l'énergie* (Telegram : message puis classeur ;
 e-mail : classeur en pièce jointe). Passerelle arrêtée à ce moment : il part à son redémarrage. Un seul envoi par mois,
 un seul nouvel essai 10 min plus tard pour un destinataire en échec. Ni nom de personne ni adresse IP.
 
@@ -1255,22 +1238,22 @@ seule alerte « Tous les modules injoignables » au lieu d'une par équipement ;
 comme les autres alertes « injoignable », mais sans message « Rétabli » : au retour des modules, la passerelle envoie
 **Courant rétabli** (coupure ou coupure partielle d'au moins 2 min, ou de début inconnu : durée, heures, redémarrage prévu)
 ou **Modules de nouveau joignables** (panne du réseau d'au moins 2 min). Ces messages vont aux destinataires des alertes
-de niveau « avertissement » du module *Domotique et énergie*.
+de niveau « avertissement » du module domotique et énergie.
 
-**Tension** : seuils réglables dans *Paramètres du site* (par défaut 207 et 253 V, soit 230 V ± 10 %). Trois relevés de
+**Tension** : seuils réglables dans *Énergie → Qualité électrique* (par défaut 207 et 253 V, soit 230 V ± 10 %). Trois relevés de
 suite hors du seuil ouvrent une alerte **Sous-tension** ou **Surtension** (tension actuelle, modules concernés, conseil) ;
 trois relevés revenus à la normale avec 3 V de marge la ferment, et le journal garde la tension la plus basse ou la plus
 haute. Une seule alerte par sorte pour tout le site. Un relevé sans tension (0 V) est ignoré.
 
 **Redémarrage échelonné** (par équipement, à activer) : au retour du courant, tous les climatiseurs démarrent en même temps ;
 le pic d'appel de courant peut faire disjoncter, et un compresseur relancé aussitôt après son arrêt s'abîme. Une fois
-activé (*Domotique et énergie → Modifier → Redémarrage échelonné après une coupure de courant*, ou **Activer pour les N
+activé (*Domotique → Équipements → Modifier → Redémarrage échelonné après une coupure de courant*, ou **Activer pour les N
 climatiseurs** dans la carte *Courant électrique*) :
 1. la passerelle règle le module pour qu'il **reste éteint au retour du courant** (`Switch.SetConfig`, `initial_state:
    "off"`) et garde l'ancien réglage (`initialStateBefore`) ; il est rétabli si vous décochez ou retirez l'équipement.
    Rien n'est modifié dans un module sans cette action explicite ;
 2. après une coupure, elle rallume ceux qui **marchaient juste avant**, 3 min après le retour du courant puis **un toutes
-   les 30 s** (réglable dans *Paramètres du site*) ;
+   les 30 s** (réglable dans *Énergie → Qualité électrique*) ;
 3. **seulement pendant les horaires d'occupation**, et seulement si le courant est revenu le jour même : hors horaires ou
    le lendemain, l'équipement reste éteint (« laissé éteint » au journal) ;
 4. module injoignable à l'heure prévue : nouvel essai toutes les 15 s pendant 10 min ; échec de la commande : un seul
@@ -1280,8 +1263,8 @@ Le journal dit « Climatiseur … allumé · redémarrage échelonné après la 
 économies (§ 14) ; l'extinction au retour du courant non plus.
 
 **Où le voir** : supervision, carte du courant sur le tableau de bord (état et tension, coupures du mois, date de la
-dernière ; « Tension non mesurée » tant qu'aucun module n'est joignable) et de *Domotique et énergie* (chiffres du mois et événements des 30 derniers jours) ; back-office,
-*Vue d'ensemble* (coupures du mois) et *Domotique et énergie* (même carte, avec le redémarrage échelonné) ; bilan mensuel.
+dernière ; « Tension non mesurée » tant qu'aucun module n'est joignable) ; espace client, *Énergie → Qualité électrique*
+(chiffres du mois, événements des 30 derniers jours et redémarrage échelonné) ; bilan mensuel.
 
 **Conservation** : `data/courant.json` (dernier relevé et heure de démarrage de chaque module, événements), 400 jours.
 
@@ -1292,7 +1275,7 @@ plus ». Les seuils de tension s'appliquent à la tension mesurée par chaque mo
 
 ## 16. Horaires du site, jours fériés et plannings des équipements
 
-**Horaires d'ouverture (semaine type)** — *Back-office → Paramètres du site* : chaque jour ouvert ou fermé, avec jusqu'à
+**Horaires d'ouverture (semaine type)** — *Domotique → Horaires et plannings* : chaque jour ouvert ou fermé, avec jusqu'à
 3 plages (ex. lundi à jeudi 07:30 – 18:30, vendredi 08:00 – 13:00 et 15:00 – 17:30, samedi 09:00 – 12:00). « Recopier le
 lundi du mardi au vendredi » évite la saisie répétée. Une fin à 00:00 veut dire minuit. Ces horaires décident de ce qui est
 « hors horaires » partout : courbes grisées, alertes, scénarios, économies, exports (« heures d'occupation »), redémarrage
@@ -1313,7 +1296,7 @@ au dernier jour inclus (un an au plus) ; les jours fériés restent fermés. « 
 avec les dates estimées et la semaine type, à réduire (ex. 08:00 – 15:00). Si deux périodes se chevauchent, celle qui
 commence le plus tard l'emporte.
 
-**Planning de la semaine d'un équipement** — fiche de l'équipement (*Domotique et énergie → Planning*), fenêtre
+**Planning de la semaine d'un équipement** — fiche de l'équipement (*Domotique → Équipements → Planning*), fenêtre
 « Programmer l'arrêt » ou alerte « a consommé hors horaires » :
 - **Suivre les horaires du site** : arrêt à chaque fermeture (+ 0 à 120 min), et si on le veut allumage avant chaque
   ouverture (0 à 120 min avant : climatiseur prêt à l'arrivée). Les jours fermés et fériés, rien n'est allumé. Une pause
@@ -1372,12 +1355,12 @@ fonctionne, elle, sans passerelle).
 
 **Rôles** : voir § 2. Le serveur vérifie le rôle à chaque requête (403) ; l'interface masque seulement ce qui n'est pas permis.
 
-**Accès depuis Internet** (*Comptes → Accès depuis Internet*, administrateur). Pour chaque site, module (vidéosurveillance, alarme,
+**Accès depuis Internet** (*Administration → Utilisateurs et rôles → Accès depuis Internet*, administrateur). Pour chaque site, module (vidéosurveillance, alarme,
 contrôle d'accès) et rôle (gestionnaire, opérateur), l'administrateur choisit si le contenu est visible depuis Internet.
 Sans autorisation, le compte voit l'état (en ligne, armée, porte) et ne peut rien commander : ni image ni vidéo, ni
 zones, ni passages, ni personnes, ni ouverture de porte, ni armement. Par défaut tout est autorisé. Le réseau local, le PC
 de la passerelle et les administrateurs ne sont jamais limités ; sur un serveur en ligne, tout poste autre que le serveur
-compte comme Internet. Une exception par compte (*Comptes → Modifier → Accès depuis Internet*) choisit pour chaque module
+compte comme Internet. Une exception par compte (*Utilisateurs et rôles → Modifier → Accès depuis Internet*) choisit pour chaque module
 *Suivre le rôle*, *Autoriser le contenu* ou *État seulement*, pour tous les sites du compte, et peut donc accorder comme
 retirer l'accès. Les changements sont inscrits au journal avec leur auteur. Les personnes, le pointage et la détection
 sont refusés dès qu'un site est limité pour le module.
@@ -1390,7 +1373,7 @@ sont refusés dès qu'un site est limité pour le module.
   30 jours avant sa fin, ou si l'autorité change.
 
 Chaque téléphone ou PC installe **une fois** le certificat de l'autorité : ouvrir `http://<IP-du-PC>:3000/certificat`
-(bouton de téléchargement, empreinte SHA-256 à comparer avec *Back-office → Paramètres du site → Accès à distance et HTTPS*,
+(bouton de téléchargement, empreinte SHA-256 à comparer avec *Administration → Passerelles et intégrations → Accès à distance et HTTPS*,
 étapes pour Android, iPhone, Windows et Mac). Sans lui, le navigateur affiche une alerte de sécurité. Sur iPhone, il faut en
 plus activer la confiance (*Réglages → Général → Informations → Réglages des certificats*).
 
@@ -1413,18 +1396,18 @@ extérieure, jamais comme le PC lui-même. Pour un accès à distance : sur la b
 par Internet (port 8555 non ouvert) : à distance, le lecteur bascule de lui-même en MSE à travers la passerelle.
 
 **Application installable** : `manifest.webmanifest` (nom, couleurs, icônes 192 et 512 px, icône « maskable », raccourcis
-Supervision et Back-office) et `sw.js`, qui ne garde aucune donnée : il montre seulement la page `hors-ligne.html` quand la
+Supervision et Espace client) et `sw.js`, qui ne garde aucune donnée : il montre seulement la page `hors-ligne.html` quand la
 passerelle est injoignable. L'installation demande HTTPS avec le certificat accepté : sur Android (Chrome), menu *⋮ →
 Installer l'application* ; sur iPhone (Safari), *Partager → Sur l'écran d'accueil*.
 
 ## 18. Sauvegarde chiffrée et restauration
 
-*Back-office → Sauvegarde* (administrateur). But : remplacer le PC de la passerelle (panne, vol, nouveau matériel) **sans rien
+*Administration → Système et sauvegardes* (administrateur). But : remplacer le PC de la passerelle (panne, vol, nouveau matériel) **sans rien
 ressaisir**.
 
 **Contenu d'une sauvegarde** (`lib/sauvegarde.js`) : `config.json` (site, horaires, tarif, modules, caméras, centrales et
 terminaux avec leurs mots de passe, envoi des alertes avec le jeton du bot et le mot de passe SMTP, scénarios) et tout le
-dossier des données : comptes du back-office, base des personnes du contrôle d'accès avec photos, empreintes et leur clé
+dossier des données : comptes de l'espace client, base des personnes du contrôle d'accès avec photos, empreintes et leur clé
 `cle.bin`, mesures, journal, économies, coupures, plannings, autorité du certificat HTTPS (les téléphones qui l'ont
 installée restent reconnus). Ne sont pas sauvegardés : le certificat du serveur et `go2rtc.json` (refaits au démarrage),
 l'état des sauvegardes, les copies d'avant restauration.
@@ -1442,7 +1425,7 @@ gardent l'ancienne phrase (n° de clé affiché, ex. `2672-900E`).
 `sauvegardes/` à côté de `config.json` ; de préférence une clé USB, un disque externe ou un dossier partagé, car une
 sauvegarde sur le même disque ne survit pas à une panne du PC). Les `N` dernières sont gardées (8 par défaut) ; les autres
 fichiers du dossier ne sont jamais touchés. Un créneau manqué (passerelle arrêtée) est rattrapé une minute après le
-démarrage, une seule tentative par créneau. Les destinataires qui ont coché *Sauvegardes chiffrées* (*Envoi des alertes*)
+démarrage, une seule tentative par créneau. Les destinataires qui ont coché *Sauvegardes chiffrées* (*Alertes → Destinataires*)
 reçoivent le fichier (Telegram jusqu'à 45 Mo, e-mail jusqu'à 20 Mo), sans nom de personne ni adresse IP dans le message.
 Alerte « Sauvegarde automatique en échec » (dossier inaccessible…) ou « Aucune sauvegarde récente » (plus de deux périodes
 sans réussite), envoyée comme les autres. État dans `data/sauvegarde.json`.
@@ -1453,7 +1436,7 @@ sans réussite), envoyée comme les autres. État dans `data/sauvegarde.json`.
   phrase, résumé (date, site, nombre d'équipements, de personnes, de comptes), confirmation. On se connecte ensuite avec un
   compte de la sauvegarde. Permis seulement tant qu'aucun compte n'existe, depuis le PC lui-même ou, pour un boîtier sans
   écran, depuis un poste du réseau local avec le code de mise en service (§ 22).
-- *Sur une passerelle en service* : *Back-office → Sauvegarde → Restaurer une sauvegarde* (administrateur).
+- *Sur une passerelle en service* : *Administration → Système et sauvegardes → Restaurer une sauvegarde* (administrateur).
 - *En ligne de commande*, passerelle arrêtée : `node tools/sauvegarde.js lire <fichier>` (vérifie et résume) ou
   `node tools/sauvegarde.js restaurer <fichier>` (phrase demandée au clavier ; refuse si le port de la passerelle est occupé).
 
@@ -1467,7 +1450,7 @@ redirections de port de la box). Rien n'est à réinstaller sur les téléphones
 
 ## 19. Plusieurs sites : console centrale
 
-*Back-office → Sites*. Une passerelle par bâtiment (chacun a son réseau local) et une **console centrale** qui les regroupe.
+*Sites et espaces → Sites et bâtiments*. Une passerelle par bâtiment (chacun a son réseau local) et une **console centrale** qui les regroupe.
 La console est une passerelle Yaxaanaal comme les autres : un PC au siège, ou un serveur hébergé. Elle garde ses propres
 équipements (ligne « ce site »).
 
@@ -1484,39 +1467,38 @@ coupure de courant ou d'Internet sur place, ou passerelle arrêtée), et ses der
 
 **Ajouter un site** (administrateur de la console, HTTPS en service) : *Ajouter un site* → nom du site et adresse de la console
 vue depuis le site (ex. `https://192.168.1.10:3443`, ou l'adresse publique et le port redirigé) → **clé de rattachement**
-`YAX1-…`, valable 24 h, une seule fois. Sur le site : *Back-office → Sites → Rattacher ce site à une console* (administrateur),
+`YAX1-…`, valable 24 h, une seule fois. Sur le site : *Sites et espaces → Sites et bâtiments → Rattacher ce site à une console* (administrateur),
 coller la clé. La clé contient l'adresse, un code aléatoire (la console n'en garde que l'empreinte) et **l'empreinte de
 l'autorité de certification de la console** : le site télécharge l'autorité, vérifie l'empreinte, puis ne parle à la console
 qu'avec cette autorité épinglée. Mauvaise passerelle ou connexion détournée : refus, rien n'est envoyé. La console remet au
 site son propre **jeton** (32 octets) et n'en garde que l'empreinte SHA-256 (`data/sites.json`, 0600) ; le site le garde dans
-`config.central` (avec l'autorité épinglée). Ce jeton n'ouvre que la liaison de ce site, jamais le back-office.
+`config.central` (avec l'autorité épinglée). Ce jeton n'ouvre que la liaison de ce site, jamais l'espace client.
 
 **Ce que le site envoie** : nom, version, horaires du jour ; équipements (nom, pièce, type, en marche, puissance, énergie du
 jour) ; consommation du jour ; économies du mois ; totaux du mois en cours et du précédent (pour le bilan) ; courant
 (normal, coupure, sous- ou surtension, coupures du mois) ; alertes *À traiter* **sans nom de personne** ; état des centrales
 d'alarme et de leurs partitions ; nombre de terminaux, de passages et de refus du jour ; nombre de caméras en ligne ; état des
 sauvegardes. Jamais : vidéo, images, base des personnes, journal nominatif, mots de passe, adresses IP (retirées par le
-site et par la console ; seule exception, l'adresse du back-office du site si son administrateur choisit de la donner).
+site et par la console ; seule exception, l'adresse de l'espace client du site si son administrateur choisit de la donner).
 La vidéo se regarde sur le site lui-même.
 
-**Commandes à distance** : refusées tant que l'administrateur **du site** ne les permet pas (*Sites → Commandes de la
+**Commandes à distance** : refusées tant que l'administrateur **du site** ne les permet pas (*Sites et espaces → Sites et bâtiments → Commandes de la
 console*). Ensuite, un compte de la console (rôle opérateur ou plus, site permis) peut allumer et éteindre les équipements du
 site depuis sa fiche. Le journal du site note « console centrale » et l'auteur ; une coupure faite ainsi hors horaires compte
 dans les économies, comme une commande à distance. Une commande non exécutée en 20 s est abandonnée (jamais rejouée plus
 tard). Pas d'alarme ni d'ouverture de porte depuis la console : elles se font sur le site.
 
-**Comptes** : un administrateur de la console voit tous les sites. Pour un gestionnaire ou un opérateur : *Comptes → Sites
-permis* (tous les sites, ou certains ; « ce site » = la console elle-même). Un compte sans « ce site » ne voit que la page
-*Sites* (le reste du back-office, la supervision et la vidéo de la console lui sont fermés, 403).
+**Comptes** : un administrateur de la console voit tous les sites. Pour un gestionnaire ou un opérateur : *Utilisateurs et rôles → Sites permis* (tous les sites, ou certains ; « ce site » = la console elle-même). Un compte sans « ce site » ne voit que la page
+*Sites* (le reste de l'espace client, la supervision et la vidéo de la console lui sont fermés, 403).
 
-**Alertes et bilan** : sur la console, un destinataire qui coche *Alertes des autres sites* (*Envoi des alertes*) reçoit
+**Alertes et bilan** : sur la console, un destinataire qui coche *Alertes des autres sites* (*Alertes → Destinataires*) reçoit
 aussi les alertes de chaque site, précédées du nom du site, selon son niveau et ses modules (mêmes délais, même « Rétabli »).
 Le bilan mensuel envoyé par la console comprend une section *Tous les sites* (économisé et consommation par site, total) et
 une feuille *Sites* dans le classeur. Chaque site garde aussi ses propres destinataires et son propre bilan.
 
-**Sur la console**, la page *Sites* donne pour chaque site : état et dernier contact, alertes, équipements en marche,
+**Sur la console**, la page *Sites et bâtiments* donne pour chaque site : état et dernier contact, alertes, équipements en marche,
 consommation du jour, économisé ce mois, courant, alarme, sauvegarde ; la fiche du site détaille alertes, équipements
-(interrupteurs si permis), alarme, accès, vidéo, sauvegarde, et un lien *Ouvrir son back-office* si le site a donné son
+(interrupteurs si permis), alarme, accès, vidéo, sauvegarde, et un lien *Ouvrir son espace client* si le site a donné son
 adresse (utile seulement si la console peut le joindre, par VPN par exemple). Le sélecteur *Site* du menu passe d'un site à
 l'autre.
 
@@ -1534,12 +1516,12 @@ Limites actuelles : une console ne se rattache pas à une autre ; la console doi
 La console peut tourner sur le serveur loué (§ 24, `config.hosted`) : les passerelles de site s'y rattachent à travers Internet, sans port à
 ouvrir sur les sites (ce sont eux qui appellent, en HTTPS, `/api/lien/*`).
 
-1. Sur le serveur, *Sites* → *Ajouter un site* : l'adresse proposée est l'adresse publique du certificat (`config.https.addresses`, avec le
+1. Sur le serveur, *Sites et espaces → Sites et bâtiments* → *Ajouter un site* : l'adresse proposée est l'adresse publique du certificat (`config.https.addresses`, avec le
    port s'il n'est pas 443), plus une adresse du réseau du serveur. Modifiable.
 2. La clé porte l'empreinte de l'autorité du serveur (autorité locale) : le site télécharge `/certificat/yaxaanaal-autorite.crt`, compare
    l'empreinte, puis n'envoie rien avant. Avec un certificat public (Let's Encrypt, `docker/https.sh`), la clé n'a pas d'empreinte et le site
    utilise les autorités du système.
-3. Sur le PC du site : *Sites* → *Rattacher ce site à une console*, coller la clé (valable 24 h, une fois). La console voit le site « Joignable »
+3. Sur le PC du site : *Sites et espaces → Sites et bâtiments* → *Rattacher ce site à une console*, coller la clé (valable 24 h, une fois). La console voit le site « Joignable »
    dans la minute ; sans nouvelles depuis 3 min il est « injoignable », après 10 min le site signale lui-même l'absence de la console.
 4. Reprise : après une coupure d'Internet ou un redémarrage de la console, le site réessaie seul (5 s puis jusqu'à 60 s).
 5. Cinq clés fausses depuis le même poste verrouillent les inscriptions 5 min (423) ; la liste des sites exige une session.
@@ -1549,16 +1531,16 @@ Essai : `backend/tests/api/console-en-ligne.mjs`. Non vérifié : un vrai site d
 ## 20. Capteurs Bluetooth relayés par les modules
 
 Un module Gen3 ou Gen4 peut relayer des capteurs Bluetooth (température et humidité, mouvement et luminosité). Le capteur
-s'associe **d'abord au module, depuis l'interface web du module** (ajout d'un appareil Bluetooth). Ensuite, dans le back-office,
-*Domotique et énergie → Capteurs → Ajouter un capteur* lit les capteurs associés à chaque module de la plateforme ; on en choisit
+s'associe **d'abord au module, depuis l'interface web du module** (ajout d'un appareil Bluetooth). Ensuite, dans l'espace client,
+*Domotique → Capteurs → Ajouter un capteur* lit les capteurs associés à chaque module de la plateforme ; on en choisit
 un, on lui donne un nom, un bâtiment et une pièce (proposés d'après le module relais). Rien n'est modifié dans le module.
 
 - **Lecture** : à chaque relevé des modules (10 s), un appel `Shelly.GetComponents` (`dynamic_only`, config et état, pages de
   9 composants) par module qui relaie un capteur ajouté. Le firmware 1.3.3 ne met pas ces valeurs dans `Shelly.GetStatus`.
-- **Fiche** (back-office) : valeurs, pile, signal reçu par le module, dernière mesure, module relais, seuils de température.
+- **Fiche** (espace client) : valeurs, pile, signal reçu par le module, dernière mesure, module relais, seuils de température.
 - **Supervision** : une ligne par capteur dans la carte de son bâtiment (« 26,2 °C · 37 % », « Mouvement il y a 1 min » et
-  « 96 lx ») ; page *Domotique et énergie* : valeurs et courbes sur 24 h (tranches de 5 min), 7 et 30 jours (par heure).
-- **Alertes** (*À traiter*, Telegram et e-mail des destinataires de *Domotique et énergie*) : pile sous 20 %, aucune nouvelle
+  « 96 lx ») ; page *Domotique → Capteurs* : valeurs et courbes sur 24 h (tranches de 5 min), 7 et 30 jours (par heure).
+- **Alertes** (*À traiter*, Telegram et e-mail des destinataires du module domotique et énergie) : pile sous 20 %, aucune nouvelle
   depuis 30 min (température et humidité) ou 24 h (mouvement, qui n'envoie surtout que lorsqu'il voit un mouvement),
   capteur plus associé au module, module relais retiré, température hors des seuils de la fiche (fin de l'alerte à 0,5 °C du
   seuil).
@@ -1573,7 +1555,7 @@ un, on lui donne un nom, un bâtiment et une pièce (proposés d'après le modul
   destinataire, champ *Sites* visible quand la passerelle suit plusieurs sites). Le filtre vaut pour les alertes, les « Rétabli », les événements
   (courant rétabli, modules de nouveau joignables, détections hors horaires) et les images des scénarios (limitées quand toutes les caméras sont du même
   site). Un site retiré sort de la liste ; le destinataire qui n'avait que lui est suspendu, jamais élargi à tous les sites.
-- *Comptes limités à certains sites* : *Comptes, Modifier, Sites permis* propose chaque site de la passerelle. Un gestionnaire ou un opérateur limité
+- *Comptes limités à certains sites* : *Utilisateurs et rôles → Modifier → Sites permis* propose chaque site de la passerelle. Un gestionnaire ou un opérateur limité
   ne voit et ne commande que les modules, capteurs, compteurs, caméras, centrales, terminaux, chiffres, alertes et journal de ses sites ; `?site=` absent
   donne son premier site, un autre site ou un appareil d'un autre site donne 403. Fermés à ces comptes : personnes, pointage, scénarios, détection,
   redémarrage échelonné, ajouts et recherches, ligne « ce site » de la console. Un administrateur n'est jamais limité.
@@ -1584,7 +1566,7 @@ quand le PC de la passerelle voit les deux réseaux. Chaque **site de la passere
 fériés et périodes, son tarif du kWh et sa partie du bilan mensuel. Pour plusieurs bâtiments d'un même établissement, un
 seul site suffit : renseigner le bâtiment de chaque appareil. Pour des lieux éloignés, avec chacun son PC, voir § 19.
 
-- **Créer un site** : *Paramètres du site → Sites de cette passerelle → Ajouter un site* (administrateur). Horaires : ceux
+- **Créer un site** : *Sites et espaces → Sites et bâtiments → Ajouter un site* (administrateur). Horaires : ceux
   du premier site, copiés et modifiables ensuite, ou « toujours occupé » (logement : rien ne compte hors horaires). Les
   bâtiments cochés passent d'un coup sur le nouveau site.
 - **Rattacher des appareils** : *Rattacher des appareils* (gestionnaire), ou le champ *Site* des fenêtres *Ajouter* et
@@ -1595,10 +1577,10 @@ seul site suffit : renseigner le bâtiment de chaque appareil. Pour des lieux é
 - **Ce qui suit le site d'un appareil** : hors horaires (alertes, scénarios, statistiques), planning « suivre les horaires
   du site », économies (tarif et hors horaires), coupures de courant et alerte « tous les modules injoignables » (jugées
   site par site), nom du site devant le titre des alertes et des messages Telegram et e-mail.
-- **Supervision** : la pastille en haut choisit le site, puis le bâtiment ; tout le tableau de bord suit le site choisi
-  (équipements, puissance, énergie du jour, pointe, hors horaires, économies, courant, sécurité, fil de la journée). Les
-  alertes de la cloche restent celles de tous les sites. Le choix est gardé sur le poste.
-- **Back-office** : *Domotique et énergie* range les modules par site, puis bâtiment et pièce ; le bilan mensuel donne
+- **Supervision et espace client** : la liste en haut de l'écran choisit le site ; le tableau de bord et les pages suivent
+  le site choisi (équipements, puissance, énergie, hors horaires, économies, courant, sécurité). Les alertes de la cloche
+  restent celles de tous les sites. Le choix est gardé sur le poste.
+- **Espace client** : *Domotique → Équipements* range les équipements par bâtiment ou par pièce ; le bilan mensuel donne
   l'ensemble et chaque site (sélecteur *Ensemble des sites*), le classeur une feuille par site.
 - **Retirer un site** : seulement vide (rattacher d'abord ses appareils ailleurs) ; le premier site ne se retire pas.
 
@@ -1625,9 +1607,9 @@ bloquent tous les postes 15 min. Le code est effacé dès que le premier compte 
 le journal ou une sauvegarde.
 
 **Adresse e-mail** : facultative, une par compte (deux comptes ne partagent pas une adresse). L'administrateur la saisit
-dans *Comptes → Modifier* ; chacun change la sienne dans *Mon compte* (mot de passe actuel demandé).
+dans *Utilisateurs et rôles → Modifier* ; chacun change la sienne dans *Mon compte* (mot de passe actuel demandé).
 
-**Mot de passe oublié** : la page de connexion propose *Mot de passe oublié* dès que la messagerie de *Envoi des alertes*
+**Mot de passe oublié** : la page de connexion propose *Mot de passe oublié* dès que la messagerie de *Alertes → Destinataires*
 est réglée. On saisit son identifiant ou son adresse ; la réponse est la même que le compte existe ou non. Si le compte a
 une adresse, un code de 10 signes y part (valable 30 minutes, une seule fois, 5 essais) ; le message donne l'identifiant et
 le nom du site, ni adresse IP ni nom de personne. Limites : 3 codes par compte et par heure (le dernier envoyé remplace les
@@ -1640,11 +1622,10 @@ toutes les applications). *Mon compte → Double authentification → Activer* :
 passerelle, `lib/qr.js`, sans service extérieur) ou clé à saisir, premier code, puis 10 codes de secours à noter (montrés une
 seule fois, chacun ne sert qu'une fois). À la connexion, après le mot de passe, la page demande le code de l'application ou
 un code de secours ; 5 codes faux bloquent le poste comme 5 mots de passe faux ; un code déjà utilisé est refusé. Téléphone
-perdu : un administrateur la retire dans *Comptes → Modifier*. *Comptes → Sécurité des comptes → Exiger la double
-authentification des administrateurs* : un administrateur sans elle n'ouvre plus le back-office tant qu'il ne l'a pas
+perdu : un administrateur la retire dans *Utilisateurs et rôles → Modifier*. *Utilisateurs et rôles → Exiger la double authentification des administrateurs* : un administrateur sans elle n'ouvre plus l'espace client tant qu'il ne l'a pas
 activée (la page de connexion l'y conduit) et ne peut plus la désactiver.
 
-**Accès support** (*Comptes → Sécurité des comptes → Ouvrir un accès support*) : compte `support` (« Support fournisseur »),
+**Accès support** (*Administration → Utilisateurs et rôles → Accès support*) : compte `support` (« Support fournisseur »),
 de 1 à 7 jours, rôle choisi (administrateur par défaut), mot de passe de 16 signes montré une seule fois, à transmettre par
 un canal sûr. Le compte se ferme seul à l'échéance, ou plus tôt par *Fermer l'accès* ; ses sessions se ferment avec lui. Il
 ne crée, ne modifie ni ne supprime aucun compte, ne touche pas aux réglages de sécurité et ne change pas son mot de passe ;
@@ -1661,7 +1642,7 @@ passerelle (WebSocket sortant du module, `Ws.SetConfig`). Comme pour l'applicati
 port ni réglage du routeur du site n'est nécessaire : seule la passerelle doit être joignable depuis Internet, sur son
 port HTTPS.
 
-**Ajout** (*Domotique et énergie → Ajouter un module → Par Internet*, administrateur) : nom, type, bâtiment, pièce.
+**Ajout** (*Domotique → Équipements → Ajouter → Par Internet*, administrateur) : nom, type, bâtiment, pièce.
 L'équipement est créé tout de suite, *En attente de raccordement* : aucune alerte tant qu'il ne s'est jamais connecté. La
 fenêtre suivante donne le **code de raccordement** (`YAXM1-…`), montré une seule fois, à coller dans l'outil de
 raccordement (ci-dessous). *Réglage à la main dans le module* donne aussi l'**adresse de raccordement**
@@ -1670,12 +1651,12 @@ raccordement (ci-dessous). *Réglage à la main dans le module* donne aussi l'**
 économies, coupures de courant et capteurs Bluetooth marchent comme pour un module du réseau local. Pour un module à deux
 relais, le second s'ajoute après le premier raccordement (*Ajouter le relais 2* sur la carte).
 
-L'adresse de raccordement reprend le nom par lequel le back-office est ouvert (en-tête Host, lié à l'origine de la page) et
-le port HTTPS. Pour un module d'un autre site, ouvrir le back-office par le nom public de la passerelle, jamais par
+L'adresse de raccordement reprend le nom par lequel l'espace client est ouvert (en-tête Host, lié à l'origine de la page) et
+le port HTTPS. Pour un module d'un autre site, ouvrir l'espace client par le nom public de la passerelle, jamais par
 `localhost`. Le module doit reconnaître le certificat de la passerelle. Avec l'autorité locale (§ 17), il faut la déposer
 dans le module comme certificat utilisateur. Avec un certificat public, le module le reconnaît déjà.
 
-États : *En attente de raccordement* (gris) ; en ligne (*connecté depuis HH:MM* dans le back-office) ; *Liaison par
+États : *En attente de raccordement* (gris) ; en ligne (*connecté depuis HH:MM* dans l'espace client) ; *Liaison par
 Internet coupée depuis HH:MM* (courant ou Internet coupé sur le site, module éteint), avec l'alerte « injoignable »
 habituelle. *Mettre à jour l'adresse* et *Interface du module* ne s'appliquent pas à ces modules.
 
@@ -1703,9 +1684,9 @@ laquelle il se connecte. D'où :
 `node tools/raccordement.js` sur un PC portable branché au réseau du site (Node 18 ou plus, aucun paquet à installer). Il
 ouvre dans le navigateur une page servie par ce PC seulement (`http://127.0.0.1:<port>/ouvrir?cle=…`, adresse aussi
 affichée dans le terminal ; Ctrl+C pour arrêter) :
-- **Modules trouvés sur ce réseau** : même recherche que le back-office (mDNS et analyse des adresses, sans identifiant),
+- **Modules trouvés sur ce réseau** : même recherche que l'espace client (mDNS et analyse des adresses, sans identifiant),
   ou adresse saisie à la main. Seules les adresses du réseau local sont acceptées.
-- **Raccorder** : coller le code du back-office, puis le mot de passe du module, ou un nouveau mot de passe (8 à 64
+- **Raccorder** : coller le code de l'espace client, puis le mot de passe du module, ou un nouveau mot de passe (8 à 64
   caractères) s'il n'en a pas. L'outil vérifie tout avant d'écrire quoi que ce soit :
   1. la plateforme : il télécharge son autorité, compare son empreinte avec celle du code, puis vérifie le certificat et le
      nom (`/certificat/info.json`) ;
@@ -1755,7 +1736,7 @@ après une coupure sans Internet, un 1PM Gen3 et les autres modèles, l'outil so
 ## 24. Serveur en ligne (formule « modules raccordés par Internet »)
 
 Pour un client sans boîtier sur son site, la plateforme tourne sur un **serveur loué** (Europe, une copie par client) et
-ses modules s'y raccordent par Internet (§ 23). Le back-office et la supervision s'ouvrent alors de partout, sans PC
+ses modules s'y raccordent par Internet (§ 23). L'espace client et la supervision s'ouvrent alors de partout, sans PC
 allumé chez le client. Décisions du 11 déc. 2026 : adresse IP du serveur sans nom de domaine (autorité locale à installer
 sur chaque téléphone et PC), commandes lancées par l'utilisateur sur le serveur, code par le dépôt GitHub privé, domotique
 et énergie seulement.
@@ -1785,7 +1766,7 @@ d'un serveur que l'hébergeur ne met pas sur la carte réseau). Ports 80 et 443 
 raccordement omettent alors `:443`. La page `/certificat` reste servie en HTTP (port 80) pour installer l'autorité ;
 comparer l'empreinte affichée avec celle du résumé de l'installation.
 
-**Avertissement** : quand le back-office est ouvert par une adresse du réseau local (adresse privée, `localhost`, nom
+**Avertissement** : quand l'espace client est ouvert par une adresse du réseau local (adresse privée, `localhost`, nom
 `.local`), la fenêtre du code de raccordement le dit : le module ne joindrait la passerelle que sur ce réseau (vu le
 11 déc. 2026 avec la passerelle d'un Mac qui avait changé de réseau). Champ `linkLocal` des réponses.
 « Tous les modules injoignables » devient, quand tous les modules du site sont raccordés par Internet, « coupure de
@@ -1813,7 +1794,7 @@ sans secret** (versions, services, pare-feu, adresses du certificat, empreinte d
 2. premier compte depuis le Mac par un tunnel : `ssh -L 3080:localhost:80 <compte>@<adresse>`, puis
    http://localhost:3080/connexion (double authentification des administrateurs conseillée, § 22) ;
 3. autorité sur chaque téléphone et PC : `http://<adresse>/certificat` ;
-4. équipements *Par Internet* créés dans le back-office du serveur (`https://<adresse>/admin/`), modules raccordés par
+4. équipements *Par Internet* créés dans l'espace client du serveur (`https://<adresse>/admin/`), modules raccordés par
    l'outil (§ 23).
 
 Limites : sans nom de domaine, chaque nouveau téléphone doit installer l'autorité, et un changement d'adresse IP du
@@ -1846,7 +1827,7 @@ la passerelle), puis `npm ci` dans `backend/`.
   récentes, faire une sauvegarde, retirer `stockage.json`, puis la restaurer.
 - **Base injoignable** : la passerelle continue avec les données en mémoire et réessaie d'écrire. Si elle s'arrête avant le
   retour de la base, ces écritures sont perdues. Au démarrage, elle attend la base 1 min.
-- **Sauvegarde** : *Back-office → Sauvegarde* prend les données dans la base. Les mesures sauvegardées couvrent la durée
+- **Sauvegarde** : *Administration → Système et sauvegardes* prend les données dans la base. Les mesures sauvegardées couvrent la durée
   gardée par la passerelle (30 jours), la base gardant tout.
 - Ne pas effacer `data/stockage.id`, qui désigne les données de cette passerelle dans la base.
 - Les données de plusieurs sites ne sont pas cloisonnées dans la base.
@@ -1854,7 +1835,7 @@ la passerelle), puis `npm ci` dans `backend/`.
 
 ## 26. Contrôle des caméras et reconnaissance
 
-### Contrôle (*Vidéosurveillance → Caméras → Contrôler*)
+### Contrôle (*Sécurité → Vidéosurveillance → Contrôler*)
 
 - La fenêtre montre la caméra en direct (ou image par image) et permet de prendre une photo.
 - **Caméra orientable (PTZ)** : détectée toute seule. Flèches et zoom tant que le bouton est tenu (ou flèches et + / − du
@@ -1863,7 +1844,7 @@ la passerelle), puis `npm ci` dans `backend/`.
 - **Réglages d'image** (luminosité, contraste, saturation, netteté, jour ou nuit) : par ONVIF, ou par l'interface Hikvision
   pour les caméras ajoutées par leur seul flux RTSP. Ces caméras ont aussi une image fixe désormais.
 - Opérateur : orienter et aller à une position. Gestionnaire : enregistrer et effacer des positions, régler l'image.
-  Ces commandes sont au back-office seulement.
+  Ces commandes sont à l'espace client seulement.
 
 ### Reconnaissance (personnes, animaux, véhicules, plaques)
 
@@ -1874,7 +1855,7 @@ Un moteur à part tourne sur l'ordinateur de la passerelle, près des caméras. 
 bash backend/ia/installer.sh
 ```
 
-puis relancer la passerelle et ouvrir *Vidéosurveillance → Reconnaissance* : activer, puis cocher pour chaque caméra ce
+puis relancer la passerelle et ouvrir *Sécurité → Vidéosurveillance → Reconnaissance* : activer, puis cocher pour chaque caméra ce
 qu'elle doit repérer. Aucune image ne sort de l'ordinateur.
 
 - *Détections* : chaque nouveauté avec son image (une personne ou un animal qui arrive, un véhicule de plus, une plaque
@@ -1902,14 +1883,14 @@ MIT). Le détecteur de plaques repose sur l'architecture YOLOv9, publiée sous G
 
 ## Sécurité
 
-- Les commandes et la gestion sont réservées aux comptes du back-office, selon leur rôle (§ 2). La **supervision reste
+- Les commandes et la gestion sont réservées aux comptes de l'espace client, selon leur rôle (§ 2). La **supervision reste
   ouverte à tout poste du réseau local** (consommation, vidéo en direct, état des alarmes et des portes) ; depuis l'extérieur,
   elle exige une connexion. L'option *Connexion exigée pour la supervision* la ferme aussi sur le réseau local.
 - En HTTP, sur le réseau local, un mot de passe peut être intercepté par un poste mal intentionné du même réseau : préférez
   HTTPS (§ 17) et cochez *HTTPS obligatoire* une fois le certificat installé sur les postes.
 - `data/tls/ca.key` permet de fabriquer des certificats reconnus par tous les appareils qui ont installé l'autorité :
   à protéger comme un mot de passe (fichier 0600). En cas de doute, supprimer `data/tls/` (nouvelle autorité à réinstaller).
-- Le journal du back-office garde chaque connexion, chaque commande et chaque modification avec le compte et le poste.
+- Le journal de l'espace client garde chaque connexion, chaque commande et chaque modification avec le compte et le poste.
 - Comptes (§ 22) : double authentification conseillée pour tous, et à exiger des administrateurs dès que la passerelle est
   joignable depuis l'extérieur ; accès support ouvert seulement le temps d'une intervention. Le code de mise en service
   donne le premier compte à qui le connaît depuis le réseau local : le garder avec le boîtier jusqu'à la mise en service.
@@ -1978,7 +1959,7 @@ La passerelle en ligne ne peut pas entrer dans le réseau d'un site. Un **boîti
 reste allumé, avec Node.js 20 ou plus et le dossier de Yaxaanaal) ouvre une liaison vers elle. Un seul boîtier sert pour
 tout le site :
 
-1. *Back-office → Paramètres du site → Boîtiers de site → Ajouter un boîtier* : la commande à lancer s'affiche une fois.
+1. *Administration → Passerelles et intégrations → Boîtiers de site → Ajouter un boîtier* : la commande à lancer s'affiche une fois.
 2. Sur le boîtier : `node backend/tools/boitier.js <code>` ; ensuite `node backend/tools/boitier.js` suffit.
 3. *Ajouter un module*, *une caméra*, *une centrale* ou *un terminal* : choisir le boîtier. Il cherche les appareils sur
    son réseau (sans mot de passe) et la fenêtre les affiche : en choisir un remplit son adresse. Saisir ensuite le nom,
@@ -2005,7 +1986,7 @@ les adresses dans le routeur du site évite ce cas.
 ### Compteur général : puissance souscrite et heures de pointe
 
 Un compteur triphasé avec pinces, posé par un électricien sur l'arrivée générale d'un site, mesure la puissance appelée.
-*Back-office → Domotique et énergie → Ajouter un compteur général* : sur le réseau de la passerelle, à travers un boîtier
+*Énergie → Compteur principal → Ajouter un compteur général* : sur le réseau de la passerelle, à travers un boîtier
 de site ou raccordé par Internet (même outil que pour les modules). Un compteur par site. Il n'est pas compté parmi les
 équipements, pour que sa consommation ne s'ajoute pas deux fois aux totaux.
 

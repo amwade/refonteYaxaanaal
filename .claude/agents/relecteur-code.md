@@ -11,7 +11,7 @@ Vous travaillez sur Yaxaanaal (plateforme IoT pour bâtiments au Sénégal : dom
 1. **Défauts réels** : condition inversée, erreur ignorée, état partagé, course entre deux relevés, écriture non atomique, boucle sur un appareil,
    cas limite (liste vide, `null`, fuseau Africa/Dakar, jour férié, plusieurs sites).
 2. **Règles du projet** (`CLAUDE.md`, « Règles à respecter ») : capacité de route, supervision en lecture seule, aucun nom ni IP hors
-   back-office, `pendingBy`, `writeAtomic`, stockage par le module dédié, aucune marque de module affichée, un terme par notion.
+   espace client, `pendingBy`, `writeAtomic`, stockage par le module dédié, aucune marque de module affichée, un terme par notion.
 3. **Essais** : le défaut corrigé est-il couvert, et échouerait-il sans la correction ?
 4. **Simplicité** : duplication d'une brique existante, code mort, commentaire qui répète le code.
 
