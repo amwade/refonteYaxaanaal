@@ -201,4 +201,94 @@ await partie('sites', async () => {
   e.fermer();
 });
 
+// ===== Passerelles et intégrations =====
+await partie('settings', async () => {
+  let envoye = null, rep = null;
+  const https = releve('/https');
+  let e = await ouvrir({ page: 'settings', role: 'admin', api: { 'POST /https': ({ corps }) => { envoye = corps; return rep || { ...https, ...corps }; }, 'POST /settings': ({ corps }) => { envoye = corps; return rep || { ...cfg, ...corps }; } } });
+  await e.jusqua(() => e.$('#acces-https'));
+  check('intégrations : titre de la maquette', e.texte('.head') === 'Paramètres & intégrationsInfrastructure hybride Edge–Cloud et catalogue multi-marques.', e.texte('.head'));
+  check('intégrations : les trois lignes de la maquette puis les connecteurs, puis les ajouts', /Passerelle locale.*HTTPS obligatoire.*Synchronisation Cloud.*Connecteurs multi-marques.*Console centrale.*Accès à distance et HTTPS.*Boîtiers de site.*Affichage et relevés/.test(e.texte()));
+  check('intégrations : plus de démonstration', !/simul|démonstration|réinitialiser/i.test(e.texte()));
+  check('intégrations : passerelle, adresse et équipements réels', e.$$('.main .setting-row')[0].textContent.includes('192.0.2.10:3444 · 4 équipements connectés') && e.$$('.main .setting-row')[0].textContent.includes('En ligne'), e.$$('.main .setting-row')[0].textContent);
+  check('connecteurs : un module à deux relais compte une fois', /Shelly.*\d en ligne/.test(ligne(e, 'Shelly', '#connecteurs .site-row').textContent), ligne(e, 'Shelly', '#connecteurs .site-row').textContent);
+  check('connecteurs : pris en charge sans appareil, et non pris en charge', ligne(e, 'ZKTeco', '#connecteurs .site-row').textContent.includes('aucun ajouté') && ['Zigbee', 'Matter', 'Modbus', 'BACnet', 'MQTT', 'Daikin'].every((n) => e.$$('#connecteurs .site-row').find((x) => x.querySelector('b').textContent === n).textContent.includes('Non pris en charge')));
+  check('HTTPS : certificat, empreinte et adresse', e.texte('#acces-https').includes('3D:78:03:3B') && e.texte('#acces-https').includes('https://192.0.2.10:3444') && e.texte('#acces-https').includes('Connecté en HTTP'));
+  check('installation du certificat : lien', bouton(e, 'Installer le certificat')?.getAttribute('href') === '/certificat');
+  const inter = (nom) => e.$$('.main .switch').find((x) => x.getAttribute('aria-label') === nom);
+  e.cliquer(inter('HTTPS obligatoire sur le réseau local')); await e.jusqua(() => inter('HTTPS obligatoire sur le réseau local').getAttribute('aria-checked') === 'true');
+  check('HTTPS obligatoire : corps exact', pareil(envoye, { force: true }));
+  e.cliquer(inter('Connexion exigée pour la supervision')); await e.jusqua(() => inter('Connexion exigée pour la supervision').getAttribute('aria-checked') === 'true');
+  check('connexion exigée : corps exact', pareil(envoye, { frontLogin: true }));
+  rep = refus(409, "Ouvrez d'abord en HTTPS"); const avant = inter('HTTPS obligatoire sur le réseau local').getAttribute('aria-checked');
+  e.cliquer(inter('HTTPS obligatoire sur le réseau local')); await e.jusqua(() => e.$('.main .error'));
+  check('HTTPS refusé : raison affichée, état inchangé', e.texte().includes("Ouvrez d'abord en HTTPS") && inter('HTTPS obligatoire sur le réseau local').getAttribute('aria-checked') === avant);
+  rep = null;
+  e.remplir('#affichage select', 'business'); await e.jusqua(() => e.texte('#toast').includes('Interface'));
+  check('interface par défaut : corps exact', pareil(envoye, { ui: 'business' }), envoye);
+  e.remplir('#affichage [name=currency]', ' EUR '); await attendre(10); e.soumettre('#affichage form'); await e.jusqua(() => e.texte('#toast').includes('Monnaie'));
+  check('monnaie : corps exact', pareil(envoye, { currency: 'EUR' }), envoye);
+  envoye = null; e.remplir('#affichage [name=currency]', ''); await attendre(10); e.soumettre('#affichage form'); await attendre(20);
+  check('monnaie vide refusée sur place', envoye === null && e.texte('#affichage').includes('Indiquez la monnaie'));
+  rep = refus(403, 'Réservé'); e.remplir('#affichage select', 'nexus'); await e.jusqua(() => e.texte('#affichage').includes('Réservé'));
+  check('interface refusée : ancien choix remis', e.$('#affichage select').value === 'business');
+  check('sans console : deux façons de commencer', e.texte('.main').includes('Non rattaché') && bouton(e, 'Rattacher à une console') && !e.$('#liaison-console .switch'));
+  check('aucune erreur', !e.erreurs.length, e.erreurs);
+  e.fermer();
+
+  // Rattachement à une console
+  rep = refus(400, 'Clé invalide');
+  e = await ouvrir({ page: 'settings', role: 'admin', api: { 'POST /sites/link': ({ corps }) => { envoye = corps; return rep; } } });
+  await e.jusqua(() => bouton(e, 'Rattacher à une console')); e.cliquer('texte:Rattacher à une console'); await attendre(30);
+  envoye = null; e.soumettre(); await attendre(20);
+  check('rattachement : clé demandée', fenetre(e).includes('Collez la clé') && envoye === null);
+  e.remplir('#modal [name=key]', ' YAX1-essai '); e.soumettre(); await e.jusqua(() => fenetre(e).includes('Clé invalide'));
+  check('rattachement refusé : raison affichée', pareil(envoye, { key: 'YAX1-essai' }) && ouverte(e));
+  rep = { console: { name: 'Siège' } }; e.soumettre(); await e.jusqua(() => !ouverte(e));
+  check('rattachement : message, clé effacée de l\'écran et jamais stockée', e.texte('#toast').includes('« Siège »') && !e.doc.body.textContent.includes('YAX1-essai') && !stocke(e).includes('YAX1-'));
+  e.fermer();
+
+  const link = { linked: true, console: { name: 'Siège', host: '192.168.1.10:3443', pinned: true }, siteLabel: 'Lycée', linkedAt: Date.now() - 86400000, linkedBy: 'Essai', lastOk: Date.now() - 20000, lastError: null, lastCommand: { at: Date.now() - 60000, ok: true }, commands: false, siteUrl: '', revoked: false };
+  let lien = link;
+  e = await ouvrir({ page: 'settings', role: 'admin', api: { 'GET /sites': () => ({ ...releve('/sites'), mode: lien.linked ? 'site' : 'none', link: lien }), 'POST /sites/link/options': ({ corps }) => { envoye = corps; return rep?.statut ? rep : { ...lien, ...corps }; }, 'DELETE /sites/link': () => { lien = { linked: false }; return { ok: true }; } } });
+  await e.jusqua(() => e.$('#liaison-console .switch')); rep = null;
+  check('rattachée : état, dernier envoi, dernière commande', e.texte('#liaison-console').includes('certificat vérifié') && e.texte('#liaison-console').includes('exécutée') && ligne(e, 'Synchronisation Cloud').textContent.includes('Actif'));
+  e.cliquer('#liaison-console .switch'); await e.jusqua(() => e.$('#liaison-console .switch').getAttribute('aria-checked') === 'true');
+  check('commandes de la console : corps exact', pareil(envoye, { commands: true }));
+  e.remplir('#liaison-console [name=siteUrl]', ' https://192.168.1.20:3443 '); e.soumettre('#liaison-console form'); await e.jusqua(() => e.texte('#toast') === 'Adresse enregistrée');
+  check('adresse de retour : corps exact', pareil(envoye, { siteUrl: 'https://192.168.1.20:3443' }), envoye);
+  rep = refus(400, 'Adresse invalide'); e.soumettre('#liaison-console form'); await e.jusqua(() => e.$('#liaison-console .error'));
+  check('adresse refusée : raison affichée', e.texte('#liaison-console').includes('Adresse invalide'));
+  const d = bouton(e, 'Détacher de la console'); e.cliquer(d); await attendre(10); check('détachement : confirmation demandée', !e.appel('DELETE /sites/link'));
+  e.cliquer(d); await e.jusqua(() => bouton(e, 'Rattacher à une console')); check('détachée : page à jour', Boolean(e.appel('DELETE /sites/link')) && !e.$('#liaison-console .switch'));
+  e.fermer();
+  e = await ouvrir({ page: 'settings', role: 'admin', api: { 'GET /sites': { ...releve('/sites'), mode: 'site', link: { ...link, revoked: true } } } }); await e.jusqua(() => e.$('#liaison-console'));
+  check('retirée par la console : dit deux fois, au même mot', ligne(e, 'Synchronisation Cloud').textContent.includes('Retiré') && e.texte('#liaison-console').includes("plus rien n'est envoyé")); e.fermer();
+  e = await ouvrir({ page: 'settings', role: 'admin', api: suivi }); await e.jusqua(() => e.$('#liaison-console'));
+  check('console centrale : nombre de passerelles suivies, pas de rattachement', ligne(e, 'Synchronisation Cloud').textContent.includes('2 passerelles suivies') && !bouton(e, 'Rattacher à une console')); e.fermer();
+
+  // Boîtiers
+  const boite = { id: 'b1', name: 'École', connected: true, since: Date.now() - 600000, seen: true, lastSeen: Date.now(), cameras: 2, alarms: 0, terminals: 1, meters: 0, modules: 0 };
+  let supp = refus(409, "Retirez d'abord les 3 appareils de ce boîtier");
+  e = await ouvrir({ page: 'settings', role: 'admin', api: { 'GET /boxes': [boite, { ...boite, id: 'b2', name: 'Annexe', connected: false, seen: false, lastSeen: null, cameras: 0, terminals: 0 }], 'POST /boxes': ({ corps }) => { envoye = corps; return { box: { ...boite, name: corps.name }, code: 'YAXB1-secret', local: true }; }, 'POST /boxes/:id/code': { box: boite, code: 'YAXB1-neuf', local: false }, 'DELETE /boxes/:id': () => supp } });
+  await e.jusqua(() => ligne(e, 'École', '#boitiers .site-row'));
+  check('boîtiers : appareils et état', ligne(e, 'École', '#boitiers .site-row').textContent.includes('2 caméras, 1 terminal · relié depuis') && ligne(e, 'Annexe', '#boitiers .site-row').textContent.includes('En attente de raccordement'));
+  e.cliquer('texte:Ajouter un boîtier'); await attendre(30); e.soumettre(); await attendre(20); check('boîtier : nom demandé', fenetre(e).includes('Donnez un nom au boîtier'));
+  e.remplir('#modal [name=name]', 'Poste'); e.soumettre(); await e.jusqua(() => e.$('#modal .code-clair'));
+  check('boîtier : corps exact, commande affichée, adresse locale signalée', pareil(envoye, { name: 'Poste' }) && e.texte('#modal .code-clair') === 'node backend/tools/boitier.js YAXB1-secret' && fenetre(e).includes('Adresse du réseau local'));
+  echap(e); aCote(e); await attendre(20); check('code du boîtier : ni Échap ni clic à côté', ouverte(e) && !stocke(e).includes('YAXB1'));
+  e.cliquer('texte:Terminer'); await attendre(20); check('code du boîtier : effacé à la fermeture', !e.doc.body.textContent.includes('YAXB1'));
+  e.cliquer(ligne(e, 'École', '#boitiers .site-row').querySelector('.btn')); await attendre(30);
+  check('nouveau code : la coupure est dite avant', fenetre(e).includes('cesse de marcher tout de suite') && !e.appel('POST /boxes/:id/code'));
+  e.soumettre(); await e.jusqua(() => e.$('#modal .code-clair')); check('nouveau code : du bon boîtier', e.appel('POST /boxes/:id/code').chemin === '/boxes/b1/code'); e.cliquer('texte:Terminer'); await attendre(20);
+  const rb = ligne(e, 'École', '#boitiers .site-row').querySelector('.danger'); e.cliquer(rb); await attendre(10); e.cliquer(rb); await e.jusqua(() => e.$('#boitiers .error'));
+  check('retrait d\'un boîtier refusé : raison affichée', e.texte('#boitiers').includes("Retirez d'abord"));
+  supp = { ok: true }; e.cliquer(rb); await attendre(10); e.cliquer(rb); await e.jusqua(() => e.texte('#toast').includes('retiré')); check('retrait d\'un boîtier', e.appel('DELETE /boxes/:id').chemin === '/boxes/b1');
+  check('boîtiers : aucune erreur', !e.erreurs.length, e.erreurs); e.fermer();
+
+  e = await ouvrir({ page: 'settings', role: 'admin', api: { 'GET /https': refus(500, 'Lecture impossible'), 'GET /boxes': refus(500, 'Boîtiers illisibles'), 'GET /access': refus(500, 'x') } }); await e.jusqua(() => e.texte().includes('Boîtiers illisibles'));
+  check('lectures en erreur : dites à leur place, avec un nouvel essai', e.texte().includes('Lecture impossible') && e.$$('.etat-essai').length === 2 && ligne(e, 'ZKTeco', '#connecteurs .site-row').textContent.includes('État non lu')); e.fermer();
+  for (const [quoi, o] of [['gestionnaire', { role: 'manager' }], ['Connect Home', { role: 'admin', ui: 'home' }]]) { e = await ouvrir({ page: 'settings', ...o }); check(`intégrations : fermée (${quoi})`, !e.$('#connecteurs')); e.fermer(); }
+});
+
 fin();

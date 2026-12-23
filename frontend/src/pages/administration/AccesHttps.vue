@@ -20,7 +20,7 @@ const etat = computed(() => (!v.value.enabled ? ['warn', 'Désactivé', `La pass
   : ['good', 'En service', `Port ${v.value.port}. ${v.value.mode === 'custom' ? 'Certificat fourni.' : "Chaque téléphone ou PC installe une fois le certificat de l'autorité locale de la passerelle, sinon le navigateur affiche une alerte de sécurité."}`]));
 const lignes = computed(() => (!v.value.enabled ? [] : [
   ['Certificat', `Valable jusqu'au ${new Date(v.value.validTo).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}${v.value.ca ? ` · ${v.value.ca.name}` : ''}`],
-  ...(v.value.ca ? [["Empreinte de l'autorité (SHA-256)", `${v.value.ca.fingerprint.split(':').slice(0, 8).join(':')}…`]] : []),
+  ...(v.value.ca ? [["Empreinte de l'autorité (SHA-256)", v.value.ca.fingerprint]] : []),
   ['Ce poste', v.value.secure ? 'Connecté en HTTPS' : 'Connecté en HTTP']]));
 const copiee = ref('');
 async function copie(a) { const t = await copier(a, 'Copiée'); if (t === 'Copiée') { copiee.value = a; setTimeout(() => (copiee.value = ''), 2500); } else toast(t); }
