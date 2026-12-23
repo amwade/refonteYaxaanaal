@@ -1,0 +1,59 @@
+// Cadre des trois interfaces : menus et niveaux de la maquette, choix du site, profil, passerelle injoignable, session expirée.
+import { attendre, check, compte, fin, ouvrir, releve } from './outils/ecran.mjs';
+
+const menus = (e) => e.$$('.nav-btn[class] span').map((s) => s.textContent).join('|');
+let e = await ouvrir({ role: 'admin' });
+check('Nexus, administrateur : les dix menus dans l\'ordre', menus(e) === 'Tableau de bord|Sites et espaces|Domotique|Énergie|Automatisations|Sécurité|Alertes|Rapports|Maintenance|Administration', menus(e));
+check('menu latéral avec le logo, une seule fois', e.$$('.sidebar .logo img').length === 1 && e.$$('.logo').length === 1);
+check('aucune erreur à l\'affichage', !e.erreurs.length, e.erreurs);
+e.cliquer('.profile'); await attendre(20);
+check('profil : les trois interfaces, celle du poste cochée', e.$$('.profile-option').slice(0, 3).map((b) => b.textContent).join('|').includes('Nexus ✓') && e.$('#modal').hasAttribute('open'));
+e.cliquer('texte:Connect Home'); await attendre(20);
+check('Connect Home : barre horizontale, pas d\'Administration', e.$('.shell.home .home-nav') && !e.$('.sidebar') && !menus(e).includes('Administration') && e.win.localStorage.getItem('yax.ui') === 'home', menus(e));
+e.fermer();
+
+e = await ouvrir({ role: 'operator', ui: 'business' });
+check('opérateur : ni automatisations, ni rapports, ni maintenance, ni administration', menus(e) === 'Tableau de bord|Sites et espaces|Domotique|Énergie|Sécurité|Alertes', menus(e));
+check('opérateur : pas de scènes ni d\'ajout', !e.$('.scene') && !e.texte().includes('Ajouter un équipement'));
+e.fermer();
+
+e = await ouvrir({ app: 'supervision' });
+check('supervision sans session : cinq menus, lecture seule', menus(e) === 'Tableau de bord|Sites et espaces|Domotique|Énergie|Sécurité' && e.texte('.context-line').includes('Supervision · lecture seule'), menus(e));
+check('supervision sans session : ni cloche, ni interrupteur, ni alerte demandée', !e.$('.icon-btn') && !e.$('.switch') && !e.appels.some((a) => ['/alerts', '/events', '/scenes'].includes(a.chemin)));
+check('supervision : vue réduite demandée partout', e.appels.length > 5 && !e.erreurs.length, e.erreurs);
+e.fermer();
+
+e = await ouvrir({ page: 'scenarios', role: 'manager' });
+check('ancienne adresse #scenarios : menu Automatisations', e.$('.nav-btn.active')?.textContent.includes('Automatisations'), e.$('.nav-btn.active')?.textContent);
+e.fermer();
+e = await ouvrir({ page: 'users', role: 'operator' });
+check('page interdite au rôle : retour au tableau de bord', e.$('.nav-btn.active')?.textContent.includes('Tableau de bord'));
+e.fermer();
+
+e = await ouvrir({ moi: compte('operator', { sites: ['local:principal'] }) });
+check('compte limité à un site : pas de lecture fermée', !e.appels.some((a) => ['/scenes', '/sites'].includes(a.chemin)), e.appels.map((a) => a.chemin).join(' '));
+e.fermer();
+e = await ouvrir({ moi: compte('operator', { sites: ['s1'] }), page: 'dashboard' });
+check('compte réservé aux autres passerelles : seulement Sites', menus(e) === 'Sites et espaces' && !e.appels.some((a) => a.chemin === '/devices'), menus(e));
+e.fermer();
+
+// Deux sites : le choix filtre les données et ramène au tableau de bord
+const cfg = releve('/config'), deux = { ...cfg, sites: [...cfg.sites, { ...cfg.sites[0], id: 'annexe', name: 'Annexe', main: false, city: 'Thiès', kind: 'professional', kindLabel: 'Professionnel' }] };
+e = await ouvrir({ page: 'rooms', api: { 'GET /config': deux } });
+e.remplir('#site-select', 'annexe');
+await e.jusqua(() => e.win.location.hash === '#dashboard' && e.appels.some((a) => a.chemin === '/energy/chart' && a.recherche.includes('site=annexe')));
+check('changement de site : tableau de bord de l\'annexe, sans équipement', e.$('.site-picker').textContent.includes('Thiès · Professionnel') && e.texte().includes('0/0'), e.texte().slice(0, 200));
+check('changement de site : lectures du site choisi', e.appels.some((a) => a.chemin === '/energy/chart' && a.recherche.includes('site=annexe')));
+e.fermer();
+
+// Passerelle injoignable, puis de retour
+let coupee = false;
+const bloque = () => { if (coupee) throw new TypeError('réseau'); return releve('/devices'); };
+e = await ouvrir({ api: { 'GET /devices': bloque } });
+coupee = true; e.win.document.dispatchEvent(new e.win.Event('visibilitychange'));
+await e.jusqua(() => e.texte().includes('La passerelle ne répond pas'));
+check('passerelle injoignable : bandeau, valeurs gardées, commandes figées', e.texte().includes('Valeurs reçues à') && e.$('.shell.fige') && e.$$('.device').length > 0);
+coupee = false; e.cliquer('texte:Réessayer'); await e.jusqua(() => !e.$('.shell.fige'));
+check('de retour : bandeau retiré', !e.$('.shell.fige'));
+e.fermer();
+fin();

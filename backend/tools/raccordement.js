@@ -39,10 +39,10 @@ const STATIC = {
   '/style.css': ['../frontend/pages/style.css', 'text/css; charset=utf-8'],
   '/theme.js': ['../frontend/pages/theme.js', 'text/javascript; charset=utf-8'],
   '/common.js': ['../frontend/pages/common.js', 'text/javascript; charset=utf-8'],
-  '/img/mark-40.png': ['../frontend/pages/img/mark-40.png', 'image/png'],
-  '/img/mark-80.png': ['../frontend/pages/img/mark-80.png', 'image/png'],
-  '/img/mark-120.png': ['../frontend/pages/img/mark-120.png', 'image/png'],
-  '/img/favicon-32.png': ['../frontend/pages/img/favicon-32.png', 'image/png']
+  '/img/mark-40.png': ['../frontend/public/img/mark-40.png', 'image/png'],
+  '/img/mark-80.png': ['../frontend/public/img/mark-80.png', 'image/png'],
+  '/img/mark-120.png': ['../frontend/public/img/mark-120.png', 'image/png'],
+  '/img/favicon-32.png': ['../frontend/public/img/favicon-32.png', 'image/png']
 };
 const SECURITY = {
   'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer',
