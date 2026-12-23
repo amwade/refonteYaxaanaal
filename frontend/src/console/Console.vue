@@ -1,6 +1,6 @@
 <!-- Console de l'éditeur : coque de la maquette (menu, barre du haut, titre, page), fenêtre unique et message en bas d'écran -->
 <script setup>
-import { computed, onMounted } from 'vue';
+import { computed, nextTick, onMounted } from 'vue';
 import Ico from '../ui/Ico.vue';
 import { SECTIONS, aller, charger, demarrer, etat, ouvrir } from './etat.js';
 import { api } from './api.js';
@@ -24,6 +24,7 @@ const etats = computed(() => (etat.page === 4 ? ['En attente', 'En retard', 'Pay
 const initiales = computed(() => (etat.moi?.name || 'Super admin').split(/\s+/).map((m) => m[0]).slice(0, 2).join('').toUpperCase());
 const titre = computed(() => SECTIONS[etat.page][0]);
 
+async function ouvrirMenu() { etat.menu = true; await nextTick(); document.querySelector('#menu .active')?.focus(); }
 async function deconnecter() {
   try { await api('POST', '/auth/logout', {}, { rester: true }); } catch { /* session déjà finie, ou console injoignable : la page de connexion le dira */ }
   location.replace('/connexion');
@@ -40,7 +41,7 @@ onMounted(demarrer);
     </aside>
     <div class="area">
       <header class="topbar">
-        <div class="identity"><button type="button" class="icon-btn mobile" aria-label="Ouvrir le menu" aria-controls="menu" :aria-expanded="etat.menu" @click="etat.menu = true"><Ico n="grid" /></button><b>Supervision globale</b><span class="small">/ Tous les clients</span></div>
+        <div class="identity"><button type="button" class="icon-btn mobile" aria-label="Ouvrir le menu" aria-controls="menu" :aria-expanded="etat.menu" @click="ouvrirMenu"><Ico n="grid" /></button><b>Supervision globale</b><span class="small">/ Tous les clients</span></div>
         <button type="button" class="identity" aria-label="Super admin : ouvrir mon compte" @click="ouvrir('mon-compte')"><span class="pill good">Super admin</span><span class="avatar">{{ initiales }}</span></button>
       </header>
       <main class="main">
