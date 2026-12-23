@@ -1,3 +1,6 @@
-// Énergie : vue d'ensemble, compteur principal, consommations, qualité électrique, délestage (supervision : lecture)
-export const pages = {};
+// Énergie, lecture seule (supervision)
+import './styles.css';
+import Compteur from './Compteur.vue';
+
+export const pages = { 'energy-meter': Compteur };
 export const fenetres = {};
