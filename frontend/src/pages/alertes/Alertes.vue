@@ -40,13 +40,13 @@ async function toutLu() {
     <template v-else>
       <div class="defile">
         <div v-for="a in aTraiter" :key="a.key" class="setting-row"><div><b><button type="button" class="nom-lien" @click="ouvrir('alerte', { key: a.key })">{{ a.title }}</button></b><p class="small no-margin"><span :class="{ bad: a.level === 'critical' }">{{ a.level === 'critical' ? 'Critique · ' : '' }}</span>{{ suivi(a) }} · {{ a.text }} <template v-for="x in actions(a).slice(0, 1)" :key="x.t"><a v-if="x.href" :href="x.href">{{ x.t }}</a><button v-else type="button" class="text-btn" @click="x.faire()">{{ x.t }}</button></template></p></div>
-          <div class="rang"><Bouton v-if="!prise(a)" ico="check" @click="prendre(a)">Prendre en charge</Bouton><Bouton v-else ico="check" @click="liberer(a)">Libérer</Bouton><Bouton v-if="reportable(a)" ico="clock" @click="reporter(a, 1)">Reporter 1 h</Bouton><Bouton v-else-if="enSommeil(a)" ico="clock" @click="liberer(a)">Remettre en attente</Bouton></div></div>
+          <Bouton v-if="!prise(a)" ico="check" @click="prendre(a)">Prendre en charge</Bouton><Bouton v-else ico="check" @click="liberer(a)">Libérer</Bouton><Bouton v-if="reportable(a)" ico="clock" @click="reporter(a, 1)">Reporter 1 h</Bouton><Bouton v-else-if="enSommeil(a)" ico="clock" @click="liberer(a)">Remettre en attente</Bouton></div>
         <LigneReglage v-if="S.anomalies && lienAnomalies" :titre="`${S.anomalies} ${plural(S.anomalies, 'anomalie')} de consommation à vérifier`" texte="Écarts repérés par rapport à la consommation habituelle."><Bouton :href="lienAnomalies.href" @click="lienAnomalies.href || aller('anomalies')">Voir</Bouton></LigneReglage>
       </div>
       <p v-if="!aTraiter.length && !(S.anomalies && lienAnomalies)" class="small no-margin">Rien à traiter. Une alerte apparaît ici et sur la cloche dès qu'elle survient.</p>
     </template>
   </Panneau>
-  <Entete titre="Alertes &amp; événements" sous="Journal des commandes et des événements du site."><div class="rang"><select v-if="sortes.length > 1" v-model="sorte" class="champ" aria-label="Sorte d'événements"><option value="">Tous les événements</option><option v-for="[k, t, n] in sortes" :key="k" :value="k">{{ t }} ({{ n }})</option></select><Bouton ico="check" :occupe="marque" :disabled="!evenements.some(nouveau)" @click="toutLu">Tout marquer comme lu</Bouton></div></Entete>
+  <Entete titre="Alertes &amp; événements" sous="Journal des commandes et des événements du site."><div class="rang al-journal"><select v-if="sortes.length > 1" v-model="sorte" class="champ" aria-label="Sorte d'événements"><option value="">Tous les événements</option><option v-for="[k, t, n] in sortes" :key="k" :value="k">{{ t }} ({{ n }})</option></select><Bouton ico="check" :occupe="marque" :disabled="!evenements.some(nouveau)" @click="toutLu">Tout marquer comme lu</Bouton></div></Entete>
   <Etat v-if="!S.lu" charge />
   <div v-else class="panel"><div class="defile" tabindex="0" role="region" aria-label="Événements">
     <LigneEvenement v-for="(e, i) in liste" :key="`${e.ts}-${i}`" :e="e" :nouveau="nouveau(e)" :taille="20" /></div>

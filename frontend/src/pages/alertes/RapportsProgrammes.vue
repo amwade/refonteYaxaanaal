@@ -43,7 +43,7 @@ const envoyer = (p) => demander({ titre: `Envoyer « ${p.label} » maintenant ?`
   <template v-else>
     <Tableau titre="Rapports programmés" :cols="['Rapport', 'Périodicité', 'Statut']" :nombre="v.programs.length" vide="Aucun rapport programmé."><tr v-for="p in v.programs" :key="p.id"><td class="texte"><button type="button" class="nom-lien" @click="ouvrir('rapport-programme', { id: p.id })">{{ p.label }}</button></td><td>{{ periodicite(p) }}</td><td><span :class="{ warn: echec(p) || !v.notifications }">{{ statut(p) }}</span></td></tr></Tableau>
     <SectionTitre titre="Envois"><Bouton ico="plus" :disabled="!v.recipients.length" @click="ouvrir('rapport-programme')">Programmer un rapport</Bouton></SectionTitre>
-    <div class="panel">
+    <div class="panel al-envois">
       <p v-if="!v.notifications" class="small warn no-margin">L'envoi des alertes est désactivé : aucun rapport ne part tant qu'il l'est.</p>
       <p v-if="!v.recipients.length" class="small no-margin">Aucun destinataire. {{ visible('channels') ? 'Créez-en un' : 'Un administrateur peut en créer un' }} dans Alertes, Destinataires, pour programmer un rapport.</p>
       <p v-else-if="!v.programs.length" class="small no-margin">Rien ne part pour l'instant. Programmez un premier rapport, par exemple le bilan du mois écoulé, le 1er à 8 h.</p>

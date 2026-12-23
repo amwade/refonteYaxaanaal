@@ -1,7 +1,15 @@
 /* Automatisations, alertes et rapports : ce que les pages du groupe ajoutent à la maquette */
 .modal-actions .al-gauche{margin-right:auto}
-.al-suivi{margin-bottom:24px}
 .al-suivi .text-btn{padding:0;font-size:inherit}
 .al-etapes{margin:0;padding-left:18px;display:grid;gap:6px}
 .al-periodes{flex-wrap:wrap;margin-bottom:12px}
 .al-equipements{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 16px;max-height:220px}
+/* Places de la maquette : le texte à gauche, les commandes réparties sur la ligne */
+@media(min-width:1101px){.al-suivi .setting-row{flex-wrap:nowrap}.al-suivi .setting-row>div:first-child{flex:0 1 auto}.al-suivi .setting-row>.btn,.al-suivi .setting-row>button{flex-shrink:0}}
+/* Téléphone : les commandes passent sous le texte au lieu de sortir du cadre */
+@media(max-width:760px){
+  .al-suivi .setting-row{gap:8px}
+  .al-regles .rule-row{flex-wrap:wrap}.al-regles .rule-row>.cell-flex:last-child{margin-left:auto}
+  .head:has(.al-journal){flex-wrap:wrap}.al-journal{width:100%}.al-journal select{flex:1 1 160px;width:auto;min-width:0}
+  .al-envois .setting-row>.rang.rang{flex-shrink:1}.al-envois .setting-row>select.champ{flex-shrink:1;max-width:100%}
+}

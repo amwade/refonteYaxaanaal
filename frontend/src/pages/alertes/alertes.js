@@ -16,7 +16,7 @@ export const prise = (a) => a.ack?.kind === 'ack';
 // Report : jamais pour une alerte critique d'alarme ou d'accès (canSnooze) ; un gestionnaire le peut aussi depuis la supervision
 export const reportable = (a) => Boolean(a.canSnooze && !prise(a) && !enSommeil(a) && (droits.gerer || (SUPERVISION && compteGere.value)));
 export function suivi(a) {
-  const par = a.ack?.by ? ` par ${a.ack.by}` : '';
+  const par = a.ack?.by && !SUPERVISION ? ` par ${a.ack.by}` : '';
   return prise(a) ? `Prise en charge ${quand(a.ack.at)}${par}` : enSommeil(a) ? `En veille jusqu'à ${calWhen(a.ack.until).replace(/^aujourd'hui à |à (?=\d)/g, '')}${par}` : 'En attente';
 }
 export const prendre = (a) => suivre(() => post('/alerts/ack', { key: a.key }), 'Alerte prise en charge');

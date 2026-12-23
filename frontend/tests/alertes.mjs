@@ -37,6 +37,10 @@ await partie('automations', async () => {
   check('interrupteur : règle reprise', pareil(e.appel('POST /scenarios/:id').corps, { enabled: true }) && e.appel('POST /scenarios/:id').chemin.endsWith('/soir'));
 
   // Nouvelle règle, comme dans la maquette : quatre champs
+  let vise = '';
+  e.doc.defaultView.HTMLElement.prototype.scrollIntoView = function voir() { vise = this.id; };
+  e.cliquer('texte:Gérer');
+  check('« Gérer » mène au réglage des scènes', vise === 'reglage-scenes', vise);
   e.cliquer('texte:Nouvelle règle'); await attendre(30);
   check('nouvelle règle : champs de la maquette dans l\'ordre', lignes(e, '#modal .field > label').filter((t) => ['Nom de la règle', 'Déclencheur', 'Équipement', 'Action'].includes(t)).join('|') === 'Nom de la règle|Déclencheur|Équipement|Action' && fenetre(e).includes('Créer la règle'), lignes(e, '#modal .field > label'));
   e.remplir(champ(e, 'Nom de la règle'), 'Lumière du matin'); e.remplir(champ(e, 'Déclencheur'), 'time'); await attendre(20);
@@ -153,6 +157,7 @@ await partie('notifications', async () => {
   e = await ouvrir({ app: 'supervision', page: 'notifications', role: 'operator', api });
   await e.jusqua(() => e.$('.setting-row') && e.$('.event-row'));
   check('supervision : ni détail ni auteur du journal, reportées masquées', !lignes(e, '.event-row').join().match(/Détail|Awa/) && !e.texte().includes('Rapport programmé'), lignes(e, '.event-row'));
+  check('supervision : prise en charge sans auteur', lignes(e, '.al-suivi .setting-row').some((t) => t.includes('Prise en charge')) && !lignes(e, '.al-suivi .setting-row').join().includes('Awa'), lignes(e, '.al-suivi .setting-row'));
   check('supervision, opérateur : pas de lien vers l\'espace client pour un réglage interdit', !e.texte().includes("Ouvrir l'espace client"));
   e.fermer();
   e = await ouvrir({ app: 'supervision', page: 'notifications', role: 'admin', api });
