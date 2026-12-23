@@ -1,10 +1,9 @@
 # Refonte V8 : guide pour écrire un écran
 
 La demande : **exactement le design de `Yaxaanaal_V8/reference/index.html`**, sans rien de l'ancienne interface, et sans perdre une seule
-fonction. La maquette dit à quoi ressemble l'écran. La réécriture est faite : les nouveaux écrans n'importent plus rien de
-`frontend/src/admin`, `frontend/src/supervision` ni des composants de `frontend/src/commun` (seuls `outils.js` et `live.js` en restent).
-Ces anciens dossiers, `frontend/pages/` et leurs essais sont encore dans le dépôt jusqu'à leur retrait (liste dans `SUIVI.md`) : ne rien y
-écrire ni en copier.
+fonction. La maquette dit à quoi ressemble l'écran. La réécriture est faite et l'ancienne interface est retirée du dépôt
+(`frontend/pages/`, `src/admin`, `src/supervision` et les composants de `src/commun`, dont seuls `outils.js` et `live.js` restent) ;
+pour la consulter : branche `main` ou tag `v1.0.0-avant-refonte`.
 
 ## 1. La référence
 

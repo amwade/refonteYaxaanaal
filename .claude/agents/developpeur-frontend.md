@@ -15,7 +15,7 @@ Vous travaillez sur Yaxaanaal (plateforme IoT pour bâtiments au Sénégal : dom
    modifie pas ; aucune couleur en dur.
 3. Textes : français, phrases courtes, libellés qui disent l'action, nombres `fr-FR`, unités visibles.
 4. États vide, chargement et erreur écrits et vus. Clavier, focus visible, `prefers-reduced-motion`.
-5. Une seule interface : ne rien écrire dans `frontend/pages/`, `src/admin`, `src/supervision`.
+5. Une seule interface : ne pas recréer `frontend/pages/`, `src/admin` ni `src/supervision` (retirés).
 6. Vérifier sur le banc à 375, 768 et 1440 px. `npm test` et `node tests/routes.mjs` dans `frontend/`.
    Piège : `form.reset()` n'est pas vu par Vue (redessiner par `:key`).
 

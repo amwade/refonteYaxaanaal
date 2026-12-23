@@ -14,12 +14,12 @@ de déploiement ni d'envoi vers l'ancien dépôt sans son accord.
   la maquette. Routes et réponses existantes inchangées (les textes des messages disent « espace client » et les nouveaux menus).
 - **Marques des modules** : la maquette les montre (« Shelly · Salon ») ; elles s'affichent pour une session de l'espace client, jamais sur la
   supervision sans session, ni dans les messages envoyés et les exports.
-- **État (23 déc. 2026)** : lots 0 à 7 faits. La passerelle ne sert que `frontend/dist/` (503 sinon), il n'y a plus de `?v8=1` ni de repli.
+- **État (23 déc. 2026)** : lots 0 à 8 faits. La passerelle ne sert que `frontend/dist/` (503 sinon), il n'y a plus de `?v8=1` ni de repli.
   Écrans dans `frontend/src/{entrees,coque,ui,blocs,etat,pages,styles,console}` ; `commun/outils.js` et `commun/live.js` sont les seuls
   restes de `commun/`. Le vocabulaire « back-office » est remplacé par « espace client » ; les menus sont ceux de `coque/navigation.js`.
-- **Ancien code pas encore retiré** (`frontend/pages/`, `src/admin`, `src/supervision`, `commun/*.vue`, essais de comparaison) : la suppression
-  revient à l'utilisateur (liste dans `SUIVI.md`). Ne rien y écrire. Tout ce qui, plus bas, demande une double écriture, des comparaisons
-  `admin.mjs` ou `supervision.mjs`, `theme.js`, `style.css`, deux thèmes ou la charte « C+ » ne s'applique plus.
+- **Ancien code retiré** (`db24a1a`, 23 déc. 2026 : `frontend/pages/`, `src/admin`, `src/supervision`, `commun/*.vue`, essais de
+  comparaison) ; il reste lisible sur `main` et au tag `v1.0.0-avant-refonte`. Tout ce qui, plus bas, demande une double écriture, des
+  comparaisons `admin.mjs` ou `supervision.mjs`, `theme.js`, `style.css`, deux thèmes ou la charte « C+ » ne s'applique plus.
 - **Serveur** : fonctions ajoutées pour la maquette (scènes, scénario à une heure, interventions, diagnostic, événements lus, graphique,
   compteur monophasé, solaire, intensité et volets, ville et type du site, interface par défaut, relevé d'usage, console de l'éditeur
   `backend/saas/`) dans `CONTRATS.md` et `CONSOLE_SAAS.md`.

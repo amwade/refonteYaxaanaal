@@ -23,20 +23,7 @@ quand les écrans ne sont pas construits, au lieu de servir les anciennes pages.
 | 5 | Sécurité (vidéo, mur de caméras, alarme, accès, pointage), scénarios, alertes, rapports | Fait |
 | 6 | Administration, système, pages seules (connexion, certificat, mural, photo, hors ligne) | Fait |
 | 7 | Console de l'éditeur (application à part, `backend/saas`) | Fait |
-| 8 | Suppression de l'ancien code | **En attente** : voir ci-dessous |
-
-### Ancien code encore dans le dépôt
-Plus rien ne le sert ni ne l'importe, sauf ses propres essais de comparaison. Sa suppression a été arrêtée par un contrôle de
-sécurité de l'outil de travail et demande une action de l'utilisateur :
-
-- `frontend/pages/` (anciennes pages) ;
-- `frontend/src/admin/`, `frontend/src/supervision/`, et `frontend/src/commun/` sauf `outils.js` et `live.js` ;
-- les essais qui comparaient l'ancien et le nouveau, dans `frontend/tests/` : `admin`, `admin-releve`, `admin-scenarios`,
-  `arret-lieu`, `code-commande`, `comparaison`, `credit-ecran`, `filtres`, `historique`, `objectif`, `onglets-pages`,
-  `pointage-sup`, `rapports-onglets`, `supervision`, `supervision-donnees`, `woyofal-ecran`, `refonte-v8` (`.mjs`), et
-  `admin-donnees.json`.
-
-Tant qu'ils sont là, `npm test` (front) échoue sur ces anciens essais, qui cherchent des écrans qui ne sont plus construits.
+| 8 | Suppression de l'ancien code | Fait (`db24a1a`, 277 fichiers) |
 
 ## Où sont les fonctions
 La place de chaque fonction, page par page, est au § 10 de [GUIDE.md](GUIDE.md). Le contrôle `node tests/routes.mjs` (front)
@@ -84,9 +71,10 @@ Front : `npm test` (construit les écrans d'essai puis lance tout `frontend/test
 `npm run build`, `npm run build:console`. Serveur : `node backend/tests/lancer.mjs`. Kit :
 `node --test integration/compteur.test.mjs` dans `Yaxaanaal_V8/`.
 
-Passés le 23 décembre 2026 : suite complète du serveur (56 fichiers d'essai d'API, unitaires et syntaxe), essais d'écran (13 fichiers,
-240 routes sur 240), kit du compteur 5 sur 5. Une copie du dépôt **sans les anciens fichiers** se construit (espace client, supervision,
-console) et passe les essais d'écran et les essais unitaires : les retirer ne casse rien de ce qui est essayé.
+Passés le 23 décembre 2026, avant le retrait de l'ancien code : suite complète du serveur (56 fichiers d'essai d'API, unitaires et
+syntaxe). Repassés après le retrait, sur le dépôt : essais d'écran (13 fichiers, 240 routes sur 240), constructions de l'espace client, de la
+supervision et de la console, syntaxe et essais unitaires du serveur, kit du compteur 5 sur 5. La suite d'API du serveur n'a pas été
+relancée après le retrait, qui ne touche aucun fichier du serveur.
 
 Captures : `captures/final/` (banc avec équipements simulés ; trois interfaces et supervision). Les 177 écrans capturés à 1440, 768 et
 375 px ne montrent aucun débordement. `captures/lot3/` montre un état antérieur.
