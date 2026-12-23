@@ -13,11 +13,13 @@ import FenIgnorer from './FenIgnorer.vue';
 import FenLecture from './FenLecture.vue';
 import FenRecharge from './FenRecharge.vue';
 import FenReglagesAnomalies from './FenReglagesAnomalies.vue';
+import FenSolaire from './FenSolaire.vue';
 import Groupe from './Groupe.vue';
+import Solaire from './Solaire.vue';
 import Tarifs from './Tarifs.vue';
 
-export const pages = { 'energy-tariffs': Tarifs, 'energy-savings': Economies, factures: Factures, anomalies: Anomalies, 'energy-generator': Groupe };
+export const pages = { 'energy-tariffs': Tarifs, 'energy-savings': Economies, factures: Factures, anomalies: Anomalies, 'energy-generator': Groupe, 'energy-solar': Solaire };
 export const fenetres = {
   recharge: FenRecharge, 'lecture-credit': FenLecture, 'abonnement-site': FenAbonnementSite, 'grille-tarifaire': FenGrille, facture: FenFacture, 'facture-detail': FenFactureDetail,
-  'anomalie-ignorer': FenIgnorer, 'anomalies-reglages': FenReglagesAnomalies, 'groupe-reglages': FenGroupe, 'groupe-carburant': FenCarburant
+  'anomalie-ignorer': FenIgnorer, 'anomalies-reglages': FenReglagesAnomalies, 'groupe-reglages': FenGroupe, 'groupe-carburant': FenCarburant, solaire: FenSolaire
 };

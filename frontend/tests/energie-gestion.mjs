@@ -274,4 +274,29 @@ await partie('groupe', async () => {
   e = await ouvrir({ app: 'supervision', page: 'energy-generator', role: 'admin', api: { 'GET /generator': { configured: false, state: 'off', since: null } } }); await e.jusqua(() => kpis(e).length); check('supervision, sans groupe : dit, aucune commande', titres(e) === 'Aucun groupe suivi' && !e.trouver('texte:Configurer le suivi')); e.fermer();
 });
 
+await partie('solaire', async () => {
+  const s = { configured: true, id: 'solaire-1', name: 'Production solaire', online: true, state: 'ok', lastSeen: Date.now(), powerKw: 0.84, todayKwh: 3.21, monthKwh: 96, peakKwp: 3, phaseCount: 1, selfUse: { kwh: 72, pct: 75 }, injectedKwh: 24, battery: null, host: '192.0.2.4', via: null, internet: false, lastError: '', brand: 'Shelly', modelLabel: 'Pro EM', protocol: 'HTTP · réseau local' };
+  const api = { 'GET /solar': s, 'GET /boxes': [{ id: 'b1', name: 'Maison', connected: true }], 'POST /solar': s, 'POST /solar/:site/settings': s, 'DELETE /solar/:site': { ok: true } };
+  let e = await ouvrir({ page: 'energy-solar', role: 'admin', api }); await e.jusqua(() => titres(e).includes('Bilan du mois'));
+  check('solaire : trois chiffres, batterie jamais inventée', kpis(e)[0] === 'Production du jour3,21 kWhCompteur en ligne' && kpis(e)[1] === 'Production instantanée840 W28 % de la puissance installée' && kpis(e)[2] === 'État batterie–Non raccordée', kpis(e));
+  check('solaire : blocs', titres(e) === 'État de charge | Production solaire | Bilan du mois' && lire(panneau(e, 'État de charge')).includes('Aucune batterie raccordée.'), titres(e));
+  check('solaire : graphique de la production', e.appels.some((a) => a.chemin === '/energy/chart' && a.recherche.includes('source=solar')) && lire(panneau(e, 'Bilan du mois')).includes('75 % de la production du mois'));
+  e.cliquer('texte:Configurer'); await attendre(30); check('réglages : valeurs actuelles', e.$('#modal [name=host]').value === '192.0.2.4' && e.$('#modal [name=peakKwp]').value === '3' && e.$('#modal [name=password]').value === '');
+  e.remplir('#modal [name=peakKwp]', '3.6'); e.remplir('#modal [name=phases]', '3'); e.soumettre(); await parti(e, 'POST /solar/:site/settings');
+  check('réglages : requête exacte', corps(e, 'POST /solar/:site/settings') === '{"name":"Production solaire","peakKwp":3.6,"host":"192.0.2.4","password":"","via":"","phases":3}' && e.appel('POST /solar/:site/settings').chemin === '/solar/principal/settings' && await ferme(e), corps(e, 'POST /solar/:site/settings'));
+  await attendre(30); e.cliquer('texte:Configurer'); await attendre(30); bouton(e, 'Retirer').click(); await attendre(20); check('retrait : confirmé d\'abord', !e.appel('DELETE /solar/:site')); bouton(e, 'Confirmer le retrait').click(); await parti(e, 'DELETE /solar/:site'); check('retrait : site affiché', e.appel('DELETE /solar/:site').chemin === '/solar/principal' && await ferme(e));
+  check('solaire : aucune erreur', !e.erreurs.length, e.erreurs); e.fermer();
+
+  e = await ouvrir({ page: 'energy-solar', role: 'admin', api: { ...api, 'GET /solar': { configured: false }, 'POST /solar': ({ corps: c }) => (c.internet ? { ...s, linkUrl: 'wss://exemple/m/x', linkCode: 'YAXM1-essai', linkCa: null, linkLocal: false } : c.host === '192.0.2.9' ? refus(502, 'Le module ne répond pas') : s) } }); await e.jusqua(() => titres(e).includes('Compteur de production'));
+  check('sans solaire : dit, rien d\'inventé', kpis(e).every((x) => x.includes('–')) && titres(e) === 'État de charge | Compteur de production', kpis(e));
+  e.cliquer('texte:Ajouter le compteur de production'); await attendre(30); e.soumettre(); await attendre(20); check('ajout : adresse exigée', erreur(e) === "Saisissez l'adresse IP du compteur" && !e.appel('POST /solar'));
+  e.remplir('#modal [name=host]', '192.0.2.9'); e.remplir('#modal [name=ou]', 'b1'); e.soumettre(); check('ajout refusé : message, fenêtre ouverte', await e.jusqua(() => erreur(e) === 'Le module ne répond pas'));
+  check('ajout par un boîtier : requête exacte', corps(e, 'POST /solar') === '{"site":"principal","name":"Production solaire","phases":1,"peakKwp":null,"host":"192.0.2.9","password":"","via":"b1"}', corps(e, 'POST /solar'));
+  e.remplir('#modal [name=ou]', 'internet'); await attendre(20); check('ajout par Internet : ni adresse ni mot de passe', !e.$('#modal [name=host]') && !e.$('#modal [name=password]')); e.soumettre(); await parti(e, 'POST /solar', 2);
+  check('ajout par Internet : requête exacte puis code de raccordement', corps(e, 'POST /solar') === '{"site":"principal","name":"Production solaire","phases":1,"peakKwp":null,"internet":true}' && await e.jusqua(() => [...e.$$('#modal input, #modal textarea, #modal code')].some((x) => (x.value || x.textContent).includes('YAXM1-essai')) || lire(e.$('#modal')).includes('YAXM1-essai')), corps(e, 'POST /solar')); e.fermer();
+  e = await ouvrir({ page: 'energy-solar', role: 'manager', api: { ...api, 'GET /solar': { ...s, online: false, state: 'offline', powerKw: null, todayKwh: null, selfUse: null, injectedKwh: null, peakKwp: null } } }); await e.jusqua(() => titres(e).includes('Bilan du mois'));
+  check('compteur hors ligne : valeurs absentes, aucune commande au gestionnaire', kpis(e)[0].startsWith('Production du jour–') && kpis(e)[1] === 'Production instantanée–Compteur hors ligne' && !e.trouver('texte:Configurer') && lire(panneau(e, 'Bilan du mois')).includes('Hors ligne'), kpis(e)); e.fermer();
+  e = await ouvrir({ page: 'energy-solar', role: 'manager', api: { 'GET /solar': { configured: false } } }); await e.jusqua(() => titres(e).includes('Compteur de production')); check('sans solaire, gestionnaire : pas d\'ajout', !e.trouver('texte:Ajouter le compteur de production') && e.texte().includes('Un administrateur peut l\'ajouter')); e.fermer();
+});
+
 fin();
