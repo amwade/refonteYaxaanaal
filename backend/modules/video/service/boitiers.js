@@ -11,7 +11,7 @@ app.publicBox = function publicBox(b) {
     cameras: app.config.cameras.filter((c) => c.via === b.id).length,
     alarms: (app.config.alarms || []).filter((c) => c.via === b.id).length,
     terminals: (app.config.accessTerminals || []).filter((c) => c.via === b.id).length,
-    meters: (app.config.meters || []).filter((c) => c.via === b.id).length,
+    meters: [...(app.config.meters || []), ...(app.config.solar || [])].filter((c) => c.via === b.id).length,
     modules: new Set((app.config.devices || []).filter((c) => c.via === b.id).map((c) => c.host)).size };
 };
 

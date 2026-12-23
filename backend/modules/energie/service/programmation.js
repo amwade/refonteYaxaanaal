@@ -10,6 +10,6 @@ app.plannings = new PlanningEngine({ calendar: app.calendar, calendarOf: (cfg) =
 app.plannings.start();
 // Arrêts des plannings copiés dans les modules (case cochée par l'utilisateur pour l'équipement) : ils partent même sans la
 // passerelle (Internet coupé, PC arrêté ou en veille)
-app.moduleOffs = new ModuleOffs({ devices: () => app.devices, plannings: app.plannings, hasRelay: app.hasRelay, save: app.saveConfig, logEvent: app.logEvent });
+app.moduleOffs = new ModuleOffs({ devices: () => app.devices, plannings: app.plannings, hasRelay: app.hasSwitch, save: app.saveConfig, logEvent: app.logEvent });
 app.moduleOffs.start();
 };

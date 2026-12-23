@@ -42,7 +42,7 @@ app.savingsCache = new Map();
  // site → tuile « Économisé ce mois » de la supervision (60 s)
 
 // ---------- Courant électrique (lib/courant.js) ----------
-app.power = new PowerMonitor({ config: app.config, file: path.join(app.DATA_DIR, 'courant.json'), devices: () => app.devices, hasRelay: app.hasRelay, isOffHours: app.isOffHours, sites: app.localSites, switchDevice: app.switchDevice, logEvent: app.logEvent,
+app.power = new PowerMonitor({ config: app.config, file: path.join(app.DATA_DIR, 'courant.json'), devices: () => app.devices, hasRelay: app.hasSwitch, isOffHours: app.isOffHours, sites: app.localSites, switchDevice: app.switchDevice, logEvent: app.logEvent,
   notify: (m) => app.notifier.notifyEvent(m) });
 app.power.start();
 

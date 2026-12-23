@@ -5,6 +5,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { attendre, call, check, login, fin } from './outils.mjs';
 
 const REF = new URL('../contrat/reference.json', import.meta.url);
+// Champs ajoutés aux équipements : réglage continu d'un variateur ou d'un volet (control, level, cover)
+const AJOUTS_COMMANDE = /^(\[\])?\.(control|level|cover)($|\.)/;
 const roles = { admin: await login('admin'), manager: await login('manager'), operator: await login('operator') };
 const vues = { anonyme: [null], exterieur: [null, { exterieur: true }], supervision: [roles.admin, {}, 'vue=supervision'], operator: [roles.operator], manager: [roles.manager], admin: [roles.admin] };
 await attendre(12000); // premiers relevés des simulateurs
@@ -72,7 +74,7 @@ if (process.env.CONTRAT_ECRIRE === '1') {
     if (!b || a.code !== b.code) { ecart(nom, `code ${b?.code} au lieu de ${a.code}`); continue; }
     // Aucune alerte à cette heure (les alertes hors horaires n'existent que hors des heures ouvrées) : liste vide, rien à comparer
     const vide = (c) => { const m = c.match(/^(.*?(?:alerts)?\[\])\./); return Boolean(m) && (nom.endsWith(' GET /alerts') || m[1].endsWith('alerts[]')) && !b.champs.some((x) => x.startsWith(`${m[1]}.`)); };
-    const moins = a.champs.filter((c) => !b.champs.includes(c) && !(FERME && DU_JOUR.test(c)) && !vide(c)), plus = b.champs.filter((c) => !a.champs.includes(c) && !AJOUTS.test(c) && !AJOUTS_V8.test(c));
+    const moins = a.champs.filter((c) => !b.champs.includes(c) && !(FERME && DU_JOUR.test(c)) && !vide(c)), plus = b.champs.filter((c) => !a.champs.includes(c) && !AJOUTS.test(c) && !AJOUTS_V8.test(c) && !(/ GET \/devices(\/:id)?$/.test(nom) && AJOUTS_COMMANDE.test(c)));
     if (moins.length || plus.length) ecart(nom, `manquants [${moins.join(' ')}] ajoutés [${plus.join(' ')}]`);
   }
   for (const [nom, code] of Object.entries(ref.refus)) if (obtenu.refus[nom] !== code) ecart(nom, `code ${obtenu.refus[nom]} au lieu de ${code}`);
