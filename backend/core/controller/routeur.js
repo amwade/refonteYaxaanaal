@@ -125,6 +125,7 @@ app.handle = async function handle(req, res) {
     // POST /api/https { force, frontLogin } (« HTTPS obligatoire » sur le réseau local, connexion exigée pour la supervision)
     if ((await systeme_https.https(app, { req, res, parts, secure, actor, M, can, refuse })) !== SUIVANT) return;
     if ((await systeme_surveillance.surveillance(app, { req, res, parts, actor, M, can, refuse })) !== SUIVANT) return;
+    if ((await require('../../modules/systeme/controller/abonnement').abonnement(app, { req, res, parts, actor, M, can, refuse })) !== SUIVANT) return;
 
     // ----- Sauvegarde et restauration chiffrées (administrateur ; restauration aussi au premier démarrage, sur le PC de la passerelle) -----
     // GET /api/backup · POST key { passphrase, replace } · POST key/check { passphrase } · POST download (fichier .yaxsave) ·
