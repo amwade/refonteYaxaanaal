@@ -1,5 +1,7 @@
-// Compteur général triphasé d'un site : puissance appelée face à la puissance souscrite, énergie en pointe et hors pointe.
+// Compteur général d'un site, triphasé ou monophasé : puissance appelée face à la puissance souscrite, énergie en pointe et hors pointe.
 // Tenu à part des équipements : il mesure tout le site, sa consommation s'ajouterait sinon une seconde fois aux totaux.
+// La production solaire se mesure avec la même classe, dans une seconde instance qui a ses propres réglages et ses propres fichiers
+// (service/solaire.js) : ses kWh ne s'ajoutent jamais à une consommation.
 // La puissance comparée à la souscription est la moyenne sur 10 minutes. C'est une estimation : seul le compteur Senelec
 // fait foi pour la facture (sa durée de moyenne n'est pas vérifiée).
 'use strict';
@@ -14,6 +16,7 @@ const AVG_MS = 60000; // alerte : moyenne d'une minute, pour ignorer les appels 
 const STALE_MS = 2 * 60000;
 const KEEP_DAYS = 400;
 const HYST_PCT = 3;
+const INFO_RETRY_MS = 5 * 60000; // modèle du module resté sans réponse : demandé de nouveau après ce délai
 const DEFAULTS = { subscribedKw: null, peakStart: '19:00', peakEnd: '23:00', peakPrice: null, offPrice: null, fixedPerKw: null, alertPct: 90, pfMin: null, imbalanceMaxPct: null };
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -62,22 +65,80 @@ function checkContract(body, current = DEFAULTS) {
   return out;
 }
 
+// ---------- Mesure donnée par le module ----------
+// Nombre de phases : choisi par une personne à l'ajout, jamais déduit d'une phase absente (une phase coupée ferait passer un compteur
+// triphasé pour un monophasé). Absent : triphasé, comme tous les compteurs ajoutés avant ce choix.
+const phasesOf = (cfg) => (Number(cfg?.phases) === 1 ? 1 : 3);
+function checkPhases(v) {
+  const n = typeof v === 'number' || (typeof v === 'string' && v.trim()) ? Number(v) : NaN;
+  if (n !== 1 && n !== 3) throw httpError(400, 'Nombre de phases invalide (1 ou 3)');
+  return n;
+}
+
+// Ce que le module donne, rien d'inventé : une valeur absente reste null (modèle sans facteur de puissance, par exemple)
+const given = (x) => (x !== null && x !== undefined && x !== '' && typeof x !== 'boolean' && Number.isFinite(Number(x)) ? Number(x) : null);
+const num = (x, d = 0) => (given(x) === null ? null : round(given(x), d));
+const kilo = (x, d) => (given(x) === null ? null : round(given(x) / 1000, d));
+
+// Compteur triphasé : em:0 (trois phases et totaux) et emdata:0 (énergies cumulées, en Wh)
+function readThree(s) {
+  const em = s?.['em:0'], data = s?.['emdata:0'];
+  if (!em) return null;
+  const phases = ['a', 'b', 'c'].map((p) => ({ v: round(em[`${p}_voltage`]), a: round(em[`${p}_current`], 2), kw: round((em[`${p}_act_power`] || 0) / 1000, 2),
+    kva: kilo(em[`${p}_aprt_power`], 2), pf: num(em[`${p}_pf`], 2), hz: num(em[`${p}_freq`], 2) }));
+  const hzs = phases.map((f) => f.hz).filter((x) => x != null);
+  return { src: 'em:0', power: Number(em.total_act_power) || 0, phases, va: given(em.total_aprt_power), total: given(data?.total_act), ret: given(data?.total_act_ret),
+    extra: { hz: hzs.length ? round(hzs.reduce((a, b) => a + b, 0) / hzs.length, 2) : null, neutralA: num(em.n_current, 2),
+      totalKva: kilo(em.total_aprt_power, 2), totalA: num(em.total_current, 2), inKwh: kilo(data?.total_act, 1), outKwh: kilo(data?.total_act_ret, 1) } };
+}
+
+// Compteur monophasé : la première mesure que le module sait donner, de la plus faite pour cela (em1, compteur) à la moins (relais qui
+// mesure sa charge). Un module triphasé réglé en monophasé : sa première phase, et le total du module pour la puissance et l'énergie.
+// Le courant du neutre n'a pas de sens ici (c'est celui de la phase).
+function readSingle(s) {
+  const one = (src, l, power, data) => (given(power) === null ? null : { src, power: given(power), va: given(data.va), total: given(data.total), ret: given(data.ret),
+    phases: [{ v: num(l.v, 1), a: num(l.a, 2), kw: kilo(l.w, 2), kva: kilo(l.va, 2), pf: num(l.pf, 2), hz: num(l.hz, 2) }],
+    extra: { hz: num(l.hz, 2), neutralA: null, totalKva: kilo(data.va, 2), totalA: num(data.a, 2), inKwh: kilo(data.total, 1), outKwh: kilo(data.ret, 1) } });
+  const em1 = s?.['em1:0'], em1d = s?.['em1data:0'], em = s?.['em:0'], emd = s?.['emdata:0'];
+  if (em1) {
+    const r = one('em1:0', { v: em1.voltage, a: em1.current, w: em1.act_power, va: em1.aprt_power, pf: em1.pf, hz: em1.freq }, em1.act_power,
+      { va: em1.aprt_power, a: em1.current, total: em1d?.total_act_energy, ret: em1d?.total_act_ret_energy });
+    if (r) return r;
+  }
+  for (const src of ['pm1:0', 'switch:0']) {
+    const c = s?.[src];
+    if (!c) continue;
+    const r = one(src, { v: c.voltage, a: c.current, w: c.apower, va: c.aprtpower, pf: c.pf, hz: c.freq }, c.apower,
+      { va: c.aprtpower, a: c.current, total: c.aenergy?.total, ret: c.ret_aenergy?.total });
+    if (r) return r;
+  }
+  return em ? one('em:0', { v: em.a_voltage, a: em.a_current, w: em.a_act_power, va: em.a_aprt_power, pf: em.a_pf, hz: em.a_freq }, em.total_act_power,
+    { va: em.total_aprt_power, a: em.total_current, total: emd?.total_act, ret: emd?.total_act_ret }) : null;
+}
+
+// Mesure lue dans l'état d'un module, ou null s'il ne donne pas celle que demande le nombre de phases choisi :
+// { src (composant lu), power (W), phases (une ou trois lignes), extra, va (VA), total et ret (énergies cumulées, consommée et réinjectée, en Wh) }
+const readStatus = (s, phases = 3) => (phases === 1 ? readSingle(s) : readThree(s));
+const missingMeasure = (phases) => `Ce module ne donne pas de mesure ${phases === 1 ? 'monophasée' : 'triphasée'}`;
+
 class Meters {
   // client(cfg) → objet avec call() ; linkState(cfg) → état d'une liaison par Internet, null sinon
-  constructor({ config, save, dataDir, client, linkState = () => null, logEvent = () => {}, currency = () => 'FCFA', subscription = () => ({}) }) {
-    Object.assign(this, { config, save, client, linkState, logEvent, currency, subscription });
-    this.dir = path.join(dataDir, 'compteurs');
-    this.stateFile = path.join(dataDir, 'compteurs.json');
+  // key, folder, stateFile, prefix : clé de la configuration, dossier des tranches, fichier d'état et début des identifiants
+  constructor({ config, save, dataDir, client, linkState = () => null, logEvent = () => {}, currency = () => 'FCFA', subscription = () => ({}),
+    key = 'meters', folder = 'compteurs', stateFile = 'compteurs.json', prefix = 'compteur' }) {
+    Object.assign(this, { config, save, client, linkState, logEvent, currency, subscription, key, prefix });
+    this.dir = path.join(dataDir, folder);
+    this.stateFile = path.join(dataDir, stateFile);
     this.live = new Map();
     let saved = {};
     try { saved = JSON.parse(depot.lire(this.stateFile, 'utf8')); } catch { /* premier démarrage */ }
     this.saved = saved;
     this.savedAt = 0;
-    this.config.meters = this.config.meters || [];
-    for (const m of this.config.meters) this.open(m);
+    this.config[key] = this.config[key] || [];
+    for (const m of this.config[key]) this.open(m);
   }
 
-  list() { return this.config.meters; }
+  list() { return this.config[this.key]; }
   has(id) { return this.live.has(id); }
   cfg(id) { return this.list().find((m) => m.id === id) || null; }
   get(id) { const m = this.live.get(id); if (!m) throw httpError(404, 'Compteur inconnu'); return m; }
@@ -94,16 +155,18 @@ class Meters {
       if (dropped) depot.ecrire(f, windows.map((w) => `${JSON.stringify(w)}\n`).join(''));
     }
     const s = this.saved[cfg.id] || {};
+    // src : composant dont viennent les énergies cumulées gardées (un état d'avant ce champ vient d'un compteur triphasé)
     const m = { cfg, client: this.client(cfg), windows, current: null, samples: [], lastTotal: s.total ?? null, lastTs: s.ts ?? null,
+      lastRet: s.ret ?? null, src: s.src || (s.total == null ? null : 'em:0'), info: null, infoAt: 0,
       online: false, lastError: null, lastSeen: null, power: null, phases: [], level: null, busy: false };
     this.live.set(cfg.id, m);
     return m;
   }
 
   newId(name) {
-    const base = slug(name) || 'compteur';
-    let id = `compteur-${base}`;
-    for (let n = 2; this.cfg(id); n++) id = `compteur-${base}-${n}`;
+    const base = slug(name) || this.prefix;
+    let id = `${this.prefix}-${base}`;
+    for (let n = 2; this.cfg(id); n++) id = `${this.prefix}-${base}-${n}`;
     return id;
   }
 
@@ -114,7 +177,9 @@ class Meters {
   }
 
   // Nouvelle adresse ou nouveau mot de passe : le client est refait, l'historique gardé
-  reconnect(id) { const m = this.get(id); m.client = this.client(m.cfg); m.online = false; m.lastError = null; }
+  reconnect(id) { const m = this.get(id); m.client = this.client(m.cfg); m.online = false; m.lastError = null; this.forgetInfo(id); }
+  // Un autre module a peut-être pris la place : son modèle sera redemandé
+  forgetInfo(id) { const m = this.get(id); m.info = null; m.infoAt = 0; }
 
   remove(id) {
     const i = this.list().findIndex((m) => m.id === id);
@@ -146,9 +211,9 @@ class Meters {
     m.busy = true;
     try {
       const s = await m.client.call('Shelly.GetStatus');
-      if (!s['em:0']) throw new Error('Ce module ne donne pas de mesure triphasée');
       this.sample(m, s, now ?? Date.now());
       m.online = true; m.lastError = null;
+      await this.identify(m);
     } catch (e) {
       m.online = false; m.lastError = e.message; m.samples = []; m.power = null;
     } finally { m.busy = false; }
@@ -156,19 +221,21 @@ class Meters {
 
   tick() { return Promise.all([...this.live.keys()].map((id) => this.poll(id))); }
 
+  // Modèle du module (vue complète) : demandé une fois, puis de temps en temps tant qu'il n'a pas répondu ; la mesure n'en dépend pas
+  async identify(m, now = Date.now()) {
+    if (m.info || now - m.infoAt < INFO_RETRY_MS) return;
+    m.infoAt = now;
+    try { m.info = await m.client.call('Shelly.GetDeviceInfo'); } catch { /* modèle inconnu pour l'instant */ }
+  }
+
   sample(m, s, now) {
-    const em = s['em:0'], total = Number(s['emdata:0']?.total_act);
-    const power = Number(em.total_act_power) || 0;
+    const count = phasesOf(m.cfg), r = readStatus(s, count);
+    if (!r) throw new Error(missingMeasure(count));
+    const { power } = r;
     m.lastSeen = now;
     m.power = power;
-    // Ce que le module donne, rien d'inventé : une valeur absente reste null (modèle sans facteur de puissance, par exemple)
-    const num = (x, d = 0) => (Number.isFinite(Number(x)) && x !== null && x !== undefined ? round(Number(x), d) : null);
-    m.phases = ['a', 'b', 'c'].map((p) => ({ v: round(em[`${p}_voltage`]), a: round(em[`${p}_current`], 2), kw: round((em[`${p}_act_power`] || 0) / 1000, 2),
-      kva: num(em[`${p}_aprt_power`] / 1000, 2), pf: num(em[`${p}_pf`], 2), hz: num(em[`${p}_freq`], 2) }));
-    const hzs = m.phases.map((f) => f.hz).filter((x) => x != null);
-    m.extra = { hz: hzs.length ? round(hzs.reduce((a, b) => a + b, 0) / hzs.length, 2) : null, neutralA: num(em.n_current, 2),
-      totalKva: num(em.total_aprt_power / 1000, 2), totalA: num(em.total_current, 2),
-      inKwh: num(Number(s['emdata:0']?.total_act) / 1000, 1), outKwh: num(Number(s['emdata:0']?.total_act_ret) / 1000, 1) };
+    m.phases = r.phases;
+    m.extra = r.extra;
     m.samples = [...m.samples.filter((x) => now - x[0] < AVG_MS), [now, power]];
 
     const start = Math.floor(now / WINDOW_MS) * WINDOW_MS;
@@ -176,20 +243,27 @@ class Meters {
     const w = m.current || (m.current = { ts: start, first: now, last: now, sum: 0, n: 0, max: 0, wh: 0, peakWh: 0, vaSum: 0, vaN: 0, imb: null });
     w.last = now; w.sum += power; w.n++; w.max = Math.max(w.max, power);
     // Puissance apparente et déséquilibre de la tranche (facteur de puissance moyen du mois, rapports) ; absents si le module ne les donne pas
-    const va = Number(em.total_aprt_power);
-    if (Number.isFinite(va) && em.total_aprt_power !== null) { w.vaSum += va; w.vaN++; }
+    if (r.va !== null) { w.vaSum += r.va; w.vaN++; }
     const imb = this.imbalance(m.phases);
     if (imb != null) w.imb = Math.max(w.imb ?? 0, imb);
 
+    // Autre composant du module (nombre de phases changé) : ses compteurs cumulés partent d'ailleurs, l'écart ne serait pas une énergie
+    if (m.src !== r.src) { m.src = r.src; m.lastTotal = null; m.lastRet = null; }
+    // Énergie réinjectée dans le réseau : dans la tranche seulement si le module la mesure (autoconsommation d'une production solaire)
+    if (r.ret !== null) {
+      if (m.lastRet !== null && r.ret >= m.lastRet && now > m.lastTs) w.ret = (w.ret || 0) + r.ret - m.lastRet;
+      m.lastRet = r.ret;
+    }
     // Énergie d'après le compteur cumulé du module : un arrêt de la plateforme n'en fait pas perdre
-    if (Number.isFinite(total)) {
+    const { total } = r;
+    if (total !== null) {
       if (m.lastTotal !== null && total >= m.lastTotal && now > m.lastTs) {
         const wh = total - m.lastTotal;
         w.wh += wh;
         w.peakWh += wh * peakShare(m.lastTs, now, this.contract(m));
       }
       m.lastTotal = total; m.lastTs = now;
-      this.saved[m.cfg.id] = { total, ts: now };
+      this.saved[m.cfg.id] = { total, ts: now, src: r.src, ...(r.ret !== null ? { ret: r.ret } : {}) };
       this.persist();
     }
   }
@@ -197,12 +271,12 @@ class Meters {
   persist(force = false) {
     if (!force && Date.now() - this.savedAt < 60000) return;
     this.savedAt = Date.now();
-    try { depot.ecrire(this.stateFile, JSON.stringify(this.saved)); } catch { /* disque plein ou lecture seule */ }
+    try { fs.mkdirSync(path.dirname(this.stateFile), { recursive: true }); depot.ecrire(this.stateFile, JSON.stringify(this.saved)); } catch { /* disque plein ou lecture seule */ }
   }
 
   record(w) {
     return { ts: w.ts, avgW: Math.round(w.sum / w.n), maxW: Math.round(w.max), wh: round(w.wh, 2), peakWh: round(w.peakWh, 2), span: w.last - w.first,
-      ...(w.vaN ? { va: Math.round(w.vaSum / w.vaN) } : {}), ...(w.imb != null ? { imb: w.imb } : {}) };
+      ...(w.vaN ? { va: Math.round(w.vaSum / w.vaN) } : {}), ...(w.imb != null ? { imb: w.imb } : {}), ...(w.ret != null ? { ret: round(w.ret, 2) } : {}) };
   }
 
   close(m) {
@@ -304,7 +378,7 @@ class Meters {
       lastSeen: m.lastSeen, lastError: m.lastError, link,
       powerKw: fresh && m.power != null ? round(m.power / 1000, 1) : null, avgKw: fresh ? round(kw, 1) : null,
       pct: fresh && kw != null && c.subscribedKw ? Math.round((kw / c.subscribedKw) * 100) : null,
-      phases: fresh ? m.phases : [], extra: fresh ? this.extraView(m, c) : null, contract: c, currency: this.currency(),
+      phaseCount: phasesOf(m.cfg), phases: fresh ? m.phases : [], extra: fresh ? this.extraView(m, c) : null, contract: c, currency: this.currency(),
       month: this.period(m, month, now + 1, now), today: this.period(m, day, now + 1, now), week: this.week(m, now)
     };
   }
@@ -359,4 +433,4 @@ class Meters {
   }
 }
 
-module.exports = { Meters, checkContract, isPeak, peakShare, DEFAULTS, WINDOW_MS };
+module.exports = { Meters, checkContract, isPeak, peakShare, phasesOf, checkPhases, readStatus, missingMeasure, DEFAULTS, WINDOW_MS };

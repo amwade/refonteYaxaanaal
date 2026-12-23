@@ -2,9 +2,22 @@
 // Routes HTTP des compteurs généraux : droits, lecture de la requête, réponse.
 const { MAIN: MAIN_SITE } = require('../../sites/service/sites-locaux');
 const { SUIVANT } = require('../../../core/controller/suivant');
+const { checkPhases, phasesOf, readStatus } = require('../service/compteurs');
+
+// Relevé d'essai : la mesure doit correspondre au nombre de phases choisi, sinon 422 et rien n'est changé
+async function checkMeasure(app, client, phases) {
+  let status;
+  try { status = await client.call('Shelly.GetStatus'); } catch (e) {
+    throw app.httpError(502, `Connexion impossible : ${e.message.charAt(0).toLowerCase()}${e.message.slice(1).replace(/\.?$/, '.')}`);
+  }
+  if (!readStatus(status, phases)) {
+    throw app.httpError(422, phases === 1 ? 'Ce module ne donne pas de mesure monophasée : il faut un compteur monophasé, ou un module qui mesure la puissance'
+      : 'Ce module ne mesure pas en triphasé : il faut un compteur triphasé réglé sur trois phases');
+  }
+}
 
 // Adresse, mot de passe et boîtier d'un compteur du réseau, puis essai de la connexion : rien n'est enregistré sans mesure
-async function readTarget(app, body, self = null) {
+async function readTarget(app, body, self = null, phases = 3) {
   const host = String(body.host || '').trim().replace(/^https?:\/\//, '').replace(/\/+$/, '');
   if (!host) throw app.httpError(400, 'Adresse IP requise');
   if (app.isLink(host)) throw app.httpError(400, 'Adresse IP invalide');
@@ -15,14 +28,13 @@ async function readTarget(app, body, self = null) {
   const used = [...app.devices.values()].map((d) => d.cfg).find(same) || app.meters.list().find(same);
   if (used) throw app.httpError(409, `Ce module est déjà enregistré : ${used.name}`);
   const password = body.password ? String(body.password) : '';
-  const client = app.meterClient({ host, password, via });
-  let status;
-  try { status = await client.call('Shelly.GetStatus'); } catch (e) {
-    throw app.httpError(502, `Connexion impossible : ${e.message.charAt(0).toLowerCase()}${e.message.slice(1).replace(/\.?$/, '.')}`);
-  }
-  if (!status['em:0']) throw app.httpError(422, 'Ce module ne mesure pas en triphasé : il faut un compteur triphasé réglé sur trois phases');
+  await checkMeasure(app, app.meterClient({ host, password, via }), phases);
   return { host, password, ...(via ? { via } : {}) };
 }
+
+// Repris par la production solaire (controller/solaire.js) : même module, mêmes vérifications
+exports.readTarget = readTarget;
+exports.checkMeasure = checkMeasure;
 
 exports.compteurs = async (app, ctx) => {
   const { req, res, url, parts, sess, actor, M, full, deny, can, refuse } = ctx;
@@ -50,16 +62,17 @@ exports.compteurs = async (app, ctx) => {
       const taken = app.meters.list().find((m) => app.localSites.of(m) === (site || MAIN_SITE));
       if (taken) return send(409, { error: `Ce site a déjà un compteur général : ${taken.name}` });
       const name = String(b.name || '').trim().slice(0, 80) || 'Compteur général';
-      const cfg = { id: app.meters.newId(name), name, ...(site ? { site } : {}), addedAt: Date.now() };
+      const phases = 'phases' in b ? checkPhases(b.phases) : 3;
+      const cfg = { id: app.meters.newId(name), name, ...(site ? { site } : {}), phases, addedAt: Date.now() };
       let link = null;
       if (b.internet === true) {
         if (!app.httpsReady()) return send(409, { error: 'HTTPS indisponible : la liaison par Internet passe uniquement par HTTPS (Paramètres du site → Accès à distance et HTTPS)' });
         if (app.config.links.length >= 1000) return send(409, { error: 'Trop de modules raccordés par Internet sur cette passerelle (1 000 au plus)' });
         link = app.liens.create();
         cfg.host = `lien:${link.id}`;
-      } else Object.assign(cfg, await readTarget(app, b));
+      } else Object.assign(cfg, await readTarget(app, b, null, phases));
       app.meters.add(cfg);
-      app.logEvent(cfg.id, 'admin', `${name} : compteur général ajouté`, link ? 'par Internet' : cfg.via ? `boîtier « ${app.boxName(cfg.via)} »` : cfg.host, actor);
+      app.logEvent(cfg.id, 'admin', `${name} : compteur général ajouté`, [phases === 1 && 'monophasé', link ? 'par Internet' : cfg.via ? `boîtier « ${app.boxName(cfg.via)} »` : cfg.host].filter(Boolean).join(' · '), actor);
       await app.meters.poll(cfg.id);
       return send(201, { ...app.meterView(cfg.id, true), ...(link ? app.linkInfo(req, link.token, name) : {}) });
     }
@@ -114,13 +127,18 @@ exports.compteurs = async (app, ctx) => {
       const b = await app.readBody(req);
       const name = 'name' in b ? String(b.name || '').trim().slice(0, 80) : cfg.name;
       if (!name) return send(400, { error: 'Nom requis' });
+      const phases = 'phases' in b ? checkPhases(b.phases) : phasesOf(cfg), rephased = phases !== phasesOf(cfg);
       const moved = !app.isLink(cfg.host) && b.host && (b.host !== cfg.host || b.password || (b.via || '') !== (cfg.via || ''));
-      const target = moved ? await readTarget(app, { host: b.host, password: b.password || cfg.password, via: b.via }, id) : null;
+      const target = moved ? await readTarget(app, { host: b.host, password: b.password || cfg.password, via: b.via }, id, phases) : null;
+      // Nombre de phases seul : essayé sur le module en place. Un compteur par Internet jamais raccordé n'a encore rien à montrer : le choix
+      // est gardé, le premier relevé dira si la mesure manque
+      if (rephased && !target && !(app.isLink(cfg.host) && app.liens.state(app.linkIdOf(cfg.host))?.state === 'waiting')) await checkMeasure(app, app.meters.get(id).client, phases);
       cfg.name = name;
+      if (rephased) cfg.phases = phases;
       if (target) { delete cfg.via; Object.assign(cfg, target); app.meters.reconnect(id); }
       app.saveConfig();
-      app.logEvent(id, 'admin', `${name} : compteur modifié`, target ? 'adresse' : 'nom', actor);
-      if (target) await app.meters.poll(id);
+      app.logEvent(id, 'admin', `${name} : compteur modifié`, [target && 'adresse', rephased && (phases === 1 ? 'monophasé' : 'triphasé')].filter(Boolean).join(', ') || 'nom', actor);
+      if (target || rephased) await app.meters.poll(id);
       return send(200, app.meterView(id, true));
     }
     if (action === 'link' && !parts[4] && M === 'POST') {

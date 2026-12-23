@@ -72,7 +72,10 @@ app.liens = new LinkHub({
     for (const d of group) app.pollDevice(d).catch(() => {});
     const meter = app.meterOfLink(id);
     if (meter) {
-      if (first) app.logEvent(meter.id, 'admin', `${meter.name} : module raccordé par Internet`, 'Première connexion du module avec cette adresse de raccordement');
+      if (first) {
+        app.meters.forgetInfo(meter.id);
+        app.logEvent(meter.id, 'admin', `${meter.name} : module raccordé par Internet`, 'Première connexion du module avec cette adresse de raccordement');
+      }
       app.meters.poll(meter.id).catch(() => {});
     }
   },
