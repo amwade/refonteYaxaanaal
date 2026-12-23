@@ -22,13 +22,19 @@ import FenPhrase from './FenPhrase.vue';
 import FenRestaurer from './FenRestaurer.vue';
 import FenVerifierPhrase from './FenVerifierPhrase.vue';
 import PageSysteme from './PageSysteme.vue';
+import FenDiagnostic from './FenDiagnostic.vue';
+import FenIntervention from './FenIntervention.vue';
+import FenMonCompte from './FenMonCompte.vue';
+import PageInterventions from './PageInterventions.vue';
+import PageMaintenance from './PageMaintenance.vue';
 
-export const pages = { sites: PageSites, settings: PageIntegrations, users: PageUtilisateurs, system: PageSysteme };
+export const pages = { sites: PageSites, settings: PageIntegrations, users: PageUtilisateurs, system: PageSysteme, maintenance: PageMaintenance, interventions: PageInterventions };
 export const fenetres = {
   'parametres-site': FenParametresSite, 'nouveau-site': FenNouveauSite, 'rattacher-appareils': FenRattacherAppareils,
   'site-distant': FenSiteDistant, 'cle-site': FenCleSite, 'renommer-site': FenRenommerSite,
   'rattacher-console': FenRattacherConsole, boitier: FenBoitier,
   'nouveau-compte': FenNouveauCompte, 'modifier-compte': FenModifierCompte, 'compte-role': FenCompteRole, 'compte-mot-de-passe': FenCompteMotDePasse,
   'compte-sites': FenCompteSites, 'compte-internet': FenCompteInternet, 'acces-support': FenAccesSupport,
-  phrase: FenPhrase, 'verifier-phrase': FenVerifierPhrase, restaurer: FenRestaurer
+  phrase: FenPhrase, 'verifier-phrase': FenVerifierPhrase, restaurer: FenRestaurer,
+  diagnostic: FenDiagnostic, intervention: FenIntervention, 'mon-compte': FenMonCompte
 };
