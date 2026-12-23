@@ -1,0 +1,37 @@
+/* Vidéosurveillance : ce que la feuille commune n'a pas (notes, commandes d'orientation, images des détections) */
+.vid-note{display:flex;gap:9px;align-items:flex-start;margin:10px 0;font-size:13px;line-height:1.45}
+#modal .vid-note{color:var(--text)}#modal .vid-note.warn{color:#b46f0d}#modal .vid-note.bad{color:#c2410c}
+.vid-note svg{flex:none;margin-top:2px}
+.vid-note span,.vid-lien code{min-width:0;overflow-wrap:anywhere}
+.vid-lien .code-clair{margin-top:6px}
+.vid-suite{display:block;margin-top:4px}
+.vid-coche{padding:8px}
+.vid-ancre{outline:0;scroll-margin-top:12px}
+#modal .vid-gauche{margin-right:auto}
+#modal .rang .btn+.btn{margin-left:0}
+.vid-niveau{display:flex;justify-content:space-between;gap:10px}
+#modal input[type=range]{width:100%;accent-color:#16a6a0;padding:0}
+
+/* Contrôle : croix d'orientation à gauche, positions à droite */
+.vid-controle{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0 28px}
+.vid-controle>div{min-width:0}
+.vid-ptz{display:flex;flex-wrap:wrap;gap:20px;align-items:center}
+.vid-croix{display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px);gap:4px}
+#modal .vid-croix .btn{padding:0;width:46px;height:46px;margin:0;touch-action:none;user-select:none}
+.vers-haut{grid-area:1/2}.vers-gauche{grid-area:2/1}.vers-droite{grid-area:2/3}.vers-bas{grid-area:3/2}
+.vid-col{display:grid;gap:4px;min-width:150px}
+.vid-col .btn{touch-action:none;user-select:none}
+.vid-positions{max-height:220px}
+
+/* Détections : petites images, la liste défile à 400 px */
+.vid-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;align-items:start}
+.vid-carte{display:grid;gap:5px;border:0;background:none;padding:0;color:inherit;font:inherit;font-size:14px;text-align:left;min-width:0;overflow-wrap:anywhere}
+.vid-carte .camera{display:grid;margin-bottom:3px}
+.vid-carte:hover b{text-decoration:underline;text-underline-offset:3px}
+.vid-detection{position:relative;background:#0b1420;border-radius:10px;overflow:hidden}
+.vid-detection img{display:block;width:100%;height:auto}
+.vid-detection span{position:absolute;border:2px solid #f59e0b;border-radius:3px}
+.vid-vehicule{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;gap:0 14px;align-items:end;margin-top:12px}
+.vid-vehicule .btn{margin-bottom:13px}
+.vid-colonnes{margin-bottom:10px}
+@media(max-width:760px){.vid-vehicule{grid-template-columns:minmax(0,1fr)}.vid-grille{grid-template-columns:repeat(2,minmax(0,1fr))}}
