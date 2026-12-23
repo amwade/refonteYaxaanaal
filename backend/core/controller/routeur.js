@@ -18,11 +18,14 @@ const video_boitiers = require('../../modules/video/controller/boitiers');
 const systeme_https = require('../../modules/systeme/controller/https');
 const systeme_sauvegarde = require('../../modules/systeme/controller/sauvegarde');
 const systeme_surveillance = require('../../modules/systeme/controller/surveillance');
+const systeme_interventions = require('../../modules/systeme/controller/interventions');
+const systeme_diagnostic = require('../../modules/systeme/controller/diagnostic-site');
 const sites_console = require('../../modules/sites/controller/console');
 const alertes_notifications = require('../../modules/alertes/controller/notifications');
 const alarme_intrusions = require('../../modules/alarme/controller/intrusions');
 const alertes_rapportsProgrammes = require('../../modules/alertes/controller/rapports-programmes');
 const alertes_scenarios = require('../../modules/alertes/controller/scenarios');
+const alertes_scenes = require('../../modules/alertes/controller/scenes');
 const energie_bilans = require('../../modules/energie/controller/bilans');
 const energie_tarifs = require('../../modules/energie/controller/tarifs');
 const alarme_alarmes = require('../../modules/alarme/controller/alarmes');
@@ -125,6 +128,8 @@ app.handle = async function handle(req, res) {
     // POST /api/https { force, frontLogin } (« HTTPS obligatoire » sur le réseau local, connexion exigée pour la supervision)
     if ((await systeme_https.https(app, { req, res, parts, secure, actor, M, can, refuse })) !== SUIVANT) return;
     if ((await systeme_surveillance.surveillance(app, { req, res, parts, actor, M, can, refuse })) !== SUIVANT) return;
+    if ((await systeme_interventions.interventions(app, { req, res, url, parts, sess, actor, M, full, can, refuse })) !== SUIVANT) return;
+    if ((await systeme_diagnostic.diagnostic(app, { req, res, parts, sess, actor, M, full, can, refuse })) !== SUIVANT) return;
 
     // ----- Sauvegarde et restauration chiffrées (administrateur ; restauration aussi au premier démarrage, sur le PC de la passerelle) -----
     // GET /api/backup · POST key { passphrase, replace } · POST key/check { passphrase } · POST download (fichier .yaxsave) ·
@@ -146,6 +151,7 @@ app.handle = async function handle(req, res) {
     // Scénarios entre modules (back-office) : GET liste et choix possibles · POST ajout · POST /:id modification ou { enabled }
     // · DELETE /:id · POST /:id/run exécution à la demande
     if ((await alertes_scenarios.scenarios(app, { req, res, parts, actor, M, can, refuse })) !== SUIVANT) return;
+    if ((await alertes_scenes.scenes(app, { req, res, url, parts, sess, ip, actor, M, full, can, refuse })) !== SUIVANT) return;
 
     // Courant électrique. Libre : GET /api/power (état, tension, coupures du mois, événements des 30 derniers jours ; noms
     // d'équipements seulement). Back-office : POST /api/power/restart { ids, on } (redémarrage échelonné de plusieurs équipements)
