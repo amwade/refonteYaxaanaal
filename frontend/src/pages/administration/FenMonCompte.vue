@@ -4,6 +4,7 @@
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
 import Bouton from '../../ui/Bouton.vue';
 import Champ from '../../ui/Champ.vue';
+import CodeQr from '../../ui/CodeQr.vue';
 import Etat from '../../ui/Etat.vue';
 import Fenetre from '../../ui/Fenetre.vue';
 import FormFenetre from '../../ui/FormFenetre.vue';
@@ -85,8 +86,7 @@ async function copierCodes() { copie.value = await copier(codes.value.join('\n')
     <template #gauche><Bouton @click="vers('')">Retour</Bouton></template>
   </FormFenetre>
   <FormFenetre v-else-if="etape === 'scan'" key="scan" reste titre="Activer la double authentification" texte="Scannez ce QR code avec l'application, puis saisissez le code qu'elle affiche." ok="Activer" attente="Vérification…" :envoyer="activer">
-    <!-- SVG dessiné par la passerelle -->
-    <div class="adm-qr" v-html="cle?.qr || ''"></div>
+    <div class="adm-qr"><CodeQr :svg="cle?.qr" /></div>
     <div class="field"><b class="adm-libelle">Sans appareil photo, saisissez cette clé dans l'application</b><code class="code-clair" tabindex="0">{{ cle?.secret }}</code></div>
     <a :href="cle?.uri">Ouvrir dans l'application de ce téléphone</a>
     <Champ v-slot="{ id }" libelle="Code affiché par l'application"><input :id="id" v-model="f.code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7"></Champ>
