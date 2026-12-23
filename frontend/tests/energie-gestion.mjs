@@ -207,4 +207,40 @@ await partie('factures', async () => {
   e = await ouvrir({ page: 'factures', role: 'operator', api }); check('factures : page fermée à l\'opérateur', !e.texte().includes('Rapprochement Senelec') && !e.appels.some((a) => a.chemin.includes('invoices'))); e.fermer();
 });
 
+await partie('anomalies', async () => {
+  const t = Date.now(), base = releve('/anomalies'), a = { id: 'a1', rule: 'puissance', target: 'clim-salle-1', kind: 'device', name: 'Climatiseur salle 1', site: 'principal', label: 'Puissance en hausse', text: '1 420 W au lieu de 1 050 W depuis 3 jours', severity: 'warning', status: 'open', since: t - 3 * JOUR, openedAt: t - JOUR, monthlyKwh: 62, monthlyCost: 6200 };
+  const b = { ...a, id: 'a2', rule: 'sansconso', label: 'Allumé sans consommer', target: 'lampe-hall', name: 'Lampe hall', status: 'ignored', ignoredUntil: t + 5 * JOUR, ignoreReason: 'Ampoule commandée', monthlyKwh: null, monthlyCost: null }, c = { ...a, id: 'a3', label: 'Marche plus longue que d\'habitude', status: 'resolved', resolvedAt: t - 2 * JOUR };
+  const vue = { ...base, items: [a, b, c] }, serie = { rule: 'puissance', unit: 'W', reference: 1050, points: Array.from({ length: 10 }, (_, i) => ({ ts: t - (10 - i) * JOUR, v: i === 4 ? null : 1000 + i * 40, flagged: i > 6 })) };
+  const api = { 'GET /anomalies': vue, 'GET /anomalies/:id/series': serie, 'POST /anomalies/run': vue, 'POST /anomalies/settings': vue.settings, 'POST /anomalies/:id/ignore': a, 'POST /anomalies/:id/reopen': b };
+  let e = await ouvrir({ page: 'anomalies', role: 'manager', api });
+  await e.jusqua(() => e.$('.main svg path') && titres(e).includes('Anomalies terminées'));
+  check('anomalies : un panneau par anomalie, puis le graphique', titres(e) === 'Puissance en hausse | Allumé sans consommer | Consommation électrique | Suivi de l\'analyse | Anomalies terminées', titres(e));
+  check('anomalie : constat, date, consigne et coût', lire(panneau(e, 'Puissance en hausse')).includes('1 420 W au lieu de 1 050 W') && lire(panneau(e, 'Puissance en hausse')).includes('Ouverte depuis le') && lire(panneau(e, 'Puissance en hausse')).includes('filtre, gaz') && lire(panneau(e, 'Puissance en hausse')).includes('62 kWh, 6 200 FCFA par mois'), lire(panneau(e, 'Puissance en hausse')));
+  check('anomalie : courbe et référence, aucune pour un relais', await e.jusqua(() => lire(panneau(e, 'Puissance en hausse')).includes('Référence 1 050 W')) && !e.appels.some((x) => x.chemin === '/anomalies/a2/series'));
+  check('anomalie ignorée : échéance et motif', lire(panneau(e, 'Allumé sans consommer')).includes('Ignorée jusqu\'au') && lire(panneau(e, 'Allumé sans consommer')).includes('motif : Ampoule commandée'));
+  e.cliquer('texte:Ignorer 7 jours'); await parti(e, 'POST /anomalies/:id/ignore'); check('ignorer 7 jours : requête exacte', corps(e, 'POST /anomalies/:id/ignore') === '{"days":7,"reason":""}' && e.appel('POST /anomalies/:id/ignore').chemin === '/anomalies/a1/ignore');
+  await attendre(40); e.cliquer('texte:Autre durée'); await attendre(30); e.remplir('#modal [name=days]', '90'); e.remplir('#modal [name=reason]', 'Travaux'); e.soumettre(); await parti(e, 'POST /anomalies/:id/ignore', 2);
+  check('ignorer : durée et motif', corps(e, 'POST /anomalies/:id/ignore') === '{"days":90,"reason":"Travaux"}' && await ferme(e), corps(e, 'POST /anomalies/:id/ignore'));
+  e.cliquer('texte:Rouvrir'); await parti(e, 'POST /anomalies/:id/reopen'); check('rouvrir', e.appel('POST /anomalies/:id/reopen').chemin === '/anomalies/a2/reopen');
+  e.cliquer('texte:Recalculer'); await parti(e, 'POST /anomalies/run'); check('recalculer : site affiché', e.appel('POST /anomalies/run').recherche === '?site=principal', e.appel('POST /anomalies/run'));
+  check('pas assez de mesures : dit', e.texte().includes('Pas assez de mesures (2)') && e.texte().includes('1 nuit sur 3 nécessaires'));
+  e.cliquer('texte:Réglages'); await attendre(30); check('réglages : cinq règles', e.$$('#modal fieldset').length === 5 && e.$('#modal [name=puissance-pct]').value === '25');
+  e.remplir('#modal [name=puissance-pct]', '30'); e.remplir('#modal [name=pic-on]', false); e.soumettre(); await parti(e, 'POST /anomalies/settings');
+  check('réglages : requête exacte', corps(e, 'POST /anomalies/settings') === JSON.stringify({ enabled: true, rules: { puissance: { on: true, pct: 30 }, duree: { on: true, pct: 50, minHours: 2 }, sansconso: { on: true, minutes: 30 }, fond: { on: true, pct: 20, minW: 200 }, pic: { on: false } } }), corps(e, 'POST /anomalies/settings'));
+  await ferme(e); e.cliquer('texte:Voir l\'équipement'); check('fiche de l\'équipement ouverte', await e.jusqua(() => e.$('#modal').hasAttribute('open') && lire(e.$('#modal')).includes('Climatiseur salle 1')));
+  check('anomalies : aucune erreur', !e.erreurs.length, e.erreurs); e.fermer();
+  e = await ouvrir({ page: 'anomalies', role: 'manager', api: { ...api, 'POST /anomalies/:id/ignore': refus(404, 'Anomalie inconnue'), 'POST /anomalies/settings': refus(400, 'Seuil invalide') } }); await e.jusqua(() => e.trouver('texte:Ignorer 7 jours'));
+  e.cliquer('texte:Ignorer 7 jours'); check('ignorer refusé : message affiché', await e.jusqua(() => e.texte().includes('Anomalie inconnue')));
+  e.cliquer('texte:Réglages'); await attendre(30); e.soumettre(); check('réglages refusés : message affiché', await e.jusqua(() => erreur(e) === 'Seuil invalide')); e.fermer();
+  e = await ouvrir({ page: 'anomalies', role: 'operator', api }); await e.jusqua(() => titres(e).includes('Suivi'));
+  check('opérateur : lecture seule', !interdits(e, 'Ignorer 7 jours', 'Autre durée', 'Rouvrir', 'Recalculer', 'Réglages').length && titres(e).startsWith('Puissance en hausse')); e.fermer();
+  e = await ouvrir({ page: 'anomalies', role: 'manager', api: { 'GET /anomalies': { ...base, items: [], settings: { ...base.settings, enabled: false } } } }); await e.jusqua(() => titres(e).includes('Suivi'));
+  check('détection coupée : dite', e.texte().includes('La détection est coupée')); e.fermer();
+  e = await ouvrir({ page: 'anomalies', role: 'manager', api: { 'GET /anomalies': base } }); await e.jusqua(() => titres(e).includes('Suivi')); check('aucune anomalie : dit', e.texte().includes('Aucune anomalie ouverte ni ignorée.')); e.fermer();
+  e = await ouvrir({ page: 'anomalies', role: 'manager', api: { 'GET /anomalies': refus(500, 'Calcul indisponible') } }); check('anomalies illisibles : erreur et nouvel essai', await e.jusqua(() => e.texte().includes('Calcul indisponible')) && e.trouver('texte:Réessayer')); e.fermer();
+  e = await ouvrir({ app: 'supervision', page: 'anomalies', role: 'admin', api }); await e.jusqua(() => titres(e).includes('Suivi'));
+  check('supervision avec session : lecture, sans motif', titres(e).startsWith('Puissance en hausse') && !e.texte().includes('Ampoule commandée') && !interdits(e, 'Ignorer 7 jours', 'Rouvrir', 'Recalculer', 'Réglages').length, titres(e)); e.fermer();
+  e = await ouvrir({ app: 'supervision', page: 'anomalies', role: '', api }); check('supervision sans session : page fermée, rien demandé', !e.texte().includes('Anomalies de consommation') && !e.appels.some((x) => x.chemin.startsWith('/anomalies'))); e.fermer();
+});
+
 fin();
