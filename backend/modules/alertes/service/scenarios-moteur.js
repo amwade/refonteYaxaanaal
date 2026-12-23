@@ -6,9 +6,10 @@ const { MAIN: MAIN_SITE } = require('../../sites/service/sites-locaux');
 
 exports.fonctions = (app) => {
 // ---------- Scénarios entre modules (lib/scenarios.js) ----------
-// Commande d'un relais par un scénario ou le redémarrage échelonné : le journal nomme la raison (pollDevice)
-app.switchDevice = async function switchDevice(dev, on, label, origin = 'scenario') {
-  dev.pendingBy = { who: '', label, origin, at: Date.now() };
+// Commande d'un relais par un scénario, une scène ou le redémarrage échelonné : le journal nomme la raison (pollDevice), et l'auteur
+// quand quelqu'un l'a demandée (who)
+app.switchDevice = async function switchDevice(dev, on, label, origin = 'scenario', who = '') {
+  dev.pendingBy = { who, label, origin, at: Date.now() };
   await dev.client.setSwitch(dev.cfg.switchId ?? 0, on);
   await app.pollDevice(dev);
 };

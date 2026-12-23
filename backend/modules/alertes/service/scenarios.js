@@ -524,4 +524,4 @@ class ScenarioEngine {
   }
 }
 
-module.exports = { ScenarioEngine, KINDS };
+module.exports = { ScenarioEngine, KINDS, TYPE_PHRASE };

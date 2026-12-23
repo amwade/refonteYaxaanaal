@@ -25,6 +25,7 @@ const alertes_notifications = require('../../modules/alertes/controller/notifica
 const alarme_intrusions = require('../../modules/alarme/controller/intrusions');
 const alertes_rapportsProgrammes = require('../../modules/alertes/controller/rapports-programmes');
 const alertes_scenarios = require('../../modules/alertes/controller/scenarios');
+const alertes_scenes = require('../../modules/alertes/controller/scenes');
 const energie_bilans = require('../../modules/energie/controller/bilans');
 const energie_tarifs = require('../../modules/energie/controller/tarifs');
 const alarme_alarmes = require('../../modules/alarme/controller/alarmes');
@@ -150,6 +151,7 @@ app.handle = async function handle(req, res) {
     // Scénarios entre modules (back-office) : GET liste et choix possibles · POST ajout · POST /:id modification ou { enabled }
     // · DELETE /:id · POST /:id/run exécution à la demande
     if ((await alertes_scenarios.scenarios(app, { req, res, parts, actor, M, can, refuse })) !== SUIVANT) return;
+    if ((await alertes_scenes.scenes(app, { req, res, url, parts, sess, ip, actor, M, full, can, refuse })) !== SUIVANT) return;
 
     // Courant électrique. Libre : GET /api/power (état, tension, coupures du mois, événements des 30 derniers jours ; noms
     // d'équipements seulement). Back-office : POST /api/power/restart { ids, on } (redémarrage échelonné de plusieurs équipements)
