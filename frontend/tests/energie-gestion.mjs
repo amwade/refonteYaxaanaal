@@ -170,4 +170,41 @@ await partie('economies', async () => {
   check('plusieurs sites : ensemble demandé sans site', e.appels.slice(avant).find((a) => a.chemin === '/savings').recherche === '' && lire(panneau(e, 'Par site')).includes('Annexe'), e.appels.slice(avant).map((a) => a.chemin + a.recherche)); e.fermer();
 });
 
+await partie('factures', async () => {
+  const n = new Date(), k = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, from = k(new Date(n.getFullYear(), n.getMonth() - 1, 1)), to = k(new Date(n.getFullYear(), n.getMonth(), 0));
+  const cmp = { verdict: 'check', coverage: 98, lines: [{ key: 'energy', label: 'Énergie du mois', billed: 1240, measured: 1180, unit: 'kWh', diffPct: -4.8, level: 'check' }, { key: 'max', label: 'Puissance maximale', billed: 12, measured: 11.8, unit: 'kW', diffPct: -1.7, level: 'ok' }], notes: ['Énergie : écart de 4,8 %.'] };
+  const f1 = { id: 'f1', from, to, kwh: 1240, peakKwh: 300, offKwh: null, maxKw: 12, subscribedKw: null, fixed: null, penalty: null, taxes: null, total: 145000, addedAt: Date.now(), cmp };
+  const f2 = { ...f1, id: 'f2', from: '2026-09-01', to: '2026-09-30', kwh: null, total: 90000, cmp: { verdict: 'impossible', coverage: 12, lines: [], notes: ['Mesures sous 80 % de la période.'] } };
+  const nouvelle = { ...f1, id: 'f3', kwh: 1200, cmp: { ...cmp, verdict: 'ok', lines: [{ ...cmp.lines[0], billed: 1200, diffPct: -1.7, level: 'ok' }] } };
+  let liste = [f1, f2];
+  const api = { 'GET /meters/:id/invoices': () => liste, 'POST /meters/:id/invoices': () => (liste = [nouvelle, ...liste.filter((x) => x.id !== 'f3')]), 'DELETE /meters/:id/invoices/:f': ({ chemin }) => (liste = liste.filter((x) => !chemin.endsWith(x.id))) };
+  let e = await ouvrir({ page: 'factures', role: 'manager', api });
+  await e.jusqua(() => e.texte().includes('145 000'));
+  check('factures : trois chiffres de la facture la plus récente', kpis(e)[0] === 'Compteur1 180 kWhPériode facturée' && kpis(e)[1] === 'Facture1 240 kWhSaisie du site' && kpis(e)[2] === 'Écart−60 kWhCompteur face à la facture : −4,8 %', kpis(e));
+  check('factures : blocs', titres(e) === 'Vérifier la consommation | Factures saisies' && e.$('input[aria-label="Consommation facturée"]').value === '1240', titres(e));
+  check('factures : tableau et comparaison impossible', e.$$('.main tbody tr').length === 2 && lire(e.$$('.main tbody tr')[0]).includes('À vérifier') && lire(e.$$('.main tbody tr')[1]).includes('Comparaison impossible') && lire(e.$$('.main tbody tr')[1]).includes('–'));
+  e.soumettre(nombre(e, 'Consommation facturée', '1200')); await parti(e, 'DELETE /meters/:id/invoices/:f');
+  check('volume du mois : nouvelle facture, autres chiffres gardés, puis l\'ancienne retirée', corps(e, 'POST /meters/:id/invoices') === JSON.stringify({ from, to, kwh: 1200, total: 145000, peakKwh: 300, maxKw: 12 }) && e.appel('DELETE /meters/:id/invoices/:f').chemin.endsWith('/invoices/f1') && e.appels.findIndex((a) => a.methode === 'POST') < e.appels.findIndex((a) => a.methode === 'DELETE'), corps(e, 'POST /meters/:id/invoices'));
+  await e.jusqua(() => kpis(e)[2].includes('−20 kWh')); check('volume du mois : chiffres à jour', kpis(e)[2].startsWith('Écart−20 kWh'), kpis(e));
+  bouton(e, 'Détail', '.main').click(); await e.jusqua(() => e.$('#modal table'));
+  check('détail : lignes, constats et couverture', lire(e.$('#modal')).includes('Énergie du mois1 200 kWh1 180 kWh−1,7 %') && lire(e.$('#modal')).includes('du 1er ') && lire(e.$('#modal')).includes('Énergie : écart de 4,8 %.') && lire(e.$('#modal')).includes('98 % de la période'), lire(e.$('#modal')));
+  bouton(e, 'Retirer cette facture').click(); await attendre(20); const nDel = e.appels.filter((a) => a.methode === 'DELETE').length; bouton(e, 'Confirmer le retrait').click(); await e.jusqua(() => e.appels.filter((a) => a.methode === 'DELETE').length > nDel);
+  check('détail : retrait confirmé', nDel === 1 && await ferme(e)); await attendre(30);
+  e.cliquer('texte:Saisir une facture'); await attendre(30); e.soumettre(); await attendre(20);
+  check('saisie : période exigée, rien d\'envoyé', erreur(e) === 'Saisissez le début et la fin de la période' && e.appels.filter((a) => a.cle === 'POST /meters/:id/invoices').length === 1);
+  e.remplir('#modal [name=from]', '2026-10-01'); e.remplir('#modal [name=to]', '2026-10-31'); e.remplir('#modal [name=kwh]', '980.5'); e.remplir('#modal [name=total]', '120000'); e.soumettre(); await parti(e, 'POST /meters/:id/invoices', 2);
+  const c = e.appel('POST /meters/:id/invoices').corps;
+  check('saisie : neuf valeurs, vides permises', Object.keys(c).sort().join() === 'fixed,from,kwh,maxKw,offKwh,peakKwh,penalty,subscribedKw,taxes,to,total' && String(c.kwh) === '980.5' && c.peakKwh === '' && c.from === '2026-10-01', c);
+  check('saisie : fermée après envoi', await ferme(e)); check('factures : aucune erreur', !e.erreurs.length, e.erreurs); e.fermer();
+
+  e = await ouvrir({ page: 'factures', role: 'manager', api: { ...api, 'GET /meters/:id/invoices': [f2], 'POST /meters/:id/invoices': refus(400, 'Période de plus de 130 jours') } });
+  await e.jusqua(() => e.texte().includes('90 000'));
+  check('comparaison impossible : aucun écart affiché', kpis(e)[0] === 'Compteur–Comparaison impossible' && kpis(e)[2].startsWith('Écart–') && e.$('input[aria-label="Consommation facturée"]').value === '', kpis(e));
+  e.cliquer('texte:Saisir une facture'); await attendre(30); e.remplir('#modal [name=from]', '2026-01-01'); e.remplir('#modal [name=to]', '2026-10-31'); e.soumettre();
+  check('facture refusée : message du serveur', await e.jusqua(() => erreur(e) === 'Période de plus de 130 jours') && e.$('#modal').hasAttribute('open')); e.fermer();
+  e = await ouvrir({ page: 'factures', role: 'admin', api: { 'GET /meters': [] } });
+  check('sans compteur : dit, ajout pour l\'administrateur, rien demandé', e.texte().includes('n\'a pas de compteur principal') && e.trouver('texte:Ajouter le compteur') && !e.appels.some((a) => a.chemin.includes('invoices')) && kpis(e)[0] === 'Compteur–Aucun compteur principal', kpis(e)); e.fermer();
+  e = await ouvrir({ page: 'factures', role: 'operator', api }); check('factures : page fermée à l\'opérateur', !e.texte().includes('Rapprochement Senelec') && !e.appels.some((a) => a.chemin.includes('invoices'))); e.fermer();
+});
+
 fin();
