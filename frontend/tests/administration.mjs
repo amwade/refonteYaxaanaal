@@ -291,4 +291,68 @@ await partie('settings', async () => {
   for (const [quoi, o] of [['gestionnaire', { role: 'manager' }], ['Connect Home', { role: 'admin', ui: 'home' }]]) { e = await ouvrir({ page: 'settings', ...o }); check(`intégrations : fermée (${quoi})`, !e.$('#connecteurs')); e.fermer(); }
 });
 
+// ===== Utilisateurs et rôles =====
+await partie('users', async () => {
+  const vue = releve('/auth/accounts'), acces = releve('/internet-access');
+  const liste = [{ ...vue.accounts[0], username: 'admin', name: 'Essai admin' }, { ...vue.accounts[1], totp: true, backupLeft: 2, email: 'gest@exemple.sn', sites: ['local:annexe', 's1'] }, vue.accounts[2]];
+  let comptes = { ...vue, accounts: liste, sites: [{ id: 's1', name: 'Lycée de Thiès' }] }, envoye = null, rep = null;
+  const ecrire = (r) => ({ corps }) => { envoye = corps; return rep || (typeof r === 'function' ? r(corps) : r); };
+  const api = { ...deuxSites, 'GET /auth/accounts': () => comptes, 'POST /auth/policy': ecrire((c) => ({ ...c, adminsWithout: 2 })), 'POST /auth/accounts': ecrire((c) => ({ ...liste[2], ...c, roleLabel: 'Opérateur' })),
+    ...Object.fromEntries(['email', 'role', 'password', 'sites', 'internet'].map((k) => [`POST /auth/accounts/:u/${k}`, ecrire((c) => ({ ...liste[1], ...c }))])), 'DELETE /auth/accounts/:u': ecrire({ ok: true }), 'DELETE /auth/accounts/:u/2fa': ecrire(liste[1]),
+    'POST /auth/support': ecrire({ password: 'MotSecretSupport', account: { roleLabel: 'Gestionnaire de site', expiresAt: Date.now() + 86400000 } }), 'DELETE /auth/support': ecrire({ ok: true }), 'POST /internet-access': ecrire(acces) };
+  let e = await ouvrir({ page: 'users', role: 'admin', api }); await e.jusqua(() => e.$('#comptes') && e.$('#acces-internet'));
+  const inter = '#securite-comptes .switch', modifier = async (nom) => { e.cliquer(ligne(e, nom, '#comptes tr').querySelector('.btn')); await attendre(30); };
+  check('utilisateurs : tableau des rôles de la maquette en premier', e.$$('.main table')[0].querySelector('thead').textContent === 'RôlePérimètrePermissions' && pareil(e.$$('.main table')[0].querySelectorAll('tbody tr').length, 3) && /Rôle.*Comptes.*Sécurité des comptes.*Accès depuis Internet/.test(e.texte()));
+  check('comptes : sites, codes restants, adresse', ligne(e, 'gest@', '#comptes tr').textContent.includes('Annexe, Lycée de Thiès') && ligne(e, 'gest@', '#comptes tr').textContent.includes('2 codes de secours restants'), ligne(e, 'gest@', '#comptes tr').textContent);
+  check('mon compte : pas de Modifier sur soi', ligne(e, 'Essai admin', '#comptes tr').textContent.includes('Mon compte') && ligne(e, 'Essai admin', '#comptes tr').textContent.includes('Vous'));
+  e.cliquer(inter); await e.jusqua(() => e.$(inter).getAttribute('aria-checked') === 'true');
+  check('double authentification exigée : corps exact, reste à faire', pareil(envoye, { require2faAdmins: true }) && e.texte('#securite-comptes').includes("2 administrateurs ne l'ont pas encore"));
+  rep = refus(409, "Activez-la d'abord"); e.cliquer(inter); await e.jusqua(() => e.$('#securite-comptes .error')); check('politique refusée : raison, état inchangé', e.$(inter).getAttribute('aria-checked') === 'true'); rep = null;
+  const cases = e.$$('#acces-internet input'), c0 = cases[1]; c0.checked = false; c0.dispatchEvent(new e.win.Event('change')); await e.jusqua(() => e.appel('POST /internet-access'));
+  check('accès depuis Internet : corps exact', pareil(envoye, { site: 'principal', module: 'video', role: 'operator', allowed: false }), envoye); await attendre(20);
+  rep = refus(403, 'Refusé ici'); const c1 = e.$$('#acces-internet input')[0]; c1.checked = false; c1.dispatchEvent(new e.win.Event('change')); await e.jusqua(() => e.texte().includes('Refusé ici')); check('accès depuis Internet refusé : case remise', c1.checked === true); rep = null;
+
+  // Ajout
+  e.cliquer('texte:Ajouter un compte'); await attendre(30); envoye = null;
+  const dire = async (t) => { e.soumettre(); await attendre(20); return fenetre(e).includes(t) && envoye === null; };
+  check('ajout : nom demandé', await dire('Indiquez le nom')); e.remplir('#modal [name=name]', 'Awa');
+  e.remplir('#modal [name=username]', 'é'); check('ajout : identifiant vérifié', await dire('3 à 32 caractères')); e.remplir('#modal [name=username]', 'Awa.Ndiaye');
+  e.remplir('#modal [name=password]', 'court'); check('ajout : mot de passe trop court', await dire('trop court')); e.remplir('#modal [name=password]', 'phrase-longue'); check('ajout : confirmation différente', await dire('ne sont pas identiques'));
+  e.remplir('#modal [name=password2]', 'phrase-longue'); e.soumettre(); await e.jusqua(() => !ouverte(e));
+  check('ajout : corps exact', pareil(envoye, { name: 'Awa', username: 'awa.ndiaye', password: 'phrase-longue', role: 'operator', email: '' }), envoye);
+  check('ajout : mot de passe ni à l\'écran ni stocké', !e.doc.body.innerHTML.includes('phrase-longue') && !stocke(e).includes('phrase-longue'));
+
+  // Modification
+  await modifier('gest@'); check('modifier : adresse actuelle, toutes les actions', e.$('#modal [name=email]').value === 'gest@exemple.sn' && ['Changer le rôle', 'Sites permis', 'Réinitialiser le mot de passe', 'Accès depuis Internet', 'Retirer la double authentification', 'Supprimer le compte'].every((t) => bouton(e, t, '#modal')));
+  e.remplir('#modal [name=email]', ''); e.soumettre(); await e.jusqua(() => !ouverte(e)); check('adresse : corps exact', pareil(envoye, { email: '' }) && e.appel('POST /auth/accounts/:u/email').chemin === '/auth/accounts/gest/email');
+  await modifier('gest@'); e.cliquer('texte:Changer le rôle'); await attendre(30); e.remplir('#modal [value=operator]', true); e.soumettre(); await e.jusqua(() => !ouverte(e)); check('rôle : corps exact', pareil(envoye, { role: 'operator' }), envoye);
+  await modifier('gest@'); e.cliquer('texte:Réinitialiser le mot de passe'); await attendre(30); e.remplir('#modal [name=password]', 'nouveau-mot'); e.remplir('#modal [name=password2]', 'nouveau-mot'); e.soumettre(); await e.jusqua(() => !ouverte(e)); check('mot de passe : corps exact', pareil(envoye, { password: 'nouveau-mot' }));
+  await modifier('gest@'); e.cliquer(bouton(e, 'Accès depuis Internet', '#modal')); await attendre(30); e.remplir('#modal [name=internet-alarme][value=state]', true); e.soumettre(); await e.jusqua(() => !ouverte(e)); check('exception Internet : corps exact', pareil(envoye, { video: 'role', alarme: 'state', acces: 'role' }), envoye);
+  const site = (v) => e.$(`#modal [name=site][value="${v}"]`), cocher = async (v, on) => { const c = site(v); c.checked = on; c.dispatchEvent(new e.win.Event('change')); await attendre(10); };
+  await modifier('gest@'); e.cliquer('texte:Sites permis'); await attendre(30);
+  check('sites permis : état du compte', !e.$('#modal [name=all]').checked && !site('local').checked && site('local:annexe').checked && site('s1').checked && !site('local:principal').checked);
+  await cocher('local:annexe', false); await cocher('s1', false); envoye = null; e.soumettre(); await attendre(20); check('sites permis : au moins un', fenetre(e).includes('Cochez au moins un site') && envoye === null);
+  await cocher('local:annexe', true); await cocher('local', true); check('tous les sites d\'ici cochent chacun, sans choix à part', site('local:principal').checked && site('local:principal').disabled);
+  e.soumettre(); await e.jusqua(() => !ouverte(e)); check('sites permis : « local » absorbe les siens', pareil(envoye, { sites: ['local'] }), envoye);
+  await modifier('gest@'); e.cliquer('texte:Sites permis'); await attendre(30); const t = e.$('#modal [name=all]'); t.checked = true; t.dispatchEvent(new e.win.Event('change')); await attendre(10); e.soumettre(); await e.jusqua(() => !ouverte(e)); check('tous les sites : liste vide côté serveur', pareil(envoye, { sites: null }));
+  await modifier('gest@'); let b = bouton(e, 'Retirer la double authentification', '#modal'); e.cliquer(b); await attendre(10); e.cliquer(b); await e.jusqua(() => !ouverte(e)); check('retrait de la double authentification', e.appel('DELETE /auth/accounts/:u/2fa')?.chemin === '/auth/accounts/gest/2fa');
+  rep = refus(409, 'Dernier administrateur'); await modifier('gest@'); b = bouton(e, 'Supprimer le compte', '#modal'); e.cliquer(b); await attendre(10); check('suppression : confirmation demandée', !e.appel('DELETE /auth/accounts/:u')); e.cliquer(b); await e.jusqua(() => e.$('#modal .error')); check('suppression refusée : raison affichée', fenetre(e).includes('Dernier administrateur'));
+  rep = null; e.cliquer(b); await attendre(10); e.cliquer(b); await e.jusqua(() => !ouverte(e)); check('suppression : bon compte', e.appel('DELETE /auth/accounts/:u').chemin === '/auth/accounts/gest');
+
+  // Accès support
+  e.cliquer('texte:Ouvrir un accès support'); await attendre(30); e.remplir('#modal select', '5'); e.remplir('#modal [value=manager]', true); e.soumettre(); await e.jusqua(() => e.$('#modal .code-clair'));
+  check('accès support : corps exact, mot de passe montré', pareil(envoye, { days: 5, role: 'manager' }) && e.texte('#modal .code-clair') === 'MotSecretSupport', envoye);
+  echap(e); aCote(e); await attendre(20); check('mot de passe support : ni Échap ni clic à côté, jamais stocké', ouverte(e) && !stocke(e).includes('MotSecret'));
+  e.cliquer('texte:Terminer'); await attendre(20); check('mot de passe support : effacé à la fermeture', !e.doc.body.innerHTML.includes('MotSecret'));
+  check('utilisateurs : aucune erreur', !e.erreurs.length, e.erreurs); e.fermer();
+  comptes = { ...comptes, mail: true, accounts: [...liste, { ...vue.accounts[0], username: 'support', name: 'Support fournisseur', support: true, expiresAt: Date.now() + 86400000, sessions: 1 }] };
+  e = await ouvrir({ page: 'users', role: 'admin', api }); await e.jusqua(() => e.$('#comptes'));
+  check('support ouvert : hors de la liste, sessions dites', !e.texte('#comptes').includes('Support fournisseur') && e.texte('#securite-comptes').includes('1 session ouverte') && e.texte('#securite-comptes').includes('Alertes, Destinataires'));
+  b = bouton(e, "Fermer l'accès maintenant"); e.cliquer(b); await attendre(10); e.cliquer(b); await e.jusqua(() => e.appel('DELETE /auth/support')); check('support : fermeture confirmée', Boolean(e.appel('DELETE /auth/support'))); e.fermer();
+  e = await ouvrir({ page: 'users', moi: compte('admin', { username: 'support', support: true }), api }); await e.jusqua(() => e.$('#comptes'));
+  check('compte support : aucune action sur les comptes', !bouton(e, 'Ajouter un compte') && !bouton(e, 'Modifier') && !bouton(e, "Fermer l'accès maintenant") && e.$(inter).disabled); e.fermer();
+  e = await ouvrir({ page: 'users', role: 'admin', api: { 'GET /auth/accounts': refus(500, 'Comptes illisibles') } }); await e.jusqua(() => e.texte().includes('Comptes illisibles')); check('comptes en erreur : rôles gardés, nouvel essai', Boolean(e.$('.etat-essai')) && e.texte().includes('Pilotage limité')); e.fermer();
+  e = await ouvrir({ page: 'users', role: 'manager' }); check('utilisateurs : fermée à un gestionnaire', !e.appels.some((a) => a.chemin === '/auth/accounts')); e.fermer();
+});
+
 fin();
