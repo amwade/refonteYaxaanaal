@@ -33,11 +33,13 @@ async function appliquer(sc) {
   try { await envoyer(sc); } catch (e) { toast(e.message); }
 }
 defineExpose({ appliquer: (id) => { const sc = s.v?.scenes.find((x) => x.id === id); if (sc) appliquer(sc); } });
+// Sur la page des automatisations, « Gérer » mène au réglage des scènes, plus bas
+const gerer = () => (page.value === 'automations' ? document.getElementById('reglage-scenes')?.scrollIntoView({ block: 'start' }) : aller('automations'));
 const detail = (sc) => (!sc.configured ? 'À régler' : sc.active && sc.last ? `Appliquée à ${hhmm(sc.last.at)}` : sc.detail);
 </script>
 
 <template>
-  <div v-if="permis" class="panel"><div class="panel-head"><h2>Scènes rapides</h2><button v-if="page !== 'automations'" type="button" class="text-btn" @click="aller('automations')">Gérer</button></div>
+  <div v-if="permis" class="panel"><div class="panel-head"><h2>Scènes rapides</h2><button type="button" class="text-btn" @click="gerer">Gérer</button></div>
     <Etat v-if="!s.v" nu :charge="s.charge" :erreur="s.erreur" @essayer="s.recharger()" />
     <div v-else class="scene-grid"><button v-for="sc in s.v.scenes" :key="sc.id" type="button" class="scene" :class="{ active: sc.active }" :disabled="Boolean(occupee)" :aria-busy="occupee === sc.id || undefined" :title="sc.description || 'Scène à régler'" @click="appliquer(sc)"><Ico :n="ICONES[sc.id]" :s="23" /><span>{{ sc.name }}</span><small>{{ detail(sc) }}</small></button></div></div>
 </template>
