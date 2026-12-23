@@ -2,12 +2,16 @@
 <script setup>
 import { computed } from 'vue';
 import Ico from '../ui/Ico.vue';
-import { iconePiece, pieces, plusieursBatiments } from '../etat/equipements.js';
+import { dansBatiment, iconePiece, pieces, plusieursBatiments } from '../etat/equipements.js';
 import { plural } from '../commun/outils.js';
 import { aller } from '../coque/navigation.js';
 
-const p = defineProps({ limite: { type: Number, default: 0 } });
-const liste = computed(() => (p.limite ? pieces.value.slice(0, p.limite) : pieces.value));
+// batiment : sur le tableau de bord, seulement les pièces du bâtiment choisi en haut
+const p = defineProps({ limite: { type: Number, default: 0 }, batiment: Boolean });
+const liste = computed(() => {
+  const l = p.batiment ? pieces.value.filter((x) => dansBatiment({ building: x.batiment })) : pieces.value;
+  return p.limite ? l.slice(0, p.limite) : l;
+});
 const contenu = (x) => [`${x.n} ${plural(x.n, 'équipement')}`, x.capteurs && `${x.capteurs} ${plural(x.capteurs, 'capteur')}`, plusieursBatiments.value && x.batiment].filter(Boolean).join(' · ');
 </script>
 

@@ -3,7 +3,7 @@ import { computed, watch } from 'vue';
 import { SUPERVISION, api } from './api.js';
 import { S, majCfg } from './magasin.js';
 import { auChangementDeSession, compteDistant, lireSession, niveau, quitterPour, session } from './session.js';
-import { choisirSite, siteId, surSite } from './site.js';
+import { avecSite, choisirSite, siteId, surSite } from './site.js';
 import { toast } from '../ui/message.js';
 
 export { S, majCfg };
@@ -48,11 +48,11 @@ async function relever() {
   // Une lecture secondaire en échec garde sa valeur précédente ; seules les principales disent si la passerelle répond
   const doux = (c, avant) => api(c).catch(() => avant);
   try {
-    const [devices, cams, alarms, sensors, meters, generator, video, alerts, events, anomalies] = await Promise.all([
-      libre('/devices'), libre('/cameras'), libre('/alarms'), doux('/sensors', S.tous.sensors), doux('/meters', S.tous.meters), doux('/generator', S.generator), api('/video'),
+    const [devices, cams, alarms, sensors, meters, generator, video, power, alerts, events, anomalies] = await Promise.all([
+      libre('/devices'), libre('/cameras'), libre('/alarms'), doux('/sensors', S.tous.sensors), doux('/meters', S.tous.meters), doux('/generator', S.generator), api('/video'), doux(avecSite('/power'), null),
       prive('/alerts'), prive('/events?limit=100'), session.me ? doux('/anomalies/count', { count: S.anomalies }) : { count: 0 }]);
     if (session.me?.username !== qui) return; // compte changé pendant la lecture
-    Object.assign(S, { tous: { devices, cameras: cams, alarms, sensors, meters }, generator, video, alerts, events, anomalies: anomalies.count || 0, gw: 'up', recuA: Date.now(), lu: true });
+    Object.assign(S, { tous: { devices, cameras: cams, alarms, sensors, meters }, generator, video, power, alerts, events, anomalies: anomalies.count || 0, gw: 'up', recuA: Date.now(), lu: true });
     if (session.me) annoncer();
     if (video.running) chargerLecteur();
   } catch (e) {
@@ -90,5 +90,7 @@ export async function demarrer() {
   setInterval(() => { if (!S.cfgLue && !document.hidden) lireConfig().catch(() => {}); }, 5000);
 }
 // Site retiré ou compte limité à d'autres sites : retour au premier site permis
+// L'état du courant est celui du site affiché : relu dès que le site change
+watch(siteId, () => { S.power = null; if (S.lu) rafraichir(); });
 watch(() => S.cfg.sites, () => { if (siteId.value !== undefined) choisirSite(siteId.value); });
 export { niveau };

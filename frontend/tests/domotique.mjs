@@ -22,7 +22,8 @@ if (!partie || partie === 'devices') {
   e = await ouvrir({ page: 'devices' });
   check('équipements : titre et phrase de la maquette', e.texte('.head h1') === 'Équipements' && e.texte('.head p') === 'Contrôlez les appareils de différentes marques.');
   check('équipements : deux boutons d\'en-tête', e.$$('.head .btn').map((b) => b.textContent.trim()).join('|') === 'Compteur principal|Ajouter un appareil');
-  check('équipements : trois filtres', e.$$('.filterbar > *').length === 3 && options(e, '.filterbar select[aria-label="Espace"]')[0] === 'Toutes' && options(e, '.filterbar select[aria-label="État"]').join('|') === 'Tous|En ligne|Hors ligne|Actifs|Hors horaires');
+  check('équipements : trois filtres de la maquette, puis le regroupement (plusieurs pièces)', e.$$('.filterbar > *').length === 4 && options(e, '.filterbar select[aria-label="Espace"]')[0] === 'Toutes' && e.$$('.filterbar select[aria-label="État"] option').map((o) => o.value).join('|') === 'Tous|En ligne|Hors ligne|Actifs|Hors horaires', e.$$('.filterbar > *').length);
+  check('équipements : nombre par état', /^Tous \(4\)\|En ligne \(\d\)\|Hors ligne \(\d\)\|Actifs \(\d\)\|Hors horaires \(\d\)$/.test(options(e, '.filterbar select[aria-label="État"]').join('|')), options(e, '.filterbar select[aria-label="État"]'));
   check('équipements : quatre équipements, deux capteurs, puis le compteur principal', e.$$('.device').length === 7 && e.$$('.device').at(-1).textContent.includes('Détails du compteur') && e.$$('.device .switch').length === 4, e.$$('.device').length);
   const ordre = e.$('.main').innerHTML;
   check('équipements : totaux sous la liste', ordre.indexOf('filterbar') < ordre.indexOf('devices-grid') && ordre.indexOf('devices-grid') < ordre.indexOf('Totaux par espace'));
@@ -169,6 +170,40 @@ if (!partie || partie === 'devices') {
   e = await ouvrir({ app: 'supervision', page: 'devices', role: 'admin', api: { 'GET /devices': parc(marche()) } });
   check('supervision avec session : interrupteurs et Éteindre, sans ajout', e.$$('.device .switch').length === 4 && e.$('.module-table .btn') && !e.$('.head .btn') && !/Shelly/.test(e.texte())); await fiche(e, 'Climatiseur salle 1');
   check('supervision avec session : fiche sans réglage', e.$('#modal .switch') && !bouton(e, 'Modifier') && !/Shelly|127\.0/.test(t())); propre('supervision avec session', e); e.fermer();
+  // --- Lieux : bâtiment en haut, regroupement, état écrit, coupure de courant
+  e = await ouvrir({ page: 'devices' });
+  const bat = 'select[aria-label="Bâtiment"]';
+  check('bâtiment : proposé quand le site en a plusieurs', options(e, bat).join('|') === 'Tous les bâtiments|Bâtiment A|Bâtiment B', options(e, bat));
+  e.remplir(bat, 'Bâtiment B'); await attendre(20);
+  check('bâtiment choisi : la liste et les totaux le suivent', e.$$('.device .switch').length === 2 && !e.texte('.module-table').includes('Hall') && !e.texte('.devices-grid').includes('Lampe hall'), e.texte('.devices-grid'));
+  check('bâtiment choisi : gardé sur le poste', JSON.parse(e.win.localStorage.getItem('yax.place')).building === 'Bâtiment B');
+  e.remplir(bat, ''); e.remplir('.filterbar select[aria-label="Regroupement"]', 'building'); await attendre(20);
+  check('regroupement par bâtiment : un titre par bâtiment, le compteur à part', e.$$('.main .section-head h2').map((h) => h.textContent).slice(0, 3).join('|') === 'Bâtiment A|Bâtiment B|Compteur principal' && e.$$('.device').length === 7, e.$$('.main .section-head h2').map((h) => h.textContent));
+  e.remplir('.filterbar select[aria-label="Regroupement"]', 'room'); await attendre(20);
+  check('regroupement par pièce', e.$$('.main .section-head h2').map((h) => h.textContent).includes('Bâtiment A › Salle 1'));
+  propre('lieux', e); e.fermer();
+
+  const depuisUneHeure = parc(marche());
+  e = await ouvrir({ page: 'devices', api: { 'GET /devices': depuisUneHeure } });
+  check('carte : « depuis » écrit en toutes lettres', /depuis (\d\d:\d\d|hier)/.test(e.$$('.device').find((c) => c.textContent.includes('Climatiseur')).querySelector('.state-label').textContent));
+  e.fermer();
+
+  e = await ouvrir({ page: 'devices', api: { 'GET /devices': parc(dev({ online: false })), 'GET /power': { state: 'dark', darkWhy: 'coupure de courant ou panne du Wi-Fi', since: Date.now() - 60000 } } });
+  await fiche(e, 'Climatiseur salle 1');
+  check('hors ligne pendant une coupure : la cause est dite', e.texte('#modal').includes('coupure de courant ou panne du Wi-Fi'), e.texte('#modal'));
+  e.fermer();
+
+  e = await ouvrir({ page: 'dashboard', stockage: { 'yax.place': JSON.stringify({ building: 'Bâtiment B' }) } });
+  await e.jusqua(() => e.$('.kpis'));
+  check('tableau de bord : le bâtiment gardé est repris', e.$('select[aria-label="Bâtiment"]').value === 'Bâtiment B' && e.texte('.kpis').includes('2/2'), e.texte('.kpis'));
+  propre('tableau de bord par bâtiment', e); e.fermer();
+
+  const cfg = releve('/config'), deux = { ...cfg, sites: [{ id: 'principal', name: 'Siège', main: true, calendar: cfg.calendar, tariffPerKwh: 100 }, { id: 'annexe', name: 'Annexe', calendar: cfg.calendar, tariffPerKwh: 100 }] };
+  const credit = ({ params }) => (params.get('site') === 'annexe' ? { active: true, low: true, reading: { kwh: 4.5, at: Date.now() - 3600000 }, credit: null, next: null, tips: [] } : { active: false });
+  e = await ouvrir({ page: 'dashboard', api: { 'GET /config': deux, 'GET /recharges/summary': credit } });
+  await e.jusqua(() => e.texte().includes('Compteur prépayé'));
+  check('crédit bas d\'un autre site : signalé avec son nom', e.texte('.main').includes('Annexe · Compteur prépayé : 4,5 kWh restants'), e.texte('.main'));
+  e.fermer();
 }
 
 if (!partie || partie === 'schedules') {

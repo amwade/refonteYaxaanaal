@@ -19,6 +19,7 @@ a:focus-visible,textarea:focus-visible,summary:focus-visible,[tabindex]:focus-vi
 /* Connect Home : dans la maquette, le détail d'un chiffre tombe sous l'icône, dans une colonne de 42 px, et se coupe sur quatre lignes */
 .home .kpi>small:last-child{grid-column:2}
 .site-picker>div:last-child{min-width:0}
+.site-picker select.site-bat{display:block;font-weight:400;font-size:12px;color:var(--muted);margin-top:3px}
 .lien-contexte{color:var(--accent);font-weight:650;text-decoration:none;padding:6px}
 .lien-contexte:hover{text-decoration:underline}
 

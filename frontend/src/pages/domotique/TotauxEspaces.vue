@@ -9,6 +9,7 @@ import { ouvrir } from '../../ui/fenetres.js';
 import { kwh } from '../../commun/outils.js';
 import { attendRaccordement, batimentDe, clePiece, enMarche, parLieu, pieceDe, puissance, watts } from '../../etat/equipements.js';
 import { droits } from '../../etat/session.js';
+import { S } from '../../etat/magasin.js';
 
 const p = defineProps({ liste: { type: Array, required: true } });
 const cols = computed(() => ['Espace', { t: 'Équipements', droite: true }, { t: 'En marche', droite: true }, { t: 'Hors ligne', droite: true }, { t: 'Puissance', droite: true }, { t: 'Aujourd’hui', droite: true }, ...(droits.operer ? [{ t: 'Action', droite: true }] : [])]);
@@ -32,6 +33,6 @@ const lignes = computed(() => {
   <SectionTitre titre="Totaux par espace" />
   <Tableau :cols="cols" :nombre="lignes.length" titre="Totaux par espace">
     <tr v-for="l in lignes" :key="l.cle"><td :class="{ 'dom-piece': l.sous }"><b v-if="l.batiment">{{ l.nom }}</b><template v-else>{{ l.nom }}</template></td><td class="droite">{{ l.n }}</td><td class="droite">{{ l.marche }}</td><td class="droite" :class="{ warn: l.hors }">{{ l.hors }}</td><td class="droite">{{ watts(l.w) }}</td><td class="droite">{{ kwh(l.wh) }} kWh</td>
-      <td v-if="droits.operer" class="droite"><Bouton v-if="l.relais" :aria-label="l.titre" @click="ouvrir('eteindre', { titre: l.titre, ids: l.ids })">Éteindre</Bouton><template v-else>–</template></td></tr>
+      <td v-if="droits.operer" class="droite"><Bouton v-if="l.relais" :aria-label="l.titre" :disabled="S.gw === 'down'" @click="ouvrir('eteindre', { titre: l.titre, ids: l.ids })">Éteindre</Bouton><template v-else>–</template></td></tr>
   </Tableau>
 </template>

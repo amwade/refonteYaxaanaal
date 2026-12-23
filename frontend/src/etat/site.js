@@ -16,7 +16,7 @@ export const siteDe = (x) => (sites.value.some((s) => s.id === x?.site) ? x.site
 export const surSite = (x) => !plusieursSites.value || siteDe(x) === siteId.value;
 // Adresse de l'API pour le site affiché (ou celui donné)
 export const avecSite = (chemin, id = siteId.value) => `${chemin}${chemin.includes('?') ? '&' : '?'}site=${enc(id)}`;
-export function choisirSite(id) { choix.site = id; garderChoix(); }
+export function choisirSite(id) { if (id !== siteId.value) choix.building = ''; choix.site = id; garderChoix(); }
 
 export const calendrier = computed(() => (site.value.main ? S.cfg.calendar : site.value.calendar) || null);
 export const tarif = computed(() => (site.value.main ? S.cfg.tariffPerKwh : site.value.tariffPerKwh) ?? null);

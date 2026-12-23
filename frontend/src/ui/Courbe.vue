@@ -9,7 +9,8 @@ const p = defineProps({
   series: { type: Array, required: true }, unite: { type: String, default: '' }, dec: { type: Number, default: 0 }, resume: { type: String, default: 'Courbe' },
   de: { type: Number, default: null }, a: { type: Number, default: null }, min: { type: Number, default: 0 }, max: { type: Number, default: null },
   bandes: { type: Array, default: () => [] }, lignes: { type: Array, default: () => [] }, hauteur: { type: Number, default: 205 }, legende: { type: Boolean, default: true },
-  x: { type: Function, default: null } // étiquette d'un instant ; sinon heure ou jour selon l'étendue
+  x: { type: Function, default: null }, // étiquette d'un instant ; sinon heure ou jour selon l'étendue
+  precisions: { type: Function, default: null } // détail d'un instant ajouté à la bulle : [{ nom, v }]
 });
 const zone = ref(null), largeur = ref(600), survol = ref(null);
 let ro = null;
@@ -68,7 +69,8 @@ function suivre(e) {
   for (const [ts, v] of tous.value) if (v != null && (proche == null || Math.abs(ts - t) < Math.abs(proche - t))) proche = ts;
   if (proche == null) return;
   const vals = p.series.map((s, i) => ({ nom: s.nom, c: couleur(s, i), v: (s.points || []).find(([ts]) => ts === proche)?.[1] })).filter((x) => x.v != null);
-  survol.value = { t: proche, x: px(proche), vals };
+  const plus = p.precisions?.(proche) || [];
+  survol.value = { t: proche, x: px(proche), vals, plus: plus.slice(0, 12), reste: Math.max(0, plus.length - 12) };
 }
 const quand = (t) => (t1.value - t0.value <= 36 * 3600000 ? hhmm(t) : new Date(t).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }));
 </script>
@@ -88,7 +90,7 @@ const quand = (t) => (t1.value - t0.value <= 36 * 3600000 ? hhmm(t) : new Date(t
         <line v-if="survol" class="courbe-curseur" :x1="survol.x" :x2="survol.x" :y1="H" :y2="bas" />
       </svg>
       <div v-else class="empty"><slot>Aucune mesure sur cette période.</slot></div>
-      <div v-if="survol" class="courbe-bulle" :style="survol.x > largeur / 2 ? { right: `${largeur - survol.x + 10}px` } : { left: `${survol.x + 10}px` }"><b>{{ quand(survol.t) }}</b><span v-for="v in survol.vals" :key="v.nom"><i :style="{ background: v.c }"></i>{{ v.nom }} <strong>{{ nf(v.v, dec) }} {{ unite }}</strong></span></div>
+      <div v-if="survol" class="courbe-bulle" :style="survol.x > largeur / 2 ? { right: `${largeur - survol.x + 10}px` } : { left: `${survol.x + 10}px` }"><b>{{ quand(survol.t) }}</b><span v-for="v in survol.vals" :key="v.nom"><i :style="{ background: v.c }"></i>{{ v.nom }} <strong>{{ nf(v.v, dec) }} {{ unite }}</strong></span><span v-for="v in survol.plus" :key="v.nom" class="courbe-plus">{{ v.nom }} <strong>{{ nf(v.v, dec) }} {{ unite }}</strong></span><span v-if="survol.reste" class="courbe-plus">et {{ survol.reste }} autres</span></div>
     </div>
     <div v-if="legende && (series.length > 1 || bandes.length)" class="courbe-legende small"><span v-for="(s, i) in series" :key="s.nom"><i :style="{ background: couleur(s, i) }"></i>{{ s.nom }}</span><span v-if="bandes.length"><i class="bande"></i>{{ bandes[0].titre }}</span></div>
   </div>

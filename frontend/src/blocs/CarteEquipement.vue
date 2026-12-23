@@ -6,7 +6,7 @@ import Ico from '../ui/Ico.vue';
 import Interrupteur from '../ui/Interrupteur.vue';
 import Pastille from '../ui/Pastille.vue';
 import { SUPERVISION } from '../etat/api.js';
-import { enMarche, estVolet, etatCourt, etatLong, iconeEquipement, ligneMarque, protocole, puissance, watts } from '../etat/equipements.js';
+import { depuisCourt, enMarche, estVolet, etatCourt, etatLong, iconeEquipement, ligneMarque, protocole, puissance, watts } from '../etat/equipements.js';
 import { basculer, cleRelais, enCours, reglerNiveau } from '../etat/relais.js';
 import { droits } from '../etat/session.js';
 import { ouvrir } from '../ui/fenetres.js';
@@ -19,7 +19,7 @@ const reglage = computed(() => (p.d.online && p.d.control ? (estVolet(p.d) ? 'Ou
 const niveau = ref(p.d.level ?? 0);
 watch(() => p.d.level, (v) => { niveau.value = v ?? 0; });
 const regler = (e) => reglerNiveau(p.d, Number(e.target.value)).finally(() => { niveau.value = p.d.level ?? 0; });
-const pied = computed(() => [etat.value.texte, p.d.online && puissance(p.d) ? watts(puissance(p.d)) : ''].filter(Boolean).join(' · '));
+const pied = computed(() => [[etat.value.texte, depuisCourt(p.d)].filter(Boolean).join(' '), p.d.online && puissance(p.d) ? watts(puissance(p.d)) : ''].filter(Boolean).join(' · '));
 </script>
 
 <template>

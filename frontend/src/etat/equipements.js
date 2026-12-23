@@ -3,12 +3,21 @@ import { computed } from 'vue';
 import { calWhen, dur, hhmm, nf, plural, senDeg, senIssue, senMotion } from '../commun/outils.js';
 import { SUPERVISION } from './api.js';
 import { S, capteurs, compteur, equipements } from './donnees.js';
+import { choix, garderChoix } from './magasin.js';
 
 const net = (v) => String(v || '').trim();
 const fr = (a, b) => a.localeCompare(b, 'fr', { numeric: true });
 export const pieceDe = (x) => net(x.room), batimentDe = (x) => net(x.building);
 export const lieu = (x) => [batimentDe(x), pieceDe(x)].filter(Boolean).join(' › ');
 export const plusieursBatiments = computed(() => new Set([...equipements.value, ...capteurs.value].map(batimentDe).filter(Boolean)).size > 1);
+// Bâtiment choisi en haut du tableau de bord et des équipements ; un bâtiment disparu : retour à « tous »
+export const SANS_BATIMENT = '__sans__';
+const lieux = computed(() => [...equipements.value, ...capteurs.value]);
+export const batiments = computed(() => [...new Set(lieux.value.map(batimentDe).filter(Boolean))].sort(fr));
+export const sansBatiment = computed(() => batiments.value.length > 0 && lieux.value.some((x) => !batimentDe(x)));
+export const batimentChoisi = computed(() => ((choix.building === SANS_BATIMENT ? sansBatiment.value : batiments.value.includes(choix.building)) ? choix.building : ''));
+export const dansBatiment = (x) => !batimentChoisi.value || batimentDe(x) === (batimentChoisi.value === SANS_BATIMENT ? '' : batimentChoisi.value);
+export function choisirBatiment(b) { choix.building = b; garderChoix(); }
 // Lieu court : le bâtiment n'est rappelé que si le site en a plusieurs
 export const lieuCourt = (x) => (plusieursBatiments.value ? lieu(x) : pieceDe(x) || batimentDe(x));
 
@@ -38,6 +47,12 @@ export const ligneMarque = (d) => [marque(), lieuCourt(d) || (SUPERVISION ? d.ty
 const minuit = () => new Date().setHours(0, 0, 0, 0);
 export const quand = (ts) => (ts >= minuit() ? hhmm(ts) : ts >= minuit() - 86400000 ? `hier ${hhmm(ts)}` : `le ${new Date(ts).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`);
 const depuis = (ts) => (ts ? ` depuis ${quand(ts)}` : '');
+// « depuis 08:12 » écrit sur la carte et dans le tableau (l'infobulle ne se voit pas au doigt) ; jamais d'heure inventée
+export function depuisCourt(d) {
+  if (attendRaccordement(d)) return '';
+  if (!d.online) return depuis(d.lastSeen).trim();
+  return d.relay ? depuis(horsHorairesMaintenant(d) ? d.offHoursSince ?? d.stateSince : d.stateSince).trim() : '';
+}
 const VOLET = { open: 'Ouvert', closed: 'Fermé', opening: 'Ouverture en cours', closing: 'Fermeture en cours', stopped: 'Arrêté' };
 
 // État en un ou deux mots : { ton : '', good, warn, bad ; texte }
@@ -54,7 +69,7 @@ export function etatCourt(d) {
 export function etatLong(d) {
   const s = d.status || {}, on = Boolean(s.output), lumiere = d.type === 'light', suite = [];
   if (attendRaccordement(d)) return 'En attente de raccordement';
-  if (!d.online) return `Hors ligne${depuis(d.lastSeen)}, ${d.internet ? 'liaison par Internet coupée' : 'module injoignable'}`;
+  if (!d.online) return `Hors ligne${depuis(d.lastSeen)}, ${S.power?.state === 'dark' ? S.power.darkWhy || 'coupure de courant ou panne du Wi-Fi' : d.internet ? 'liaison par Internet coupée' : 'module injoignable'}`;
   if (s.overtemp) return 'Surchauffe du module, relais coupé';
   if (estVolet(d)) return `Volet : ${(VOLET[d.cover?.state] || 'état inconnu').toLowerCase()}${d.cover?.position != null ? `, ${nf(d.cover.position)} %` : ''}`;
   if (s.timerEndsAt > Date.now()) suite.push(`arrêt à ${hhmm(s.timerEndsAt)}`);

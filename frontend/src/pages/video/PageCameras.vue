@@ -16,6 +16,9 @@ import { compteLimite, droits } from '../../etat/session.js';
 import { AFFICHAGES, affichage, camera, choisirAffichage, noteVideo } from './textes.js';
 import Reconnaissance from './Reconnaissance.vue';
 
+// Au-delà d'un écran de vignettes : recherche par nom, pièce, et dans l'espace client par marque et modèle
+const recherche = ref('');
+const vues = computed(() => { const q = recherche.value.trim().toLowerCase(); return q ? cameras.value.filter((c) => [c.name, c.room, ...(SUPERVISION ? [] : [c.manufacturer, c.model])].filter(Boolean).join(' ').toLowerCase().includes(q)) : cameras.value; });
 const enLigne = computed(() => cameras.value.filter((c) => c.online).length);
 const sous = computed(() => {
   const n = cameras.value.length;
@@ -39,7 +42,9 @@ watch([parametre, () => S.lu], ([id, lu]) => {
   <Entete titre="Vidéosurveillance" :sous="sous"><div v-if="cameras.length || droits.administrer" class="meter-actions"><Bouton v-if="reconnaissance && cameras.length" ico="eye" @click="allerReconnaissance">Reconnaissance</Bouton><Bouton v-if="cameras.length" ico="screen" href="/mur-cameras">Mur de caméras</Bouton><Bouton v-if="droits.administrer" ico="plus" primaire @click="ouvrir('ajouter-camera')">Ajouter une caméra</Bouton></div></Entete>
   <Etat v-if="!S.lu" :charge="S.gw !== 'down'" :erreur="S.gw === 'down' ? 'La passerelle ne répond pas. Nouvel essai automatique toutes les 5 secondes.' : ''" attente="Lecture des caméras…" />
   <template v-else>
-    <Cameras v-if="cameras.length" :direct="affichage === 'live' ? 'sub' : ''" />
+    <div v-if="cameras.length > 4" class="filterbar"><input v-model="recherche" type="search" placeholder="Rechercher une caméra…" aria-label="Rechercher une caméra"></div>
+    <div v-if="cameras.length && !vues.length" class="panel empty">Aucune caméra ne correspond à la recherche.</div>
+    <Cameras v-else-if="cameras.length" :liste="vues" :direct="affichage === 'live' ? 'sub' : ''" />
     <div v-else class="panel empty">Aucune caméra sur ce site.{{ droits.administrer ? ' « Ajouter une caméra » cherche celles du réseau.' : '' }}</div>
     <section v-if="cameras.length" class="panel espace-haut"><LigneReglage titre="Affichage des caméras" :texte="noteVideo"><Segments v-if="S.video.running" :model-value="affichage" :options="AFFICHAGES" libelle="Affichage des caméras" @update:model-value="choisirAffichage" /></LigneReglage></section>
     <div v-if="reconnaissance" ref="reco" tabindex="-1" class="vid-ancre"><Reconnaissance /></div>
