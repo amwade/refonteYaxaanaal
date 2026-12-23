@@ -23,7 +23,7 @@ if (!partie || partie === 'devices') {
   check('équipements : titre et phrase de la maquette', e.texte('.head h1') === 'Équipements' && e.texte('.head p') === 'Contrôlez les appareils de différentes marques.');
   check('équipements : deux boutons d\'en-tête', e.$$('.head .btn').map((b) => b.textContent.trim()).join('|') === 'Compteur principal|Ajouter un appareil');
   check('équipements : trois filtres', e.$$('.filterbar > *').length === 3 && options(e, '.filterbar select[aria-label="Espace"]')[0] === 'Toutes' && options(e, '.filterbar select[aria-label="État"]').join('|') === 'Tous|En ligne|Hors ligne|Actifs|Hors horaires');
-  check('équipements : quatre équipements puis deux capteurs', e.$$('.device').length === 6 && e.$$('.device .switch').length === 4, e.$$('.device').length);
+  check('équipements : quatre équipements, deux capteurs, puis le compteur principal', e.$$('.device').length === 7 && e.$$('.device').at(-1).textContent.includes('Détails du compteur') && e.$$('.device .switch').length === 4, e.$$('.device').length);
   const ordre = e.$('.main').innerHTML;
   check('équipements : totaux sous la liste', ordre.indexOf('filterbar') < ordre.indexOf('devices-grid') && ordre.indexOf('devices-grid') < ordre.indexOf('Totaux par espace'));
   e.remplir('.filterbar input', 'clim'); await attendre(20);
@@ -40,7 +40,7 @@ if (!partie || partie === 'devices') {
 
   e = await ouvrir({ page: 'devices', ui: 'business', api: { 'GET /devices': parc(dev({ online: false, lastError: 'délai dépassé' })) } });
   check('Control Center : colonnes de la maquette', e.$$('.table-wrap')[0].querySelectorAll('th').length === 6 && e.$$('.table-wrap')[0].querySelector('thead').textContent === 'ÉquipementMarque / protocoleEspaceÉtatPuissanceAction', e.$$('.table-wrap')[0].querySelector('thead').textContent);
-  check('Control Center : capteurs à la suite', e.$$('.table-wrap')[0].querySelectorAll('tbody tr').length === 6);
+  check('Control Center : capteurs et compteur à la suite', e.$$('.table-wrap')[0].querySelectorAll('tbody tr').length === 7);
   e.remplir('.filterbar select[aria-label="État"]', 'Hors ligne'); await attendre(20);
   check('filtre Hors ligne', e.$$('.table-wrap')[0].querySelectorAll('tbody tr').length === 1);
   e.fermer();
@@ -162,7 +162,7 @@ if (!partie || partie === 'devices') {
   e.cliquer(bouton(e, 'Nouvelle adresse')); await attendre(20); e.cliquer(bouton(e, 'Confirmer')); await e.jusqua(() => e.texte('#modal h2') === 'Code de raccordement'); check('nouvelle adresse de raccordement', e.$('#modal textarea').value === 'YAXM1-neuf' && t().includes('Climatiseur salle 1')); propre('raccordement', e); e.fermer();
 
   // --- États et supervision
-  e = await ouvrir({ page: 'devices', api: { 'GET /devices': [], 'GET /sensors': [] } }); check('aucun équipement : quoi faire', e.texte('.main .empty').includes('« Ajouter un appareil »')); propre('vide', e); e.fermer();
+  e = await ouvrir({ page: 'devices', api: { 'GET /devices': [], 'GET /sensors': [], 'GET /meters': [] } }); check('aucun équipement : quoi faire', e.texte('.main .empty').includes('« Ajouter un appareil »')); propre('vide', e); e.fermer();
   e = await ouvrir({ app: 'supervision', page: 'devices' });
   check('supervision : tableau en lecture seule', e.texte('.head p') === 'Lecture seule' && e.$('.table-wrap thead').textContent === 'ÉquipementPièceÉtat' && !e.$('.switch') && !e.$('.head .btn'));
   await fiche(e, 'Climatiseur salle 1'); check('supervision : fiche sans marque, adresse ni commande', !/Shelly|127\.0\.0\.1|HTTP/.test(t()) && !e.$('#modal .switch') && !bouton(e, 'Modifier') && !bouton(e, 'Programmer') && e.$('#modal .courbe'), t()); propre('supervision', e); e.fermer();

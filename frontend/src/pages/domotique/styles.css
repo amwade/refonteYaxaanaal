@@ -5,7 +5,7 @@
 .dom-choix{margin-bottom:12px}
 .dom-reglage input[type=range]{width:170px;accent-color:#16a6a0}
 .dom-suite{display:block;margin-top:4px}
-.dom-piece{padding-left:26px}
+td.dom-piece{padding-left:26px}
 .dom-nom{min-width:0;overflow-wrap:anywhere}
 .dom-heure{align-items:center;flex-wrap:wrap}
 .dom-heure input[type=radio]{margin:0}
