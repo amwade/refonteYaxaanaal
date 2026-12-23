@@ -11,7 +11,7 @@ import { bandesPointe, entier } from './compteur.js';
 const p = defineProps({ m: { type: Object, required: true } });
 const VUES = [['24', '24 heures'], ['168', '7 jours'], ['profil', 'Profil par heure']];
 const vue = ref('24');
-const l = useLecture(() => `/meters/${enc(p.m.id)}/${vue.value === 'profil' ? 'profile?days=30' : `curve?hours=${vue.value}`}`, 60000);
+const l = useLecture(() => (vue.value === 'profil' ? `/meters/${enc(p.m.id)}/profile?days=30` : `/meters/${enc(p.m.id)}/curve?hours=${vue.value}`), 60000);
 const g = computed(() => {
   const v = l.v;
   if (!v) return null;

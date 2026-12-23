@@ -82,7 +82,7 @@ await partie('compteur', async () => {
   check('par Internet : ni adresse ni mot de passe', !champ(e, 'Adresse IP') && !champ(e, 'Mot de passe') && !champ(e, 'Le compteur est'));
   e.cliquer('texte:Nouvelle adresse'); await attendre(10); e.cliquer('texte:Confirmer la nouvelle adresse'); await e.jusqua(() => e.appel('POST /meters/:id/link'));
   await attendre(30);
-  check('nouvelle adresse : code remis à la fenêtre de raccordement', e.texte('#modal').includes('YAXM1-essai') || e.erreurs.some((x) => x.includes('Fenêtre inconnue : raccordement')), e.erreurs);
+  check('nouvelle adresse : code remis à la fenêtre de raccordement', e.texte('#modal h2').includes('Code de raccordement') && e.$$('#modal textarea').map((x) => x.value).join('|') === 'YAXM1-essai|wss://essai/m/x' && !e.erreurs.length, [e.texte('#modal').slice(0, 200), e.erreurs]);
   e.fermer();
 
   // Sans compteur : dit, ajout réservé à l'administrateur
@@ -285,6 +285,59 @@ await partie('qualite', async () => {
   e = await ouvrir({ page: 'energy-quality', api: { ...base, 'GET /power': { statut: 500, corps: { error: 'Lecture impossible' } } } });
   await e.jusqua(() => e.texte().includes('Lecture impossible'));
   check('courant illisible : dit, avec un nouvel essai', e.texte().includes('Lecture impossible') && e.$$('button').some((b) => b.textContent === 'Réessayer'));
+  e.fermer();
+});
+
+await partie('delestage', async () => {
+  const T = Date.now(), vue = (o = {}) => ({ mode: 'sim', startPct: 95, backPct: 80, holdMin: 2, pauseSec: 60, subscribedKw: 40, startKw: 38, backKw: 32, shedCount: 1,
+    items: [{ id: 'clim-salle-1', name: 'Climatiseur salle 1', building: 'Bâtiment A', room: 'Salle 1', priority: 1, powerW: 1450, online: true, lastCut: T - 60000, shed: true, manualUntil: null }, { id: 'lampe-hall', name: 'Lampe hall', building: '', room: '', priority: 3, powerW: 0, online: false, lastCut: null, shed: false, manualUntil: null }, { id: 'p', name: 'Pompe', building: '', room: '', priority: 3, powerW: 800, online: true, lastCut: null, shed: false, manualUntil: T + 600000 }],
+    decisions: [{ ts: T - 60000, kind: 'cut', sim: true, deviceId: 'clim-salle-1', name: 'Climatiseur salle 1', kw: 38.6, pct: 97 }, { ts: T - 900000, kind: 'on', sim: false, deviceId: 'p', name: 'Pompe', kw: 30, pct: 75, reason: 'puissance redescendue' }], limits: { cutsPerHour: 3, maxShedMin: 60, manualMin: 30 }, ...o });
+  let etat = vue();
+  const base = { 'GET /meters': compteurs(EN_LIGNE, { subscribedKw: 40 }), 'GET /meters/:id/shed': () => etat, 'POST /meters/:id/shed': ({ corps }) => (corps.startPct === '50' ? { statut: 400, corps: { error: 'Seuil de coupure invalide (60 à 100 %)' } } : (etat = { ...etat, ...corps })), 'POST /devices/:id/settings': { ok: true },
+    'GET /events': [{ ts: T, kind: 'shed', text: 'Simulation : le délestage aurait coupé Climatiseur salle 1', deviceId: 'clim-salle-1' }, { ts: T, kind: 'switch', text: 'Lampe allumée', deviceId: 'lampe-hall' }] };
+  let e = await ouvrir({ page: 'energy-load', role: 'manager', api: base });
+  await e.jusqua(() => e.$('#load-mode'));
+  check('délestage : mode, simulation, journal, puis le reste', titres(e) === 'Mode de délestage | Journal des événements | Événements récents | Seuils | Dernières décisions | Équipements délestables' && e.$$('.setting-row b').map((b) => b.textContent).join('|') === 'Mode|Simulation', titres(e));
+  check('simulation par défaut : ce qui serait coupé, sans « Simuler »', e.$('#load-mode').value === 'sim' && e.texte().includes('1 équipement serait coupé en ce moment : Climatiseur salle 1.') && e.texte().includes('En cours') && !e.$$('button').some((b) => b.textContent.trim() === 'Simuler'));
+  check('journal : délestage seulement', lire(panneau(e, 'Événements récents')).includes('aurait coupé') && !e.texte().includes('Lampe allumée'));
+  check('décisions : simulées et réelles distinguées', lire(panneau(e, 'Dernières décisions')).includes('Simulation : aurait coupé « Climatiseur salle 1 »38,6 kW appelés, 97 %') && lire(panneau(e, 'Dernières décisions')).includes('A rallumé « Pompe »puissance redescendue'), lire(panneau(e, 'Dernières décisions')));
+  check('équipements : priorité, puissance, état', e.$$('tbody tr').length === 3 && lire(e.$('tbody tr')).includes('1 450 W') && lire(e.$('tbody tr')).includes('Coupé (simulation)') && lire(e.$$('tbody tr')[1]).includes('–Hors ligne') && lire(e.$$('tbody tr')[2]).includes("Rallumé à la main, respecté jusqu'à"), e.$$('tbody tr').map(lire));
+  const s = panneau(e, 'Seuils'), ch = (t) => e.doc.getElementById([...s.querySelectorAll('label')].find((x) => x.textContent.startsWith(t)).htmlFor), envoyer = () => e.soumettre(s.querySelector('form'));
+  check('seuils : valeurs en kW, limites fixes', lire(s).includes('soit 38,0 kW') && lire(s).includes('soit 32,0 kW') && lire(s).includes('3 coupures par heure au plus'), lire(s));
+  e.remplir(ch('Seuil de coupure'), '50'); await attendre(10); check('seuils : kW suivent la saisie', lire(s).includes('soit 20,0 kW'));
+  envoyer(); await e.jusqua(() => lire(s).includes('invalide')); check('seuils refusés : message du serveur', lire(s).includes('Seuil de coupure invalide'));
+  e.remplir(ch('Seuil de coupure'), '90'); envoyer(); await e.jusqua(() => e.texte('#toast').includes('Seuils'));
+  check('seuils : corps envoyé, sans le mode', JSON.stringify(e.appel('POST /meters/:id/shed').corps) === JSON.stringify({ startPct: '90', backPct: '80', holdMin: '2', pauseSec: '60' }), e.appel('POST /meters/:id/shed').corps);
+  const n = () => e.appels.filter((a) => a.cle === 'POST /meters/:id/shed').length, avant = n();
+  e.remplir('#load-mode', 'on'); await attendre(30);
+  check('actif : confirmation d\'abord, équipements nommés, seuil en kW', n() === avant && e.$('#load-mode').value === 'sim' && e.texte('#modal').includes('De vrais équipements seront coupés au-dessus de 36,0 kW (90 % de la souscription) : Climatiseur salle 1, Lampe hall, Pompe'), e.texte('#modal'));
+  e.cliquer('texte:Annuler'); await attendre(30); check('actif annulé : rien envoyé, reste en simulation', n() === avant && e.$('#load-mode').value === 'sim');
+  e.remplir('#load-mode', 'on'); await attendre(30); e.soumettre(); await e.jusqua(() => e.$('#load-mode').value === 'on');
+  check('actif confirmé : mode seul envoyé', JSON.stringify(e.appel('POST /meters/:id/shed').corps) === '{"mode":"on"}' && e.texte('.head').includes('de vrais équipements') && e.texte().includes('1 équipement coupé en ce moment'));
+  e.remplir('#load-mode', 'off'); await e.jusqua(() => e.$('#load-mode').value === 'off');
+  check('désactivé : sans confirmation, équipements rallumés', e.appel('POST /meters/:id/shed').corps.mode === 'off' && e.texte('#toast').includes('rallumés'));
+  e.remplir('select[aria-label="Priorité de Climatiseur salle 1"]', '2'); await e.jusqua(() => e.appel('POST /devices/:id/settings'));
+  check('priorité : corps envoyé', e.appel('POST /devices/:id/settings').chemin === '/devices/clim-salle-1/settings' && JSON.stringify(e.appel('POST /devices/:id/settings').corps) === '{"shed":{"priority":2}}');
+  await attendre(40); e.remplir('select[aria-label="Priorité de Pompe"]', ''); await e.jusqua(() => e.appel('POST /devices/:id/settings').chemin.endsWith('/p/settings'));
+  check('retrait des équipements délestables', JSON.stringify(e.appel('POST /devices/:id/settings').corps) === '{"shed":null}');
+  check('délestage : aucune erreur', !e.erreurs.length, e.erreurs);
+  e.fermer();
+
+  etat = vue({ subscribedKw: null, items: [], decisions: [], shedCount: 0 });
+  e = await ouvrir({ page: 'energy-load', role: 'manager', api: { ...base, 'POST /devices/:id/settings': { statut: 409, corps: { error: 'Refusé' } } } });
+  await e.jusqua(() => e.$('#load-mode'));
+  check('sans souscription ni équipement : dit, abonnement proposé', e.texte().includes('le délestage ne décide jamais') && e.texte().includes('Aucune décision possible') && e.texte().includes('Aucun équipement délestable') && !lire(panneau(e, 'Seuils')).includes('soit'));
+  e.cliquer("texte:Renseigner l'abonnement"); await attendre(30); check('abonnement ouvert', e.texte('#modal').includes('Abonnement du compteur')); e.cliquer('texte:Annuler');
+  e.fermer();
+  etat = vue(); e = await ouvrir({ page: 'energy-load', role: 'manager', api: { ...base, 'POST /devices/:id/settings': { statut: 409, corps: { error: 'Module sans relais' } } } });
+  await e.jusqua(() => e.$('#load-mode')); e.remplir('select[aria-label="Priorité de Pompe"]', '1'); await e.jusqua(() => e.texte().includes('Module sans relais'));
+  check('priorité refusée : dite, ancienne valeur remise', e.texte().includes('Module sans relais') && e.$('select[aria-label="Priorité de Pompe"]').value === '3');
+  e.fermer();
+  e = await ouvrir({ page: 'energy-load', role: 'manager', api: { ...base, 'GET /meters': [] } });
+  check('sans compteur : dit, rien de réglable', e.texte().includes('sans compteur, il ne décide jamais') && !e.$('#load-mode') && !e.appels.some((a) => a.chemin.endsWith('/shed')));
+  e.fermer();
+  e = await ouvrir({ page: 'energy-load', role: 'operator', api: base });
+  check('opérateur : page fermée', e.win.location.hash !== '#energy-load' || !e.$('#load-mode'));
   e.fermer();
 });
 
