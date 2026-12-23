@@ -261,4 +261,46 @@ await partie('reports', async () => {
   e.fermer();
 });
 
+await partie('scheduled-reports', async () => {
+  const base = releve('/scheduled-reports'), t = Date.now();
+  const prog = (id, label, plus = {}) => ({ id, kind: 'bilan', freq: 'monthly', weekday: null, day: 1, hour: 8, site: null, meterId: '', formats: ['pdf'], recipients: ['g'], enabled: true, label, next: t + 86400000, period: 'mois écoulé', last: null, ...plus });
+  const V = { ...base, recipients: [{ id: 'g', name: 'Direction', channel: 'email', enabled: true, sites: [] }, { id: 'h', name: 'Sécurité', channel: 'telegram', enabled: false, sites: ['principal'] }],
+    programs: [prog('p1', 'Bilan et économies'), prog('p2', "Journal du contrôle d'accès", { kind: 'acces', freq: 'weekly', weekday: 1, hour: 7, formats: ['pdf', 'xlsx'], last: { at: t, ok: false, sent: 0, failed: 1, error: 'Serveur injoignable' } })] };
+  let ok = false;
+  const e = await ouvrir({ page: 'scheduled-reports', role: 'manager', api: { 'GET /scheduled-reports': V, 'POST /scheduled-reports': V, 'POST /scheduled-reports/:id': V, 'POST /scheduled-reports/:id/run': () => { const r = { ...V, last: ok ? { ok: true, sent: 1 } : { ok: false, error: 'Serveur injoignable' } }; ok = true; return r; }, 'DELETE /scheduled-reports/:id': { ...V, programs: [] } } });
+  await e.jusqua(() => e.$('tbody tr'));
+  check('tableau de la maquette : rapport, périodicité, statut', lignes(e, 'thead th').join('|') === 'Rapport|Périodicité|Statut' && lignes(e, 'tbody tr')[0] === 'Bilan et économiesMensuel · le 1 à 08:00Actif' && lignes(e, 'tbody tr')[1].includes('Hebdomadaire · lundi à 07:00Actif, dernier envoi en échec'), lignes(e, 'tbody tr'));
+  check('dernier résultat et prochain envoi dits', e.texte().includes('Serveur injoignable') && e.texte().includes('prochain envoi') && e.texte().includes('à Direction'));
+  e.cliquer('texte:Envoyer maintenant'); await attendre(20); check('envoyer : confirmation avant', fenetre(e).includes('part tout de suite à Direction') && !e.appel('POST /scheduled-reports/:id/run'));
+  e.soumettre(); await e.jusqua(() => fenetre(e).includes('Non envoyé : Serveur injoignable')); check('envoi en échec : dit, fenêtre ouverte', fenetre(e).includes('Non envoyé : Serveur injoignable'));
+  e.soumettre(); await fermee(e); check('envoi réussi', e.appel('POST /scheduled-reports/:id/run').chemin.endsWith('/p1/run') && e.doc.body.textContent.includes('Envoyé à 1 destinataire'));
+  e.cliquer(e.$('.main .setting-row .switch')); await e.jusqua(() => e.appel('POST /scheduled-reports/:id')); check('suspendre', pareil(e.appel('POST /scheduled-reports/:id').corps, { enabled: false }));
+  await attendre(20); e.cliquer('texte:Programmer un rapport'); await attendre(30); e.soumettre(); await attendre(20);
+  check('sans destinataire : refusé sur place ; pas d\'hebdomadaire pour un rapport de mois', fenetre(e).includes('Choisissez au moins un destinataire') && !e.appel('POST /scheduled-reports') && champ(e, 'Fréquence').options.length === 1);
+  e.remplir(champ(e, 'Rapport'), 'acces'); await attendre(20); e.remplir(champ(e, 'Fréquence'), 'weekly'); e.remplir(champ(e, 'Direction'), true); await attendre(20); e.remplir(champ(e, 'Excel'), true); await attendre(10); e.soumettre(); await fermee(e);
+  check('programme ajouté : corps attendu', pareil(e.appel('POST /scheduled-reports').corps, { kind: 'acces', freq: 'weekly', weekday: 1, day: 1, hour: 8, site: null, meterId: '', formats: ['pdf', 'xlsx'], recipients: ['g'] }), e.appel('POST /scheduled-reports').corps);
+  e.cliquer(e.$$('tbody .nom-lien')[1]); await attendre(30); check('modifier : programme repris', champ(e, 'Rapport').value === 'acces' && champ(e, 'Heure').value === '7' && champ(e, 'Excel').checked);
+  e.remplir(champ(e, 'Rapport'), 'compteur'); await attendre(20); e.soumettre(); await fermee(e);
+  check('rapport du compteur : mensuel, compteur choisi', e.appel('POST /scheduled-reports/:id').corps.freq === 'monthly' && e.appel('POST /scheduled-reports/:id').corps.meterId === 'compteur-compteur-principal' && e.appel('POST /scheduled-reports/:id').chemin.endsWith('/p2'), e.appel('POST /scheduled-reports/:id').corps);
+  e.cliquer(e.$$('tbody .nom-lien')[1]); await attendre(30); e.cliquer('texte:Retirer'); await attendre(10); e.cliquer('texte:Confirmer le retrait'); await fermee(e);
+  check('retrait confirmé, tableau vide', e.appel('DELETE /scheduled-reports/:id').chemin.endsWith('/p2') && e.texte().includes('Aucun rapport programmé.'));
+  check('aucune erreur', !e.erreurs.length, e.erreurs);
+  e.fermer();
+  const n = await ouvrir({ page: 'scheduled-reports', role: 'manager' }); await n.jusqua(() => n.$('table'));
+  check('aucun destinataire : dit à qui s\'adresser', n.texte().includes('Un administrateur peut en créer un') && n.trouver('texte:Programmer un rapport').disabled); n.fermer();
+});
+
+await partie('automation-history', async () => {
+  const t = Date.now(), evs = [['scenarios', 'scenario', 'Scénario « Soir »'], ['lampe-hall', 'auto-off', 'Lampe hall éteint automatiquement'], ['lampe-hall', 'on', 'Lampe hall allumé'], ['scenarios', 'site', 'Scénario ajouté'], ...Array.from({ length: 20 }, () => ['scenarios', 'error', 'Scénario en échec'])].map(([deviceId, kind, text], i) => ({ ts: t - i * 60000, deviceId, kind, text, detail: '' }));
+  const e = await ouvrir({ page: 'automation-history', role: 'manager', api: { 'GET /scenarios': SCENARIOS, 'GET /events': evs } });
+  await e.jusqua(() => e.$('tbody tr'));
+  check('douze événements d\'automatisation, pas les commandes à la main', e.$$('.event-row').length === 12 && !e.texte().includes('Lampe hall allumé') && !e.texte().includes('Scénario ajouté') && e.texte().includes('Voir tout'));
+  check('dernière exécution de chaque règle', lignes(e, 'tbody tr').some((x) => x.includes('Lumière du soir') && x.includes('En partie en échec : 2 équipements allumés, 1 en échec')), lignes(e, 'tbody tr'));
+  check('aucune erreur', !e.erreurs.length, e.erreurs);
+  e.fermer();
+  const n = await ouvrir({ page: 'automation-history', role: 'manager', api: { 'GET /scenarios': { ...SCENARIOS, scenarios: [] }, 'GET /events': [] } }); await n.jusqua(() => n.$('table'));
+  check('vide', n.texte().includes('Aucun événement') && n.texte().includes('Aucune règle')); n.fermer();
+  const o = await ouvrir({ page: 'automation-history', role: 'operator' }); check('opérateur : page fermée', !o.texte().includes('Historique des automatisations')); o.fermer();
+});
+
 fin();

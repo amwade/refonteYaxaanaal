@@ -69,4 +69,4 @@ export const SORTES = {
   reglages: ['Réglages et suivi', ['settings', 'site', 'user', 'admin', 'added', 'removed', 'import', 'ack']],
   comptes: ['Connexions et comptes', ['login', 'account']]
 };
-export const sorteDe = (e) => (e.deviceId === 'scenarios' && e.kind !== 'site' ? 'automatisations' : Object.keys(SORTES).find((k) => SORTES[k][1].includes(e.kind)) || 'reglages');
+export const sorteDe = (e) => (['scenarios', 'scenes'].includes(e.deviceId) && e.kind !== 'site' ? 'automatisations' : Object.keys(SORTES).find((k) => SORTES[k][1].includes(e.kind)) || 'reglages');
