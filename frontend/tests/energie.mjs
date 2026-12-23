@@ -1,6 +1,6 @@
 // Pages Énergie : vue d'ensemble, compteur principal, consommations, qualité électrique, délestage. Chaque action (requête et corps),
 // chaque refus affiché, chaque droit. Lancer après : node tests/outils/construire.mjs client supervision
-import { attendre, check, fin, ouvrir, releve } from './outils/ecran.mjs';
+import { attendre, check, compte, fin, ouvrir, releve } from './outils/ecran.mjs';
 
 const seulement = process.argv[2]; // node tests/energie.mjs compteur : une partie
 const partie = async (nom, faire) => { if (!seulement || seulement === nom) await faire(); };
@@ -228,6 +228,63 @@ await partie('consommations', async () => {
   await e.jusqua(() => panneau(e, "Répartition de l'énergie"));
   check('supervision : « Lecture seule », graphique seul puis historique', e.texte('.head') === 'ConsommationsLecture seule' && !panneau(e, 'Répartition de la puissance') && titres(e).startsWith('Consommation électrique | Énergie des équipements suivis') && !e.texte().includes('Télécharger'), titres(e));
   check('supervision : aucune erreur', !e.erreurs.length, e.erreurs);
+  e.fermer();
+});
+
+await partie('qualite', async () => {
+  const T = Date.now(), H = 3600000, P = releve('/power');
+  const evt = (o) => ({ id: `e${Math.random()}`, site: 'principal', siteName: 'Essai', end: T - 2 * H, open: false, startKnown: true, durationMs: 24 * 60000, devices: [{ id: 'a', name: 'Lampe hall' }, { id: 'b', name: 'Climatiseur' }], total: 2, minV: null, maxV: null, limit: null, restarts: [], start: T - 3 * H, ...o });
+  const courant = (o = {}) => ({ ...P, limits: { lowV: 207, highV: 253, restartDelaySec: 150, restartStepSec: 30 }, now: { voltage: 214.2, min: 205.1, max: 221, freq: 49.9, modules: 3 },
+    month: { cuts: 2, partial: 1, cutMs: 54 * 60000, longestMs: 30 * 60000, unknownStart: 1, low: 1, high: 2, reboots: 0, network: 0, restarts: 3 },
+    events: [evt({ kind: 'cut', label: 'Coupure de courant', restarts: [{ name: 'Climatiseur', result: 'ok', label: 'rallumé', at: T - 2 * H }] }), evt({ kind: 'cut', label: 'Coupure de courant', startKnown: false }), evt({ kind: 'low', label: 'Sous-tension', minV: 188.4, limit: 207, open: true, end: null }), evt({ kind: 'reboot', label: 'Redémarrage isolé', devices: [{ id: 'a', name: 'Lampe hall' }] })],
+    restart: { enabled: [{ id: 'b', name: 'Climatiseur', type: 'ac' }, { id: 'p', name: 'Pompe', type: 'pump' }], candidates: [{ id: 'c1', name: 'Clim salle 1' }, { id: 'c2', name: 'Clim salle 2' }], queue: [{ name: 'Climatiseur', due: T + 120000 }] }, ...o });
+  const journal = [{ ts: T, kind: 'power', text: 'Sous-tension : 188 V', deviceId: 'courant' }, { ts: T, kind: 'switch', text: 'Lampe allumée', deviceId: 'lampe-hall' }, { ts: T, kind: 'settings', text: 'Abonnement modifié', deviceId: 'compteur-compteur-principal' }];
+  const base = { 'GET /meters': compteurs(EN_LIGNE), 'GET /power': courant(), 'GET /events': journal, 'POST /settings': ({ corps }) => (corps.power.lowV < 150 ? { statut: 400, corps: { error: 'Seuil de sous-tension invalide (150 à 229 V)' } } : { ...releve('/config'), power: corps.power }), 'POST /power/restart': { done: ['Clim salle 1'], failed: [{ name: 'Clim salle 2', error: 'module injoignable' }], power: courant() } };
+  let e = await ouvrir({ page: 'energy-quality', role: 'manager', api: base });
+  await e.jusqua(() => panneau(e, 'Seuils et délais'));
+  check('qualité : compteur puis événements, comme la maquette', titres(e) === 'Compteur principal | Événements récents | Courant électrique | Coupures et tensions | Qualité des mesures | Redémarrage échelonné | Seuils et délais', titres(e));
+  check('événements : courant et compteur seulement', lire(panneau(e, 'Événements récents')).includes('Sous-tension') && lire(panneau(e, 'Événements récents')).includes('Abonnement modifié') && !lire(panneau(e, 'Événements récents')).includes('Lampe allumée'), lire(panneau(e, 'Événements récents')));
+  const c = lire(panneau(e, 'Courant électrique'));
+  check('courant : tension, fréquence, coupures du mois', c.includes('Normal') && c.includes('214 Vde 205 à 221 V') && c.includes('49,9 Hz') && c.includes('Coupures ce mois2au plus 54 min au total') && c.includes('La plus longue30 mindont 1 partielle') && c.includes('Tensions anormales3seuils 207 et 253 V') && c.includes('Climatiseurs rallumés32 en redémarrage'), c);
+  const j = lire(panneau(e, 'Coupures et tensions'));
+  check('journal : durée, équipements touchés, suite', j.includes('Coupure de courant · 24 min') && j.includes('les 2 équipements · Climatiseur rallumé à') && j.includes('au plus 24 min') && j.includes('passerelle arrêtée aussi'), j);
+  check('journal : sous-tension en cours, redémarrage isolé', j.includes('Sous-tension · 188 V au plus bas') && j.includes('en cours · seuil 207 V · Lampe hall, Climatiseur') && j.includes('Redémarrage isolé · Lampe hall'), j);
+  const r = () => lire(panneau(e, 'Redémarrage échelonné'));
+  check('redémarrage : retenus, file d\'attente, délais', r().includes('2,5 min après le retour puis un toutes les 30 s') && /ClimatiseurRallumé à \d\d:\d\d/.test(r()) && r().includes('PompeRetenu'), r());
+  e.cliquer('texte:Activer pour les 2 climatiseurs'); await attendre(10);
+  check('redémarrage : confirmation d\'abord', !e.appel('POST /power/restart') && r().includes('Confirmer : régler les 2 modules'));
+  e.cliquer('texte:Confirmer : régler les 2 modules'); await e.jusqua(() => r().includes('Non réglé'));
+  check('redémarrage : équipements envoyés, échec dit', JSON.stringify(e.appel('POST /power/restart').corps) === JSON.stringify({ ids: ['c1', 'c2'], on: true }) && r().includes('Non réglé : Clim salle 2 (module injoignable)') && e.texte('#toast').includes('Clim salle 1'), e.appel('POST /power/restart').corps);
+  const s = panneau(e, 'Seuils et délais'), ch = (t) => e.doc.getElementById([...s.querySelectorAll('label')].find((x) => x.textContent.startsWith(t)).htmlFor), envoyer = () => e.soumettre(s.querySelector('form'));
+  check('seuils : valeurs en service', [ch('Sous-tension').value, ch('Surtension').value, ch('Premier').value, ch('Puis').value].join('|') === '207|253|2,5|30');
+  e.remplir(ch('Sous-tension'), ''); envoyer(); await attendre(20);
+  check('seuils : champ vide refusé avant l\'envoi', !e.appel('POST /settings') && lire(s).includes('saisissez un nombre'));
+  e.remplir(ch('Sous-tension'), '140'); envoyer(); await e.jusqua(() => lire(s).includes('invalide'));
+  check('seuils refusés : message du serveur, saisie gardée', lire(s).includes('Seuil de sous-tension invalide') && ch('Sous-tension').value === '140');
+  e.remplir(ch('Sous-tension'), '200'); e.remplir(ch('Premier'), '1,5'); envoyer(); await e.jusqua(() => e.texte('#toast').includes('Seuils'));
+  check('seuils : corps envoyé', JSON.stringify(e.appel('POST /settings').corps) === JSON.stringify({ power: { lowV: 200, highV: 253, restartDelaySec: 90, restartStepSec: 30 } }), e.appel('POST /settings').corps);
+  check('qualité : aucune erreur', !e.erreurs.length, e.erreurs);
+  e.fermer();
+
+  e = await ouvrir({ page: 'energy-quality', role: 'operator', api: { ...base, 'GET /meters': [], 'GET /power': courant({ state: 'dark', since: T - H, darkWhy: 'coupure de courant ou panne du Wi-Fi', now: { voltage: null, min: null, max: null, freq: null, modules: 0 }, events: [], month: { ...courant().month, cuts: 0, partial: 0 }, restart: { enabled: [], candidates: [{ id: 'c1', name: 'Clim' }], queue: [] } }) } });
+  await e.jusqua(() => panneau(e, 'Courant électrique'));
+  const o = lire(panneau(e, 'Courant électrique'));
+  check('modules injoignables : dit, tension « – »', o.includes('Modules injoignables') && o.includes('Tous les modules sont injoignables depuis') && o.includes('Tension–aucune mesure') && o.includes('La plus longue–'), o);
+  check('rien à montrer : dit ; sans compteur, pas de mesures par phase', lire(panneau(e, 'Coupures et tensions')).includes('Aucune coupure') && !panneau(e, 'Qualité des mesures') && e.texte().includes('Aucun compteur sur ce site'));
+  check('opérateur : ni seuils ni activation', !panneau(e, 'Seuils et délais') && panneau(e, 'Redémarrage échelonné') && !panneau(e, 'Redémarrage échelonné').querySelector('button'));
+  e.fermer();
+  e = await ouvrir({ page: 'energy-quality', moi: compte('manager', { sites: ['local:principal'] }), api: base });
+  await e.jusqua(() => panneau(e, 'Redémarrage échelonné'));
+  check('gestionnaire limité à un site : ni seuils ni activation groupée (fermés par le serveur)', !panneau(e, 'Seuils et délais') && !e.texte().includes('Activer pour'));
+  e.fermer();
+  e = await ouvrir({ app: 'supervision', page: 'energy-quality' });
+  await e.jusqua(() => panneau(e, 'Courant électrique'));
+  check('supervision : lecture, ni événements de session, ni réglage', titres(e) === 'Compteur principal | Courant électrique | Coupures et tensions | Qualité des mesures' && !e.$$('.main form').length, titres(e));
+  check('supervision : aucune erreur', !e.erreurs.length, e.erreurs);
+  e.fermer();
+  e = await ouvrir({ page: 'energy-quality', api: { ...base, 'GET /power': { statut: 500, corps: { error: 'Lecture impossible' } } } });
+  await e.jusqua(() => e.texte().includes('Lecture impossible'));
+  check('courant illisible : dit, avec un nouvel essai', e.texte().includes('Lecture impossible') && e.$$('button').some((b) => b.textContent === 'Réessayer'));
   e.fermer();
 });
 

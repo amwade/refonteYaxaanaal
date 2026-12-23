@@ -24,9 +24,9 @@ const jour = useLecture(() => avecSite('/energy/chart?period=day&source=auto'), 
 const solaire = useLecture(() => (niveau.value ? avecSite('/solar') : ''), 60000);
 const production = computed(() => {
   const s = solaire.v;
-  return !s?.configured ? { v: '–', d: s ? 'Aucun compteur de production' : solaire.erreur || 'Lecture en cours' } : { v: s.todayKwh == null ? '–' : `${nf(s.todayKwh, 2)} kWh`, d: s.online ? "Aujourd'hui" : 'Compteur de production hors ligne' };
+  return !s?.configured ? { v: '–', d: s ? 'Aucun compteur de production' : solaire.erreur ? 'Lecture impossible' : 'Lecture en cours' } : { v: s.todayKwh == null ? '–' : `${nf(s.todayKwh, 2)} kWh`, d: s.online ? "Aujourd'hui" : 'Compteur de production hors ligne' };
 });
-const cout = computed(() => (jour.v?.cost != null ? { v: `${nf(jour.v.cost)} ${jour.v.currency}`, d: "Aujourd'hui, au tarif du site" } : { v: '–', d: jour.v ? 'Tarif du site non renseigné' : jour.erreur || 'Lecture en cours' }));
+const cout = computed(() => (jour.v?.cost != null ? { v: `${nf(jour.v.cost)} ${jour.v.currency}`, d: "Aujourd'hui, au tarif du site" } : { v: '–', d: jour.v ? 'Tarif du site non renseigné' : jour.erreur ? 'Lecture impossible' : 'Lecture en cours' }));
 const acces = computed(() => [['energy-tariffs', 'zap', 'Senelec et Woyofal'], ['energy-consumption', 'activity', 'Consommations'], ['energy-quality', 'warning', 'Qualité électrique'], ['energy-savings', 'leaf', 'Économies d’énergie']].filter(([p]) => visible(p)));
 </script>
 
