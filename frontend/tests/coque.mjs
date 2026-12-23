@@ -23,6 +23,10 @@ check('supervision sans session : ni cloche, ni interrupteur, ni alerte demandé
 check('supervision : vue réduite demandée partout', e.appels.length > 5 && !e.erreurs.length, e.erreurs);
 e.fermer();
 
+e = await ouvrir({ app: 'supervision', role: 'admin' });
+check('supervision avec session d\'administrateur : le profil dit son rôle, les menus restent ceux de l\'opérateur', e.texte('.profile').includes('Administrateur') && !menus(e).includes('Administration'), [e.texte('.profile'), menus(e)]);
+e.fermer();
+
 e = await ouvrir({ page: 'scenarios', role: 'manager' });
 check('ancienne adresse #scenarios : menu Automatisations', e.$('.nav-btn.active')?.textContent.includes('Automatisations'), e.$('.nav-btn.active')?.textContent);
 e.fermer();

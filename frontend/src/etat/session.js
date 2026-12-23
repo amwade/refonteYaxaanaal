@@ -12,6 +12,8 @@ export const niveau = computed(() => {
   if (!session.me) return 0;
   return SUPERVISION ? 1 : { operator: 1, manager: 2, admin: 3 }[session.me.role] || 1;
 });
+// Libellé du bouton de profil : sur la supervision, les droits sont ceux d'un opérateur au plus, mais le rôle affiché est celui du compte
+export const libelleProfil = computed(() => NIVEAUX[session.me ? { operator: 1, manager: 2, admin: 3 }[session.me.role] || 1 : 0]);
 export const droits = {
   get operer() { return niveau.value >= 1; },
   get gerer() { return niveau.value >= 2; },

@@ -204,6 +204,13 @@ if (!partie || partie === 'devices') {
   await e.jusqua(() => e.texte().includes('Compteur prépayé'));
   check('crédit bas d\'un autre site : signalé avec son nom', e.texte('.main').includes('Annexe · Compteur prépayé : 4,5 kWh restants'), e.texte('.main'));
   e.fermer();
+
+  e = await ouvrir({ page: 'dashboard', api: { 'GET /devices': parc(marche({ offHoursNow: true })), 'POST /devices/:id/switch': {} } });
+  await e.jusqua(() => e.texte('.offline-banner').includes('en marche hors horaires'));
+  e.cliquer(e.$$('.offline-banner .btn').find((b) => b.textContent.trim() === "Éteindre l'équipement")); await attendre(20);
+  check('bandeau hors horaires : « Éteindre » ouvre la confirmation', e.$$('#modal .coche').length === 1 && coche(e, 'Climatiseur').checked);
+  check('bandeau hors horaires : un seul arrêt', egal(await envoyer(e, 'POST /devices/:id/switch'), { on: false }) && e.appel('POST /devices/:id/switch').chemin === '/devices/clim-salle-1/switch');
+  propre('bandeau hors horaires', e); e.fermer();
 }
 
 if (!partie || partie === 'schedules') {

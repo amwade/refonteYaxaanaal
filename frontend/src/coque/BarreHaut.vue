@@ -6,7 +6,7 @@ import MenuPrincipal from './MenuPrincipal.vue';
 import { ouvrir } from '../ui/fenetres.js';
 import { S } from '../etat/magasin.js';
 import { nbAlertes } from '../etat/donnees.js';
-import { NIVEAUX, compteDistant, niveau } from '../etat/session.js';
+import { compteDistant, libelleProfil } from '../etat/session.js';
 import { choisirSite, iconeSite, site, siteId, sites, sousTitreSite } from '../etat/site.js';
 import { SANS_BATIMENT, batimentChoisi, batiments, choisirBatiment, sansBatiment } from '../etat/equipements.js';
 import { liaison } from './liaison.js';
@@ -27,7 +27,7 @@ function changer(e) { choisirSite(e.target.value); aller('dashboard'); }
     <div class="top-right">
       <span class="status" role="status"><span class="dot" :class="{ off: horsLigne }"></span>{{ etat }}</span>
       <button v-if="visible('notifications')" type="button" class="icon-btn" :aria-label="nbAlertes ? `Alertes : ${nbAlertes} à traiter` : 'Alertes'" @click="aller('notifications')"><Ico n="bell" :s="18" /><span v-if="nbAlertes" class="count">{{ nbAlertes > 99 ? '99+' : nbAlertes }}</span></button>
-      <button type="button" class="btn profile" aria-haspopup="dialog" @click="ouvrir('profil')"><Ico n="settings" :s="15" />{{ NIVEAUX[niveau] }} ▾</button>
+      <button type="button" class="btn profile" aria-haspopup="dialog" @click="ouvrir('profil')"><Ico n="settings" :s="15" />{{ libelleProfil }} ▾</button>
     </div>
   </header>
   <nav v-if="ui === 'home'" class="home-nav" aria-label="Navigation principale"><MenuPrincipal /></nav>
