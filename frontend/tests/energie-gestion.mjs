@@ -243,4 +243,35 @@ await partie('anomalies', async () => {
   e = await ouvrir({ app: 'supervision', page: 'anomalies', role: '', api }); check('supervision sans session : page fermée, rien demandé', !e.texte().includes('Anomalies de consommation') && !e.appels.some((x) => x.chemin.startsWith('/anomalies'))); e.fermer();
 });
 
+await partie('groupe', async () => {
+  const t = Date.now(), H = 3600000, g = { configured: true, state: 'run', since: t - 2 * H, settings: { enabled: true, deviceId: 'lampe-hall', deviceName: 'Lampe hall', inputId: 0, closedIsRunning: true, siteId: 'principal', offGridMin: 30, everyH: 250, initialH: 100, tankL: 200, lph: 5, warnH: 6 },
+    hours: { month: 12.4, total: 126 }, maintenance: { everyH: 250, doneAt: t - 60 * JOUR, remainingH: 124 }, fuel: { leftL: 136, leftH: 27.2, usedL: 64, levelL: 200, levelAt: t - 9 * JOUR, tankL: 200 },
+    runs: [{ start: t - 2 * H, end: null, cut: null, open: true }, { start: t - 3 * JOUR, end: t - 3 * JOUR + 38 * 60000, cut: true }, { start: t - 5 * JOUR, end: t - 5 * JOUR + H, cut: null, lost: true }] };
+  const api = { 'GET /generator': g, 'POST /generator/serviced': { ...g, maintenance: { everyH: 250, doneAt: t, remainingH: 250 } }, 'POST /generator/refill': g, 'POST /generator/settings': g };
+  let e = await ouvrir({ page: 'energy-generator', role: 'admin', api }); await e.jusqua(() => kpis(e).length === 4);
+  check('groupe : quatre chiffres de la maquette', kpis(e)[0].startsWith('ÉtatEn marcheContact inverseur') && kpis(e)[1] === 'Heures de marche126 hDont 12,4 h ce mois-ci' && kpis(e)[2] === 'Carburant estimé68 %Environ 136 L sur 200 L' && kpis(e)[3] === 'Prochain entretien124 hAvant maintenance', kpis(e));
+  const trs = e.$$('.main tbody tr').map(lire); check('groupe : marches et entretien', trs.length === 4 && trs[0].startsWith('Marche en cours2 h 00') && trs[0].includes('À déterminer à l\'arrêt') && trs[1].includes('38 min') && trs[1].includes('Coupure du réseau détectée') && trs[2].includes('(fin estimée)') && trs[3].startsWith('Entretien'), trs);
+  check('groupe : maintenance et interventions pour un administrateur', titres(e) === 'Maintenance | Entretien et carburant' && e.trouver('texte:Voir les interventions'), titres(e));
+  check('carburant : dit estimé', lire(panneau(e, 'Entretien et carburant')).includes('une estimation d\'après les heures de marche, pas une mesure'));
+  e.cliquer('texte:Entretien fait'); await attendre(20); check('entretien : confirmé d\'abord', !e.appel('POST /generator/serviced')); e.cliquer('texte:Confirmer l\'entretien'); await parti(e, 'POST /generator/serviced');
+  check('entretien : requête et chiffre à jour', corps(e, 'POST /generator/serviced') === '{}' && await e.jusqua(() => kpis(e)[3].includes('250 h')), kpis(e));
+  e.cliquer('texte:Noter le niveau'); await attendre(30); e.soumettre(); await attendre(20); check('niveau vide : refusé sans requête', erreur(e) === 'Saisissez le niveau relevé' && !e.appel('POST /generator/refill'));
+  e.remplir('#modal [name=levelL]', '150.5'); e.soumettre(); await parti(e, 'POST /generator/refill'); check('niveau : requête exacte', corps(e, 'POST /generator/refill') === '{"levelL":150.5}' && await ferme(e));
+  bouton(e, 'Réglages', '.main').click(); await attendre(30); e.remplir('#modal [name=offGridMin]', '45'); e.remplir('#modal [name=warnH]', ''); e.soumettre(); await parti(e, 'POST /generator/settings'); const c = e.appel('POST /generator/settings').corps;
+  check('réglages : requête complète', c.enabled === true && c.deviceId === 'lampe-hall' && c.inputId === 0 && c.closedIsRunning === true && c.offGridMin === 45 && c.warnH === '' && c.initialH === 100 && Object.keys(c).sort().join() === 'closedIsRunning,deviceId,enabled,everyH,initialH,inputId,lph,offGridMin,tankL,warnH' && await ferme(e), c);
+  check('groupe : aucune erreur', !e.erreurs.length, e.erreurs); e.fermer();
+  e = await ouvrir({ page: 'energy-generator', role: 'manager', api: { ...api, 'POST /generator/settings': refus(400, 'Numéro d\'entrée invalide'), 'POST /generator/serviced': refus(400, 'Intervalle non réglé') } }); await e.jusqua(() => kpis(e).length === 4);
+  check('gestionnaire : réglages, pas d\'interventions', e.trouver('texte:Réglages') && !e.trouver('texte:Voir les interventions'));
+  e.cliquer('texte:Entretien fait'); await attendre(20); e.cliquer('texte:Confirmer l\'entretien'); check('entretien refusé : affiché', await e.jusqua(() => e.texte().includes('Intervalle non réglé')));
+  bouton(e, 'Réglages', '.main').click(); await attendre(30); e.soumettre(); check('réglages refusés : affichés', await e.jusqua(() => erreur(e) === 'Numéro d\'entrée invalide')); e.fermer();
+  e = await ouvrir({ page: 'energy-generator', role: 'operator', api }); await e.jusqua(() => kpis(e).length === 4); check('opérateur : lecture seule', !interdits(e, 'Réglages', 'Entretien fait', 'Noter le niveau', 'Voir les interventions').length); e.fermer();
+  e = await ouvrir({ page: 'energy-generator', role: 'manager', api: { 'GET /generator': { ...g, state: 'unknown', since: null, maintenance: { everyH: 250, doneAt: null, remainingH: -12 }, fuel: null, runs: [] } } }); await e.jusqua(() => kpis(e).length === 4);
+  check('état inconnu : dit, jamais « arrêt »', kpis(e)[0].startsWith('ÉtatInconnu') && e.texte().includes('Aucune marche n\'est comptée tant que la lecture manque') && kpis(e)[2] === 'Carburant estimé–Niveau non saisi' && kpis(e)[3] === 'Prochain entretienÀ faireDépassé de 12 h', kpis(e)); e.fermer();
+  e = await ouvrir({ page: 'energy-generator', role: 'manager' }); await e.jusqua(() => kpis(e).length === 4); check('sans groupe : dit, configuration proposée', kpis(e)[0].startsWith('ÉtatNon configuré') && titres(e) === 'Aucun groupe suivi' && kpis(e)[1].includes('–') === !releve('/generator').hours, kpis(e));
+  e.cliquer('texte:Configurer le suivi'); await attendre(30); check('sans groupe : fenêtre de réglages', e.$('#modal [name=enabled]').checked && e.$$('#modal [name=deviceId] option').length === releve('/devices').length + 1); e.fermer();
+  e = await ouvrir({ app: 'supervision', page: 'energy-generator', role: '', api: { 'GET /generator': { configured: true, state: 'stop', since: null } } }); await e.jusqua(() => kpis(e).length);
+  check('supervision sans session : état seul', kpis(e).length === 1 && kpis(e)[0] === 'ÉtatÀ l\'arrêtContact inverseur' && !e.$('.main table') && !interdits(e, 'Réglages', 'Entretien fait', 'Noter le niveau', 'Voir les interventions', 'Configurer le suivi').length && !e.texte().includes('Lampe hall'), kpis(e)); e.fermer();
+  e = await ouvrir({ app: 'supervision', page: 'energy-generator', role: 'admin', api: { 'GET /generator': { configured: false, state: 'off', since: null } } }); await e.jusqua(() => kpis(e).length); check('supervision, sans groupe : dit, aucune commande', titres(e) === 'Aucun groupe suivi' && !e.trouver('texte:Configurer le suivi')); e.fermer();
+});
+
 fin();
