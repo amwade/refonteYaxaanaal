@@ -12,8 +12,9 @@ import FenTerminal from './FenTerminal.vue';
 import PageAcces from './PageAcces.vue';
 import PageAlarme from './PageAlarme.vue';
 import PagePointage from './PagePointage.vue';
+import PageSecurite from './PageSecurite.vue';
 
-export const pages = { intrusion: PageAlarme, access: PageAcces, attendance: PagePointage };
+export const pages = { security: PageSecurite, intrusion: PageAlarme, access: PageAcces, attendance: PagePointage };
 export const fenetres = {
   armer: FenArmer, 'ajouter-centrale': FenCentrale, 'lier-cameras': FenLierCameras, 'image-intrusion': FenImageIntrusion, 'ouvrir-porte': FenPorte, 'ajouter-terminal': FenTerminal, personne: FenPersonne,
   'corriger-pointage': FenCorriger, 'horaires-pointage': FenHoraires
