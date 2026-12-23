@@ -43,7 +43,7 @@ async function ajouter() {
   <FormFenetre reste large titre="Ajouter une caméra" texte="Toutes marques. La passerelle lit elle-même la marque, le modèle et les flux vidéo (ONVIF, sinon RTSP), et essaie la connexion avant l'ajout." :ok="groupe ? `Ajouter les ${nf(n)} caméras` : 'Détecter et ajouter'" :attente="groupe ? 'Ajout en cours…' : 'Connexion à la caméra…'" :annuler="e.etats.size ? 'Fermer' : 'Annuler'" :disabled="!possible" :envoyer="ajouter">
     <ChoixBoitier v-model="f.via" quoi="La caméra" />
     <section v-if="possible" class="recherche">
-      <div class="panel-head"><h3 class="no-margin">{{ f.via ? 'Caméras trouvées sur le site' : 'Caméras trouvées sur le réseau' }}</h3><Bouton ico="search" :occupe="e.cherche" :disabled="e.encours" @click="chercher">{{ e.cherche ? 'Recherche…' : 'Rechercher de nouveau' }}</Bouton></div>
+      <div class="panel-head vid-titre"><h3 class="no-margin">{{ f.via ? 'Caméras trouvées sur le site' : 'Caméras trouvées sur le réseau' }}</h3><Bouton ico="search" :occupe="e.cherche" :disabled="e.encours" @click="chercher">{{ e.cherche ? 'Recherche…' : 'Rechercher de nouveau' }}</Bouton></div>
       <p class="small" role="status">{{ etat }}</p>
       <div v-if="utilisables.length > 1" class="rang"><Bouton :disabled="e.encours" @click="toutCocher">{{ tout ? 'Tout désélectionner' : `Tout sélectionner (${nf(utilisables.length)})` }}</Bouton><span class="small">{{ n ? `${nf(n)} ${plural(n, 'cochée')}` : '' }}</span></div>
       <div v-if="e.res" class="defile">

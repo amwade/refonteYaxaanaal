@@ -1,7 +1,7 @@
 /* Mur de caméras : variables et composants de l'interface Nexus, sur toute la hauteur de l'écran */
 .shell.mur{display:flex;flex-direction:column;gap:12px;min-height:0;height:100vh;height:100dvh;padding:12px 14px;box-sizing:border-box}
 .mur *{box-sizing:border-box}
-.mur-h{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
+.mur-h{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .mur-h h1{font-size:19px;letter-spacing:-.3px;margin:0}
 .mur-h .segment{min-width:38px;min-height:36px;padding:5px 11px}
 .mur-h .btn[aria-pressed=true]{background:var(--active);color:var(--accent)}

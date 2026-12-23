@@ -6,7 +6,7 @@
 .vid-lien .code-clair{margin-top:6px}
 .vid-suite{display:block;margin-top:4px}
 .vid-coche{padding:8px}
-.vid-ancre{outline:0;scroll-margin-top:12px}
+.vid-ancre,.vid-ancre:focus-visible{outline:0!important;scroll-margin-top:12px}
 #modal .vid-gauche{margin-right:auto}
 #modal .rang .btn+.btn{margin-left:0}
 .vid-niveau{display:flex;justify-content:space-between;gap:10px}
@@ -35,3 +35,14 @@
 .vid-vehicule .btn{margin-bottom:13px}
 .vid-colonnes{margin-bottom:10px}
 @media(max-width:760px){.vid-vehicule{grid-template-columns:minmax(0,1fr)}.vid-grille{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.vid-titre{flex-wrap:wrap}
+.vid-filtres select{max-width:260px}
+/* Téléphone : les filtres et les quatre colonnes de choix tiennent dans la largeur */
+@media(max-width:600px){
+  .vid-filtres input{flex-basis:100%}
+  .vid-filtres select{max-width:100%}
+  .vid-choix th,.vid-choix td{padding:10px 3px}
+  .vid-choix th{font-size:11px;letter-spacing:0;text-transform:none}
+  .vid-choix td.texte{white-space:normal;overflow-wrap:anywhere;min-width:84px}
+  .vid-choix .vid-coche{padding:10px 8px}
+}
