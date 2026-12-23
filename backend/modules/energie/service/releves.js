@@ -2,13 +2,14 @@
 // Relevé des modules et suivi des changements de relais
 
 exports.fonctions = (app) => {
-app.extractSample = function extractSample(statusRpc, switchId) {
-  const relay = statusRpc[`switch:${switchId}`];
-  const sw = relay || statusRpc[`pm1:${switchId}`] || {};
+// comp : « light » (variateur, traité comme un relais) ou « cover » (volet : ni relais, ni état allumé ou éteint)
+app.extractSample = function extractSample(statusRpc, switchId, comp = '') {
+  const cover = comp === 'cover', relay = cover ? null : statusRpc[`${comp || 'switch'}:${switchId}`];
+  const sw = relay || statusRpc[`${cover ? 'cover' : 'pm1'}:${switchId}`] || {};
   const timerEndsAt = sw.timer_started_at && sw.timer_duration ? Math.round((sw.timer_started_at + sw.timer_duration) * 1000) : null;
   return {
     relay: Boolean(relay),
-    output: relay ? sw.output : undefined,
+    output: relay ? sw.output : cover ? null : undefined,
     source: sw.source,
     apower: sw.apower ?? 0,
     voltage: sw.voltage ?? null,
@@ -26,6 +27,28 @@ app.extractSample = function extractSample(statusRpc, switchId) {
   };
 };
 ;
+
+// Intensité d'un variateur (0 à 100) : null si le module ne la donne pas
+app.readLevel = (raw, n) => { const v = raw?.[`light:${n}`]?.brightness; return typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(100, Math.round(v))) : null; };
+// Volet : état et position (100 = ouvert). Position inconnue tant que le module n'est pas calibré ; un état non prévu reste inconnu
+const COVER_STATES = new Set(['open', 'closed', 'opening', 'closing', 'stopped']);
+app.readCover = (raw, n) => {
+  const c = raw?.[`cover:${n}`];
+  if (!c) return null;
+  const canPosition = c.pos_control === true, p = c.current_pos;
+  return { state: COVER_STATES.has(c.state) ? c.state : null, position: canPosition && typeof p === 'number' && Number.isFinite(p) ? Math.max(0, Math.min(100, Math.round(p))) : null, canPosition };
+};
+// Équipement ajouté par Internet : ce que le module commande n'est connu qu'à sa première réponse
+app.learnComp = function learnComp(dev, raw) {
+  const { cfg } = dev, n = cfg.switchId ?? 0;
+  if (cfg.comp || cfg.meterOnly || !app.isLink(cfg.host) || raw[`switch:${n}`] || raw[`pm1:${n}`]) return;
+  const comp = raw[`light:${n}`] ? 'light' : raw[`cover:${n}`] ? 'cover' : '';
+  if (!comp) return;
+  cfg.comp = comp;
+  delete cfg.copyOffs; // choisie avant le raccordement : la copie des arrêts n'existe que pour un relais
+  dev.client = app.deviceClient(cfg);
+  app.saveConfig();
+};
 
 // Horloge et plannings du module (lib/arrets-module.js) : décalage de son heure locale (sys.utc_offset ; à défaut, déduit de
 // sys.time et sys.unixtime, au quart d'heure), heure connue ou non (unixtime null tant qu'il ne l'a pas reprise d'Internet),
@@ -58,9 +81,13 @@ app.pollDevice = async function pollDevice(dev) {
     dev.pollDone = seq;
     const wasOnline = dev.online;
     const prev = dev.status, prevOutput = prev?.output;
-    const s = app.extractSample(raw, dev.cfg.switchId ?? 0);
-    if (!s.relay) s.output = (s.apower || 0) >= (dev.cfg.onThresholdW ?? 3); // mesure seule : « en marche » d'après la puissance
-    dev.channels = app.compIds(raw, 'switch');
+    app.learnComp(dev, raw);
+    const comp = dev.cfg.comp || '', canal = dev.cfg.switchId ?? 0;
+    const s = app.extractSample(raw, canal, comp);
+    dev.level = comp === 'light' ? app.readLevel(raw, canal) : null;
+    dev.cover = comp === 'cover' ? app.readCover(raw, canal) : null;
+    if (!s.relay && comp !== 'cover') s.output = (s.apower || 0) >= (dev.cfg.onThresholdW ?? 3); // mesure seule : « en marche » d'après la puissance
+    dev.channels = app.compIds(raw, comp || 'switch');
     dev.sys = app.moduleClock(raw.sys);
     dev.inputs = app.readInputs(raw);
     s.ts = Date.now();
@@ -115,7 +142,10 @@ app.readInputs = (raw) => Object.fromEntries(Object.keys(raw || {}).filter((k) =
 app.compIds = (raw, kind) => Object.keys(raw || {}).filter((k) => new RegExp(`^${kind}:\\d+$`).test(k))
   .map((k) => Number(k.split(':')[1])).sort((a, b) => a - b);
 // Un relais commandable ? (inconnu avant la première lecture : on se fie à la configuration)
-app.hasRelay = (dev) => !dev.cfg.meterOnly && dev.status?.relay !== false;
+// Un variateur compte comme un relais, un volet jamais
+app.hasRelay = (dev) => !dev.cfg.meterOnly && dev.cfg.comp !== 'cover' && dev.status?.relay !== false;
+// Vrai relais seulement : réglage de démarrage et plannings du module n'existent pas de la même façon sur un variateur
+app.hasSwitch = (dev) => app.hasRelay(dev) && !dev.cfg.comp;
 // Appareils de la plateforme sur le même Shelly (même adresse), relais n
 app.sameShelly = (host, n, via = '') => [...app.devices.values()].find((d) => d.cfg.host === host && (d.cfg.via || '') === (via || '') && (d.cfg.switchId ?? 0) === n);
 ;

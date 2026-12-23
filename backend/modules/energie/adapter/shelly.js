@@ -105,6 +105,8 @@ class ShellyClient {
     const text = await res.text();
     let body = null;
     try { body = JSON.parse(text); } catch { /* pas la réponse d'un module */ }
+    // Commande d'un variateur ou d'un volet : le module répond « null » quand il l'a acceptée (documentation du fabricant)
+    if (body === null && res.ok && text.trim() === 'null' && /^\/rpc\/(Light|Cover)\./.test(uri)) return { res, body: {} };
     if (!body || typeof body !== 'object') throw this.notModule();
     return { res, body };
   }

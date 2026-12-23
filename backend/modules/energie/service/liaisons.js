@@ -3,6 +3,7 @@
 const net = require('net');
 const crypto = require('crypto');
 const { ShellyClient } = require('../adapter/shelly');
+const { DimmerClient } = require('../adapter/variateur');
 const { LinkHub } = require('../adapter/liens');
 const { makeCode: makeLinkCode } = require('../adapter/raccordement');
 
@@ -38,8 +39,13 @@ app.linkInfo = function linkInfo(req, token, name) {
   const fp = der ? crypto.createHash('sha256').update(der).digest('base64url') : null;
   return { linkUrl: url, linkCode: makeLinkCode({ url, fp, name }), linkCa: Boolean(fp), linkLocal: app.localOnlyHost(app.linkHost(req)) };
 };
-app.registerDevice = function registerDevice(cfg) {
+// Accès au module d'un équipement : réseau local, boîtier de site ou liaison par Internet ; un variateur a ses propres méthodes
+app.deviceClient = function deviceClient(cfg) {
   const client = app.isLink(cfg.host) ? app.liens.client(app.linkIdOf(cfg.host)) : new ShellyClient({ host: cfg.host, password: cfg.password, via: cfg.via });
+  return cfg.comp === 'light' ? new DimmerClient(client) : client;
+};
+app.registerDevice = function registerDevice(cfg) {
+  const client = app.deviceClient(cfg);
   app.devices.set(cfg.id, { cfg, client, info: null, status: null, online: false, lastError: null, lastSeen: null });
 };
 };

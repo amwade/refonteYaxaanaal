@@ -32,7 +32,7 @@ exports.courant = async (app, ctx) => {
         for (const id of ids) { // un module après l'autre (un seul refus de mot de passe par module, jamais de boucle)
           const dev = app.devices.get(id);
           if (Boolean(dev.cfg.restartAfterCut) === on) continue;
-          if (!app.hasRelay(dev)) { failed.push({ name: dev.cfg.name, error: 'module sans relais' }); continue; }
+          if (!app.hasSwitch(dev)) { failed.push({ name: dev.cfg.name, error: dev.cfg.comp === 'light' ? 'un variateur ne peut pas être redémarré de façon échelonnée' : 'module sans relais' }); continue; }
           try { await app.setRestartAfterCut(dev, on, actor); done.push(dev.cfg.name); } catch (e) { failed.push({ name: dev.cfg.name, error: e.message }); }
         }
         if (done.length) { app.config.devices = app.config.devices.map((d) => app.devices.get(d.id)?.cfg || d); app.saveConfig(); }

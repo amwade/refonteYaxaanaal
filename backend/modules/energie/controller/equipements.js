@@ -3,7 +3,15 @@
 const { ShellyClient } = require('../adapter/shelly');
 const { discoverModules } = require('../../recherche/adapter/decouverte-appareils');
 const { checkPlanning, describePlanning } = require('../service/plannings');
+const { COMP_LABEL } = require('../service/equipements');
 const { SUIVANT } = require('../../../core/controller/suivant');
+
+// Nombre entier de min à max ; un booléen, un vide ou un texte qui n'est pas un nombre est refusé (null)
+const whole = (v, min, max) => {
+  const n = typeof v === 'number' || (typeof v === 'string' && v.trim()) ? Number(v) : NaN;
+  return Number.isInteger(n) && n >= min && n <= max ? n : null;
+};
+const COVER_ACTIONS = { open: ['Cover.Open', 'ouverture'], close: ['Cover.Close', 'fermeture'], stop: ['Cover.Stop', 'arrêt'] };
 
 exports.equipements = async (app, ctx) => {
   const { req, res, url, parts, sess, actor, M, full, deny, can, refuse } = ctx;
@@ -52,24 +60,25 @@ exports.equipements = async (app, ctx) => {
         try { info = await client.getDeviceInfo(); raw = await client.getStatus(); } catch (e) {
           return app.send(res, 502, { error: `Connexion impossible : ${e.message.charAt(0).toLowerCase()}${e.message.slice(1).replace(/\.?$/, '.')}` });
         }
-        const relays = app.compIds(raw, 'switch');
-        let chans = relays.length ? relays : app.compIds(raw, 'pm1');
+        // Une seule sorte de canal par module : relais d'abord, puis variateur, volet, et mesure seule
+        const kind = ['switch', 'light', 'cover', 'pm1'].find((k) => app.compIds(raw, k).length);
+        let chans = kind ? app.compIds(raw, kind) : [];
         if (!chans.length) {
-          return app.send(res, 422, { error: "Ce module n'a ni relais ni mesure de puissance pris en charge (volet roulant, compteur triphasé ou capteur). Un compteur triphasé s'ajoute dans « Compteur général » (Domotique et énergie)" });
+          return app.send(res, 422, { error: "Ce module n'a ni relais, ni variateur, ni volet, ni mesure de puissance pris en charge (compteur triphasé ou capteur). Un compteur triphasé s'ajoute dans « Compteur général » (Domotique et énergie)" });
         }
         if (b.switchId !== undefined && b.switchId !== null && b.switchId !== '') {
           const n = Number(b.switchId);
-          if (!chans.includes(n)) return app.send(res, 400, { error: `Ce module n'a pas de relais n° ${n + 1}` });
+          if (!chans.includes(n)) return app.send(res, 400, { error: `Ce module n'a pas de ${COMP_LABEL[kind] || 'relais'} n° ${n + 1}` });
           chans = [n];
         }
         const fresh = chans.filter((n) => !app.sameShelly(b.host, n, via));
         if (!fresh.length) {
-          return app.send(res, 409, { error: `Ce module est déjà enregistré${chans.length > 1 ? ', avec tous ses relais' : ''} : ${app.sameShelly(b.host, chans[0], via).cfg.name}` });
+          return app.send(res, 409, { error: `Ce module est déjà enregistré${chans.length > 1 ? `, avec tous ses ${kind === 'light' ? 'variateurs' : kind === 'cover' ? 'volets' : 'relais'}` : ''} : ${app.sameShelly(b.host, chans[0], via).cfg.name}` });
         }
         // Un module de mesure peut déjà servir de compteur général ou de source solaire : son énergie serait comptée deux fois
         const metered = [...app.meters.list(), ...app.solar.list()].find((c) => c.host === b.host && (c.via || '') === via);
         if (metered) return app.send(res, 409, { error: `Ce module est déjà enregistré comme compteur : ${metered.name}` });
-        const added = app.addShellyChannels({ host: b.host, password: b.password || '', type: b.type, room: b.room, building: b.building, site, meterOnly: !relays.length, via },
+        const added = app.addShellyChannels({ host: b.host, password: b.password || '', type: b.type, room: b.room, building: b.building, site, meterOnly: kind === 'pm1', via, comp: COMP_LABEL[kind] ? kind : '' },
           String(b.name || info.name || info.id).trim(), fresh, chans.length, actor);
         await Promise.all(added.map((x) => app.pollDevice(app.devices.get(x))));
         const list = added.map((x) => app.publicDevice(app.devices.get(x)));
@@ -125,7 +134,7 @@ exports.equipements = async (app, ctx) => {
           if ([...app.devices.values()].some((d) => d.cfg.host === it.address)) throw app.httpError(409, 'Un autre module est déjà enregistré à cette adresse');
           for (const d of group) {
             d.cfg.host = it.address;
-            d.client = new ShellyClient({ host: it.address, password: d.cfg.password });
+            d.client = app.deviceClient(d.cfg);
           }
           app.saveConfig();
           app.logEvent(dev.cfg.id, 'admin', `${group.map((d) => d.cfg.name).join(', ')} : nouvelle adresse du module`, `${old} → ${it.address}`, actor);
@@ -149,7 +158,7 @@ exports.equipements = async (app, ctx) => {
           await client.getStatus();
         } catch (e) { return app.send(res, e.busy ? 429 : e.auth ? 400 : 502, { error: e.message }); } // jamais 401 : réservé à la session
         const group = [...app.devices.values()].filter((d) => app.hostKey(d.cfg) === app.hostKey(dev.cfg));
-        for (const d of group) { d.cfg.password = password; d.client = new ShellyClient({ host: d.cfg.host, password, via: d.cfg.via }); }
+        for (const d of group) { d.cfg.password = password; d.client = app.deviceClient(d.cfg); }
         app.saveConfig();
         app.logEvent(dev.cfg.id, 'admin', `${group.map((d) => d.cfg.name).join(', ')} : mot de passe du module enregistré`, '', actor);
         await Promise.all(group.map((d) => app.pollDevice(d).catch(() => {})));
@@ -169,14 +178,53 @@ exports.equipements = async (app, ctx) => {
       if (parts[3] === 'channels' && M === 'POST') {
         if (!can('admin')) return refuse('admin');
         const fresh = (dev.channels || []).filter((n) => !app.sameShelly(dev.cfg.host, n, dev.cfg.via));
-        if (!app.hasRelay(dev) || !fresh.length) return app.send(res, 409, { error: 'Tous les relais de ce module sont déjà sur la plateforme' });
-        const base = dev.cfg.name.replace(/\s+(?:—\s+relais \d+|\(relais \d+\))$/, ''); // ancien nom « X — relais 1 » accepté
-        const added = app.addShellyChannels({ host: dev.cfg.host, password: dev.cfg.password || '', type: dev.cfg.type, room: dev.cfg.room, building: dev.cfg.building, site: dev.cfg.site || null, via: dev.cfg.via }, base, fresh, dev.channels.length, actor);
+        if (!(app.hasRelay(dev) || dev.cfg.comp === 'cover') || !fresh.length) return app.send(res, 409, { error: dev.cfg.comp === 'cover' ? 'Tous les volets de ce module sont déjà sur la plateforme' : 'Tous les relais de ce module sont déjà sur la plateforme' });
+        const base = dev.cfg.name.replace(/\s+(?:—\s+relais \d+|\((?:relais|variateur|volet) \d+\))$/, ''); // ancien nom « X — relais 1 » accepté
+        const added = app.addShellyChannels({ host: dev.cfg.host, password: dev.cfg.password || '', type: dev.cfg.type, room: dev.cfg.room, building: dev.cfg.building, site: dev.cfg.site || null, via: dev.cfg.via, comp: dev.cfg.comp || '' }, base, fresh, dev.channels.length, actor);
         await Promise.all(added.map((x) => app.pollDevice(app.devices.get(x))));
         return app.send(res, 201, { added: added.map((x) => app.publicDevice(app.devices.get(x))) });
       }
 
-      const noRelay = () => app.send(res, 409, { error: `${dev.cfg.name} : ce module mesure sans relais, il ne peut pas être allumé ni éteint à distance` });
+      const noRelay = () => app.send(res, 409, { error: dev.cfg.comp === 'cover' ? `${dev.cfg.name} est un volet : il s'ouvre et se ferme, il ne peut être ni allumé, ni éteint, ni programmé`
+        : `${dev.cfg.name} : ce module mesure sans relais, il ne peut pas être allumé ni éteint à distance` });
+      const dimmer = dev.cfg.comp === 'light';
+      // Commande qui ne change pas l'état allumé ou éteint (intensité, volet). Un seul essai : une commande physique n'est jamais relancée. L'auteur est posé
+      // avant l'appel comme pour un relais, puis retiré : il ne doit pas signer un changement fait plus tard à l'interrupteur mural.
+      const command = async (method, params, kind, text) => {
+        const before = dev.pendingBy, mine = { who: actor, origin: 'remote', at: Date.now() };
+        dev.pendingBy = mine;
+        try {
+          await dev.client.call(method, { id: dev.cfg.switchId ?? 0, ...params });
+          app.logEvent(id, kind, text, '', actor);
+          await app.pollDevice(dev);
+          return app.send(res, 200, app.publicDevice(dev));
+        } catch (e) { return app.send(res, 502, { error: e.message }); }
+        finally { if (dev.pendingBy === mine) dev.pendingBy = before || null; }
+      };
+      // POST /api/devices/:id/level { brightness: 1..100, code? } : intensité d'un variateur, allumé ou éteint
+      if (parts[3] === 'level' && !parts[4] && M === 'POST') {
+        if (!can('operate')) return refuse('operate');
+        if (!dimmer) return app.send(res, 409, { error: `${dev.cfg.name} n'a pas de variateur : son intensité ne se règle pas` });
+        const b = await app.readBody(req), brightness = whole(b.brightness, 1, 100);
+        if (brightness === null) return app.send(res, 400, { error: 'Intensité invalide (1 à 100 %)' });
+        const refus = app.checkControlCode(dev, b.code, actor);
+        if (refus) return app.send(res, refus.status, refus.body);
+        return command('Light.Set', { brightness }, 'level', `Intensité de ${dev.cfg.name} réglée à ${brightness} %`);
+      }
+      // POST /api/devices/:id/cover { action: open|close|stop } ou { position: 0..100 }, code? : volet
+      if (parts[3] === 'cover' && !parts[4] && M === 'POST') {
+        if (!can('operate')) return refuse('operate');
+        if (dev.cfg.comp !== 'cover') return app.send(res, 409, { error: `${dev.cfg.name} n'est pas un volet` });
+        const b = await app.readBody(req), byPosition = b.position !== undefined && b.action === undefined;
+        const position = byPosition ? whole(b.position, 0, 100) : null, action = !byPosition && b.position === undefined && Object.hasOwn(COVER_ACTIONS, b.action) ? COVER_ACTIONS[b.action] : null;
+        if (position === null && !action) return app.send(res, 400, { error: 'Commande de volet invalide : ouvrir, fermer, arrêter, ou une position de 0 à 100 %' });
+        const refus = app.checkControlCode(dev, b.code, actor);
+        if (refus) return app.send(res, refus.status, refus.body);
+        if (action) return command(action[0], {}, 'cover', `${dev.cfg.name} : ${action[1]} du volet`);
+        if (!dev.cover) return app.send(res, 502, { error: `${dev.cfg.name} : le module n'a pas encore répondu` });
+        if (!dev.cover.canPosition) return app.send(res, 409, { error: `${dev.cfg.name} : volet non calibré, il s'ouvre et se ferme mais ne va pas à une position. Lancez la calibration depuis l'interface du module` });
+        return command('Cover.GoToPosition', { pos: position }, 'cover', `${dev.cfg.name} : volet demandé à ${position} %`);
+      }
       // POST /api/devices/:id/switch  { on: true|false }
       if (parts[3] === 'switch' && M === 'POST') {
         if (!app.hasRelay(dev)) return noRelay();
@@ -200,8 +248,9 @@ exports.equipements = async (app, ctx) => {
         if (!dev.status?.output) return app.send(res, 409, { error: "L'équipement est déjà éteint" });
         try {
           const sid = dev.cfg.switchId ?? 0;
-          if (minutes > 0) await dev.client.call('Switch.Set', { id: sid, on: true, toggle_after: Math.round(minutes * 60) });
-          else await dev.client.call('Switch.Set', { id: sid, on: true });
+          const set = dimmer ? 'Light.Set' : 'Switch.Set';
+          if (minutes > 0) await dev.client.call(set, { id: sid, on: true, toggle_after: Math.round(minutes * 60) });
+          else await dev.client.call(set, { id: sid, on: true });
           // arrêt par cette minuterie compté dans les économies (pollDevice : source « timer »)
           dev.timerByPlatform = minutes > 0 ? { minutes, until: Date.now() + Math.round(minutes * 60) * 1000 } : null;
           app.logEvent(id, 'timer', minutes > 0 ? `Arrêt de ${dev.cfg.name} programmé dans ${minutes} min` : `Minuterie de ${dev.cfg.name} annulée`, '', actor);
@@ -217,6 +266,7 @@ exports.equipements = async (app, ctx) => {
         let planning;
         try { planning = checkPlanning(b.planning); } catch (e) { return app.send(res, e.status || 400, { error: e.message }); }
         if (planning && !app.hasRelay(dev)) return noRelay();
+        if (b.copyOffs && dimmer) return app.send(res, 409, { error: `${dev.cfg.name} est un variateur : la copie des arrêts dans le module n'est possible que pour un relais` });
         // copyOffs : copier aussi les arrêts dans le module (lib/arrets-module.js), choix de l'utilisateur pour cet équipement
         const copy = 'copyOffs' in b && app.hasRelay(dev) ? Boolean(b.copyOffs) : (dev.cfg.copyOffs ?? null);
         const planChanged = JSON.stringify(dev.cfg.planning || null) !== JSON.stringify(planning);
@@ -240,6 +290,7 @@ exports.equipements = async (app, ctx) => {
         const b = await app.readBody(req);
         if ('restartAfterCut' in b && Boolean(b.restartAfterCut) !== Boolean(dev.cfg.restartAfterCut)) {
           if (b.restartAfterCut && !app.hasRelay(dev)) return noRelay();
+          if (b.restartAfterCut && dimmer) return app.send(res, 409, { error: `${dev.cfg.name} est un variateur : le redémarrage échelonné n'est possible que pour un relais` });
           try { await app.setRestartAfterCut(dev, Boolean(b.restartAfterCut), actor); } catch (e) { return app.send(res, 502, { error: `${dev.cfg.name} : réglage du module impossible (${e.message})` }); }
         }
         if ('autoOffAt' in b) {
@@ -253,7 +304,7 @@ exports.equipements = async (app, ctx) => {
         }
         if ('controlCode' in b) {
           if (!can('admin')) return refuse('admin');
-          if (b.controlCode !== null && b.controlCode !== '' && !app.hasRelay(dev)) return noRelay();
+          if (b.controlCode !== null && b.controlCode !== '' && !app.hasRelay(dev) && dev.cfg.comp !== 'cover') return noRelay();
           try { app.setControlCode(dev, b.controlCode === undefined ? null : b.controlCode, actor); } catch (e) { return app.send(res, e.status || 400, { error: e.message }); }
         }
         if (typeof b.type === 'string' && b.type && !app.TYPE_LABEL[b.type]) return app.send(res, 400, { error: "Type d'équipement inconnu" });
