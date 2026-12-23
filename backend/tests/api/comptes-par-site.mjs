@@ -115,6 +115,10 @@ try {
   check('rattacher à son site un module d\'un autre site : 403', r.status === 403, r.body);
   r = await call(L, 'POST', '/local-sites', { name: 'Autre', hours: 'same' });
   check('ajout d\'un site : 403', r.status === 403, r.body);
+  r = await call(L, 'POST', '/settings', { site: siteB });
+  check('réponse des réglages : le site permis seulement', r.status === 200 && r.body.sites.length === 1 && r.body.sites[0].id === siteB && r.body.siteName === 'Annexe limitée', r.body);
+  r = await call(L, 'POST', `/local-sites/${siteB}/attach`, { ids: ['clim-salle-1'] });
+  check('réponse d\'un rattachement : le site permis seulement', r.status === 200 && r.body.sites.every((s) => s.id === siteB) && r.body.items.length > 0 && r.body.items.every((x) => x.site === siteB), r.body);
 
   // ---------- Exports ----------
   r = await call(L, 'GET', '/export.xlsx?devices=lampe-hall');

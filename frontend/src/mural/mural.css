@@ -1,0 +1,50 @@
+/* Affichage mural, lu à 3 m : textes de 24, 32, 48 et 64 px seulement ; composants de la maquette agrandis. */
+.shell.mural .topbar{padding:16px 32px;min-height:0}
+.shell.mural .logo{min-width:0;gap:16px}
+.shell.mural .logo img{width:56px;height:56px;border-radius:14px}
+.shell.mural h1{margin:0;font-size:32px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shell.mural .top-right{gap:24px;white-space:nowrap}
+.shell.mural .mural-l{font-size:24px;color:var(--muted)}
+.shell.mural .mural-heure{font-size:48px;font-weight:750;font-variant-numeric:tabular-nums}
+.shell.mural .main{display:flex;flex-direction:column;gap:24px;max-width:none;width:100%;margin:0;padding:24px 32px}
+.shell.mural .offline-banner{margin:0;font-size:24px}
+.shell.mural .kpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin:0}
+.shell.mural .kpi{display:flex;flex-direction:column;gap:4px;min-height:0;padding:24px 32px}
+.shell.mural .kpi .value{margin:0;font-size:64px;font-variant-numeric:tabular-nums}
+.shell.mural .mural-u{margin-left:8px;font-size:32px;font-weight:650;color:var(--muted)}
+.shell.mural .dash-grid{flex:1;min-height:0;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px;margin:0}
+.shell.mural .dash-grid>.panel{display:flex;flex-direction:column;gap:16px;min-height:0;padding:24px 32px;overflow:hidden}
+.shell.mural .mural-tete{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px 16px}
+.shell.mural h2{margin:0;font-size:24px}
+.shell.mural h2 span{font-weight:500;color:var(--muted)}
+.shell.mural .pill{font-size:24px;padding:2px 14px}
+.shell.mural .chart{flex:1;height:auto;min-height:220px;gap:16px;padding:16px 0 8px}
+.shell.mural .axis{min-width:56px;padding-bottom:32px;font-size:24px}
+.shell.mural .bars{height:calc(100% - 32px)}
+.shell.mural .bar{width:70%;max-width:none}
+.shell.mural .bar.vide{min-height:4px;background:var(--muted);opacity:.45}
+.shell.mural .bar:hover::after{content:none}
+.shell.mural .bar-label{bottom:-36px;font-size:24px}
+.shell.mural .mural-horaires ul{margin:0;padding:0;list-style:none}
+.shell.mural .mural-horaires li{flex-direction:column;align-items:flex-start;gap:4px;padding:12px 0}
+.shell.mural .mural-horaires li b{font-size:32px;font-weight:650;overflow-wrap:anywhere}
+.shell.mural .mural-horaires li span{font-size:24px;color:var(--muted)}
+.shell.mural .mural-horaires p{margin:0}
+.shell.mural .mural-horaires.is-warn{border-color:#f59e0b;background:#f59e0b14}
+.shell.mural .notice{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;margin:0;font-size:24px}
+html.is-stale .shell.mural .value,html.is-stale .shell.mural .chart,html.is-stale .shell.mural ul{opacity:.5}
+/* Grand écran : tout tient sans défiler */
+@media(min-width:1100px) and (min-height:700px){
+  .shell.mural,.shell.mural .area{height:100vh;overflow:hidden}
+}
+@media(max-width:900px){
+  .shell.mural .kpis,.shell.mural .dash-grid{grid-template-columns:minmax(0,1fr)}
+  .shell.mural .topbar{flex-wrap:wrap;padding:12px 16px}
+  .shell.mural .main{padding:16px}
+  .shell.mural .chart{height:260px;flex:none}
+}
+@media(max-width:600px){
+  .shell.mural .top-right{width:100%;justify-content:space-between;gap:12px;white-space:normal}
+  .shell.mural .mural-heure{font-size:32px}
+  .shell.mural .bar-slot:nth-child(6n+4) .bar-label{display:none}
+}

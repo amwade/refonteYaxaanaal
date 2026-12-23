@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { kwh, nf } from '../commun/format.js';
+import { kwh, nf } from '../commun/outils.js';
 
 const props = defineProps({ devices: Array, ready: Boolean, cfg: Object, savings: Object });
 
@@ -16,9 +16,9 @@ const saveUnit = computed(() => (!props.savings ? 'FCFA' : money.value ? props.s
 </script>
 
 <template>
-  <section class="wall-k" aria-label="Consommation du site">
-    <div class="wall-c"><span class="wall-l">Puissance maintenant</span><span class="wall-v num"><span id="w-power">{{ devices.length ? nf(power) : '–' }}</span><small>W</small></span></div>
-    <div class="wall-c"><span class="wall-l">Aujourd'hui</span><span class="wall-v num"><span id="w-today">{{ ready ? kwh(today) : '–' }}</span><small>kWh</small></span><span class="wall-l num" id="w-today-s">{{ todayCost }}</span></div>
-    <div class="wall-c"><span class="wall-l" id="w-save-l">{{ saveLabel }}</span><span class="wall-v num"><span id="w-save">{{ saveValue }}</span><small id="w-save-u">{{ saveUnit }}</small></span></div>
+  <section class="kpis" aria-label="Consommation du site">
+    <div class="panel kpi"><span class="mural-l">Puissance maintenant</span><div class="value"><span id="w-power">{{ devices.length ? nf(power) : '–' }}</span><span class="mural-u">W</span></div></div>
+    <div class="panel kpi"><span class="mural-l">Aujourd'hui</span><div class="value"><span id="w-today">{{ ready ? kwh(today) : '–' }}</span><span class="mural-u">kWh</span></div><span class="mural-l" id="w-today-s">{{ todayCost }}</span></div>
+    <div class="panel kpi"><span class="mural-l" id="w-save-l">{{ saveLabel }}</span><div class="value"><span id="w-save">{{ saveValue }}</span><span class="mural-u" id="w-save-u">{{ saveUnit }}</span></div></div>
   </section>
 </template>

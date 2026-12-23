@@ -1,19 +1,20 @@
 <script setup>
 import { computed } from 'vue';
-import { kwh } from '../commun/format.js';
+import { kwh } from '../commun/outils.js';
+import Barres from '../ui/Barres.vue';
 
 const props = defineProps({ energy: Object });
 
 const measured = computed(() => props.energy?.wh > 0);
 const max = computed(() => (measured.value ? Math.max(...props.energy.hours.map((x) => x.wh)) : 0));
 
-const bars = computed(() => {
-  if (!measured.value) return [];
-  const nowH = new Date().getHours();
-  return props.energy.hours.map((x) => {
-    if (x.h > nowH || !x.measured) return { h: x.h, cls: 'nm' };
-    if (!(x.wh > 0)) return { h: x.h, cls: 'z' };
-    return { h: x.h, height: `${Math.max(4, (x.wh / max.value) * 100)}%`, off: x.offWh, on: x.wh - x.offWh };
+// Une barre par heure écoulée et mesurée ; une heure à venir ou sans mesure ne dessine rien, une heure à zéro un trait
+const barres = computed(() => {
+  const maintenant = new Date().getHours();
+  return Array.from({ length: 24 }, (_, h) => {
+    const x = measured.value ? props.energy.hours.find((e) => e.h === h) : null;
+    if (!x || h > maintenant || !x.measured) return { cle: h, v: null, label: `${h} h` };
+    return { cle: h, v: Math.max(0, x.wh) / 1000, hors: (x.offWh || 0) / 1000, label: `${h} h`, titre: `${h} h : ${kwh(x.wh)} kWh` };
   });
 });
 
@@ -27,17 +28,8 @@ const label = computed(() => {
 </script>
 
 <template>
-  <section class="wall-c wall-p">
-    <h2>Aujourd'hui, heure par heure <span>· en orange, hors horaires</span></h2>
-    <div class="wall-prof" id="w-prof" role="img" :aria-label="label">
-      <span class="wall-max num" id="w-max">{{ measured ? `${kwh(max)} kWh` : '' }}</span>
-      <div class="wall-bars" id="w-bars">
-        <span v-for="b in bars" :key="b.h" :class="b.cls" :style="b.height ? { height: b.height } : null">
-          <i v-if="b.off > 0" class="o" :style="{ flexGrow: b.off }"></i>
-          <i v-if="b.on > 0" :style="{ flexGrow: b.on }"></i>
-        </span>
-      </div>
-      <div class="wall-x num" aria-hidden="true"><span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>24 h</span></div>
-    </div>
+  <section class="panel">
+    <div class="mural-tete"><h2>Aujourd'hui, heure par heure <span>· en orange, hors horaires</span></h2><span class="mural-l" id="w-max">{{ measured ? `${kwh(max)} kWh` : '' }}</span></div>
+    <Barres id="w-prof" :barres="barres" :resume="label" :etiquettes="8" :dec="max < 400 ? 3 : null" />
   </section>
 </template>

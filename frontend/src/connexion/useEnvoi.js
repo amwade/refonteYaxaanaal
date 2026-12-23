@@ -8,7 +8,7 @@ export function useEnvoi() {
   const occupe = ref(false);
   const effacer = () => { erreur.value = ''; erreurCode.value = ''; };
   function echec(form, err) {
-    const pres = /mise en service/i.test(err.message) && Boolean(form.code) && !form.code.closest('label').hidden;
+    const pres = /mise en service/i.test(err.message) && Boolean(form.code) && !form.code.closest('.field').hidden;
     (pres ? erreurCode : erreur).value = err.message;
     if (pres) form.code.select();
     return pres;

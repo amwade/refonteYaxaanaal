@@ -1,0 +1,171 @@
+/* Ajouts à la feuille de la maquette : ce que ses écrans ne montrent pas (formulaires longs, listes qui défilent, courbes, vidéo, états).
+   Mêmes variables de couleur, mêmes rayons. Aucune règle d'ici ne change l'apparence d'un élément présent dans la maquette. */
+
+html{background:#eef2f7}
+html[data-ui="home"]{background:#f2f7f6}
+html[data-ui="nexus"]{background:#0b1425}
+.nexus input[type=date],.nexus input[type=time],.nexus input[type=month]{color-scheme:dark}
+.shell{min-height:100vh}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+a.btn,a.nav-btn,a.profile-option{text-decoration:none;color:inherit}
+.shell a:not([class]),dialog a:not([class]){color:var(--accent);font-weight:650}
+a:focus-visible,textarea:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:3px solid #16a6a0;outline-offset:2px}
+.btn.primary{color:#071f26}
+.value,.kpi small,td,.meter-overview-stat b,.phase-power,.phase-metrics strong,.meter-totals strong,.chart-summary strong,.control-row,.usage-row,time{font-variant-numeric:tabular-nums}
+
+/* Logo : en haut du menu latéral ; dans la barre du haut pour Connect Home */
+.site-picker .logo{padding:0 4px 0 0}
+/* Connect Home : dans la maquette, le détail d'un chiffre tombe sous l'icône, dans une colonne de 42 px, et se coupe sur quatre lignes */
+.home .kpi>small:last-child{grid-column:2}
+.site-picker>div:last-child{min-width:0}
+.lien-contexte{color:var(--accent);font-weight:650;text-decoration:none;padding:6px}
+.lien-contexte:hover{text-decoration:underline}
+
+/* Espacements entre deux blocs que la maquette pose en style direct */
+.espace-haut{margin-top:16px}
+.dash-grid.seul{grid-template-columns:minmax(0,1fr)!important}
+.pile{display:grid;gap:16px}
+.pile>*{min-width:0}
+.rang{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.pousse{margin-left:auto}
+
+/* Tons : attention (orange), erreur (rouge), toujours avec un texte */
+.warn{color:#b46f0d}.nexus .warn{color:#f4c276}
+.bad,.hausse{color:#c2410c}.nexus .bad,.nexus .hausse{color:#ff9a7a}
+.hausse{font-size:12px;font-weight:650}
+.pill.bad{color:#b42318;background:#ef444422}.nexus .pill.bad{color:#ff9a94}
+.state-label.warn,.device.on .state-label.warn{color:#b46f0d}.nexus .state-label.warn,.nexus .device.on .state-label.warn{color:#f4c276}
+.device-logo.attention{color:#f59e0b}.device-logo.normal{color:var(--accent)}
+.btn.arme{border-color:#ef6666;color:#ef6666}
+
+/* Nom d'un équipement : il ouvre sa fiche, sans changer d'apparence */
+.nom-lien{border:0;background:none;padding:0;font:inherit;font-weight:inherit;text-align:left;color:inherit;white-space:normal}
+.nom-lien:hover{text-decoration:underline;text-underline-offset:3px}
+.device strong .nom-lien{overflow-wrap:anywhere}
+
+/* Icônes jamais écrasées par un long texte ; entre 760 et 1100 px, le bouton d'une ligne passe dessous au lieu de sortir du panneau */
+.device-logo{flex:none}
+.cell-flex,.cell-flex>div{min-width:0}
+.cell-flex>div{overflow-wrap:anywhere}
+.site-row>.btn,.event-row>.small:last-child{flex:none}
+@media(min-width:761px) and (max-width:1100px){.dash-grid .site-row{flex-wrap:wrap}}
+
+/* Bandeaux : boutons à droite */
+.offline-banner>svg{color:#f59e0b}
+.banniere-actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.fige .switch,.fige input[type=range]{pointer-events:none;opacity:.55}
+
+/* Listes longues : la zone s'arrête à 400 px et défile, barre toujours visible, en-tête fixe */
+.table-wrap{max-height:400px;overflow:auto}
+.panel.table-wrap{max-height:436px} /* 400 px de tableau et les marges du panneau */
+.table-wrap thead th{position:sticky;top:0;z-index:1}
+.defile{max-height:400px;overflow:auto;padding-right:6px}
+.entier{max-height:none}
+.table-wrap,.defile,.subnav,.home-nav,.sidebar{scrollbar-color:var(--muted) transparent}
+.table-wrap::-webkit-scrollbar,.defile::-webkit-scrollbar{width:9px;height:9px}
+.table-wrap::-webkit-scrollbar-thumb,.defile::-webkit-scrollbar-thumb{background:var(--border);border-radius:9px;border:2px solid transparent;background-clip:padding-box}
+.table-wrap::-webkit-scrollbar-thumb:hover,.defile::-webkit-scrollbar-thumb:hover{background-color:var(--muted)}
+.droite{text-align:right}
+td .btn{padding:7px 9px}
+td.texte{white-space:normal;min-width:220px}
+
+/* Barres : part hors horaires, période sans mesure */
+.bar{overflow:visible}
+.bar-hors{position:absolute;left:0;right:0;top:0;background:#f59e0b;border-radius:5px 5px 0 0}
+.bar.vide{min-height:0}
+.axis{min-width:24px;text-align:right}
+.bar:hover::after{pointer-events:none;border-radius:5px;padding:4px 6px}
+.bar-slot:first-child .bar:hover::after{left:0;transform:none}
+.bar-slot:last-child .bar:hover::after{left:auto;right:0;transform:none}
+.graphique-vide{min-height:205px;display:grid;place-items:center;align-content:center}
+
+/* Courbes */
+.courbe-zone{position:relative;touch-action:pan-y}
+.courbe-zone svg{display:block;overflow:visible}
+.courbe-grad line{stroke:var(--border)}
+.courbe-grad text,.courbe-x{fill:var(--muted);font-size:10px}
+.courbe-grad text{text-anchor:end}
+.courbe-x{text-anchor:middle}
+.courbe-bande{fill:#f59e0b;opacity:.13}
+.courbe-seuil line{stroke-width:1.5;stroke-dasharray:4 4}
+.courbe-seuil text{text-anchor:end;font-size:10px;fill:var(--muted)}
+.courbe-curseur{stroke:var(--muted);stroke-dasharray:3 3}
+.courbe-bulle{position:absolute;top:8px;z-index:2;display:grid;gap:3px;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-size:12px;pointer-events:none;white-space:nowrap}
+.courbe-bulle i,.courbe-legende i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px}
+.courbe-legende{display:flex;flex-wrap:wrap;gap:14px;margin-top:6px}
+.courbe-legende .bande{background:#f59e0b55}
+
+/* Chiffres d'un panneau : même grille que le bas du compteur, sans son trait */
+.meter-totals.bilan{border-top:0;margin-top:0;padding-top:0;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+.meter-totals.bilan strong{white-space:normal}
+
+/* Vidéo : l'image remplit le cadre de la maquette */
+.camera>img,.camera yax-video,.camera video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.camera yax-video video{position:static;object-fit:contain;background:#0b1420}
+.camera .camera-tag{z-index:2}
+.camera .cam-center{padding:0 14px}
+.camera .live-msg{position:absolute;inset:auto 0 0;z-index:2;padding:8px 12px;font-size:12px;color:#f4f8fb;background:#101d32cc}
+
+/* Champs */
+.field textarea,.filterbar input[type=date],.champ{border:1px solid var(--border);border-radius:9px;background:var(--panel);color:var(--text);padding:10px 12px;min-width:0;font:inherit}
+.field textarea{width:100%;min-height:86px;resize:vertical}
+.field input[type=checkbox],.field input[type=radio],.coche input,dialog .field input[type=checkbox],dialog .field input[type=radio]{width:auto;accent-color:#16a6a0}
+.field .aide,.aide{font-size:12px;color:var(--muted);line-height:1.45}
+.field .error,.form-erreur{font-size:13px;color:#c02626;line-height:1.45}.nexus .field .error{color:#ff9a94}dialog .field .error,dialog .form-erreur{color:#c02626}
+.field .avec-bouton{display:flex;gap:8px}.field .avec-bouton>:first-child{flex:1;min-width:0}
+.champs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 14px;align-items:start}
+.coche{display:flex;gap:9px;align-items:flex-start;padding:7px 0;font-size:14px;line-height:1.45;cursor:pointer}
+.coche input{margin:2px 0 0;flex:none;width:17px;height:17px}
+.coche small{display:block;color:var(--muted);font-size:12px}
+fieldset{border:1px solid var(--border);border-radius:11px;padding:10px 14px 12px;margin:13px 0;min-width:0}
+legend{font-size:13px;font-weight:650;padding:0 6px}
+.setting-row>:last-child:not(:first-child){flex-shrink:0}
+.setting-row{flex-wrap:wrap}.setting-row>div:first-child{flex:1 1 240px;min-width:0}
+
+/* Fenêtres : hauteur bornée, boutons toujours visibles, version large */
+#modal.large{width:min(860px,calc(100vw - 32px))}
+#modal{color:#20344b;color-scheme:light}
+#modal .modal-actions{position:sticky;bottom:-25px;margin:20px -25px -25px;padding:14px 25px;background:#fff;border-top:1px solid #dce3ed;flex-wrap:wrap}
+#modal .modal-actions .btn+.btn{margin-left:0}
+#modal .panel{--panel:#fff}
+#modal .table-wrap{border:1px solid var(--border);border-radius:11px}
+#modal .btn.danger{color:#c02626}
+#modal .segment{--panel2:#f1f6fa}#modal .segment.active{--active:#dbf0ee}
+#modal .pill{--panel2:#eef3f7}#modal .pill.good{--active:#dbf0ee}
+#modal textarea,#modal .champ{--panel:#f6f8fa}
+#modal .device-logo,#modal .kpi-icon{--active:#dbf0ee}
+#modal .setting-row{padding:13px 0}
+#modal h3{font-size:16px;margin:20px 0 8px}
+#modal details{margin:13px 0}
+summary{cursor:pointer;font-weight:650;font-size:13px}
+.code-clair{display:block;padding:11px 13px;border-radius:9px;background:var(--panel2);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;overflow-wrap:anywhere;user-select:all}
+.etat-essai{margin-top:12px}
+
+@media(max-width:760px){
+  .sidebar{background:var(--panel)!important}
+  .banniere-actions{margin-left:0;width:100%;justify-content:flex-start}
+  .offline-banner{flex-wrap:wrap}.offline-banner>span:not(.banniere-actions){flex:1 1 200px}
+  #modal{padding:20px;width:calc(100vw - 20px);max-height:calc(100dvh - 20px)}
+  #modal .modal-actions{bottom:-20px;margin:18px -20px -20px;padding:12px 20px}
+  .site-picker .logo{display:none}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
+/* Éditeur de semaine */
+.semaine{display:grid;gap:4px;margin:10px 0}
+.semaine-jour{display:grid;grid-template-columns:110px minmax(0,1fr);gap:6px 12px;align-items:center;border-bottom:1px solid var(--border);padding:6px 0}
+.semaine-jour .coche{padding:4px 0}
+.semaine-plages{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.semaine-plage{display:inline-flex;gap:6px;align-items:center;font-size:13px}
+.semaine-plage .champ{padding:7px 8px}
+.semaine .btn{justify-self:start;margin-top:8px}
+.semaine .text-btn svg{color:var(--muted)}
+
+/* Résultats d'une recherche sur le réseau */
+.recherche{border:1px solid var(--border);border-radius:11px;padding:14px;margin:13px 0}
+.recherche .panel-head{margin-bottom:6px}
+.recherche .site-row .small{line-height:1.45}
+.site-row.choisie{background:var(--panel2)}
+#modal .recherche h3{margin:0}
+@media(max-width:760px){.semaine-jour{grid-template-columns:1fr}}

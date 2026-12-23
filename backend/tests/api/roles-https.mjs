@@ -249,7 +249,7 @@ try {
   check("mur de caméras fermé depuis l'extérieur", r.status === 302 && r.location === '/connexion?retour=supervision', r.location);
   r = await req('/api/auth/me', { base: HTTPS, headers: EXT });
   check("/me depuis l'extérieur : ni PC de la passerelle ni réseau local", r.status === 200 && r.body.local === false && r.body.lan === false && r.body.frontLogin === true, r.body);
-  r = await req('/style.css', { base: HTTPS, headers: EXT });
+  r = await req('/img/favicon-32.png', { base: HTTPS, headers: EXT });
   check("fichiers de l'interface libres", r.status === 200, r.status);
   const ext = await connexion('operator', { base: HTTPS, headers: EXT });
   ouvertes.push({ base: HTTPS, cookie: ext.c, headers: EXT });

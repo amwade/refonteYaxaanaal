@@ -1,0 +1,23 @@
+{
+  "name": "Yaxaanaal",
+  "short_name": "Yaxaanaal",
+  "description": "Supervision et espace client du site : énergie, vidéo, alarme et contrôle d'accès",
+  "lang": "fr",
+  "dir": "ltr",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b1425",
+  "theme_color": "#101d32",
+  "icons": [
+    { "src": "/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/img/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Supervision", "url": "/", "icons": [{ "src": "/img/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Espace client", "url": "/admin/", "icons": [{ "src": "/img/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ]
+}
