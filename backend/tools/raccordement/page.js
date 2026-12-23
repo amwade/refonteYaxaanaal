@@ -1,10 +1,11 @@
 // Page de l'outil de raccordement (tools/raccordement.js) : liste des modules du réseau, fenêtres « Raccorder » et
-// « Rétablir l'ancien réglage », étapes suivies pendant l'opération. Outils communs : public/common.js.
+// « Rétablir l'ancien réglage », étapes suivies pendant l'opération. Outils communs : outils.js.
 'use strict';
 const R = { mods: [], essai: false, busy: false, done: false, back: null };
+const modal = $('#modal');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const when = (ts) => `${new Date(ts).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} à ${hhmm(ts)}`;
-const DOT = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/></svg>';
+const DOT = ic('point');
 const STEP = { attente: [DOT, 'à venir'], encours: [ic('clock'), 'en cours'], fait: [ic('ok'), 'fait'], echec: [ic('x'), 'échec'], saute: [DOT, 'non nécessaire'] };
 const FORM = { raccorder: 'm-rc', retablir: 'm-rt' };
 
@@ -22,9 +23,9 @@ function rowState(m) {
 function rowActs(m) {
   if (!m.supported) return '';
   const a = esc(m.address);
-  if (!m.kept) return `<button type="button" class="btn-primary" data-act="raccorder" data-addr="${a}">Raccorder</button>`;
-  return `<button type="button" class="btn-ghost" data-act="raccorder" data-addr="${a}">Raccorder de nouveau</button>` +
-    `<button type="button" class="btn-ghost" data-act="retablir" data-addr="${a}">Rétablir l'ancien réglage</button>`;
+  if (!m.kept) return `<button type="button" class="btn primary" data-act="raccorder" data-addr="${a}">Raccorder</button>`;
+  return `<button type="button" class="btn" data-act="raccorder" data-addr="${a}">Raccorder de nouveau</button>` +
+    `<button type="button" class="btn" data-act="retablir" data-addr="${a}">Rétablir l'ancien réglage</button>`;
 }
 function paint(e) {
   R.mods = e.modules; R.essai = e.essai;
@@ -72,31 +73,31 @@ const authFields = (f, m) => $$('[data-auth]', f).forEach((el) => { el.hidden = 
 function open(kind, m) {
   const f = $(`#${FORM[kind]}`);
   f.reset(); f.dataset.addr = m.address; R.done = false;
-  $('.form-err', f).hidden = true;
+  $('.form-erreur', f).hidden = true;
   $('.rc-steps', f).hidden = true; $('.rc-steps', f).innerHTML = '';
   $('.rc-done', f).hidden = true;
   $('.rc-fields', f).hidden = false;
   [...f.elements].forEach((el) => { el.disabled = false; });
   $('[data-close]', f).hidden = false;
-  $('.btn-primary', f).textContent = kind === 'raccorder' ? 'Raccorder' : 'Rétablir';
+  $('.btn.primary', f).textContent = kind === 'raccorder' ? 'Raccorder' : 'Rétablir';
   if (kind === 'raccorder') {
     $('#m-rc-sub').textContent = `${m.label} · ${m.address}`;
     authFields(f, m);
     $('#m-rc-replace').hidden = true;
   } else $('#m-rt-sub').textContent = `${m.label} · ${m.address}`;
-  $('#modal-bg').hidden = false;
-  $$('.modal').forEach((x) => { x.hidden = x !== f; });
+  $$('#modal form').forEach((x) => { x.hidden = x !== f; });
+  if (!modal.open) modal.showModal();
   setTimeout(() => $('textarea, input:not([type=checkbox])', f)?.focus(), 30);
 }
 function close() {
   if (R.busy) return;
-  $('#modal-bg').hidden = true;
-  $$('.modal').forEach((f) => f.reset()); // mots de passe et code effacés
+  modal.close();
+  $$('#modal form').forEach((f) => f.reset()); // mots de passe et code effacés
   const b = R.back && $$('[data-act]').find((x) => x.dataset.act === R.back.act && x.dataset.addr === R.back.addr);
   (b || $('#rc-scan')).focus();
 }
 document.addEventListener('click', (ev) => { if (ev.target.closest('[data-close]')) close(); });
-document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !$('#modal-bg').hidden) close(); });
+modal.addEventListener('cancel', (ev) => { ev.preventDefault(); close(); }); // Échap : jamais pendant une opération
 
 function paintSteps(f, j) {
   const ol = $('.rc-steps', f), html = j.steps.map((s) => {
@@ -107,7 +108,7 @@ function paintSteps(f, j) {
   ol.hidden = false;
 }
 async function run(kind, body) {
-  const f = $(`#${FORM[kind]}`), btn = $('.btn-primary', f), er = $('.form-err', f);
+  const f = $(`#${FORM[kind]}`), btn = $('.btn.primary', f), er = $('.form-erreur', f);
   er.hidden = true;
   let j;
   try { j = (await post(`/${kind}`, body)).job; } catch (err) { if (err.status === 401) return lost(); er.textContent = err.message; er.hidden = false; return; }
@@ -128,7 +129,7 @@ async function run(kind, body) {
     $('.rc-fields', f).hidden = true;
     const d = $('.rc-done', f);
     d.textContent = kind === 'raccorder'
-      ? `Module raccordé.${j.result?.name ? ` L'équipement « ${j.result.name} » est en ligne dans le back-office.` : ''}`
+      ? `Module raccordé.${j.result?.name ? ` L'équipement « ${j.result.name} » est en ligne dans l'espace client.` : ''}`
       : "Ancien réglage rétabli. Le module n'est plus raccordé à la plateforme.";
     d.hidden = false;
     $('[data-close]', f).hidden = true;
@@ -143,7 +144,7 @@ async function run(kind, body) {
     btn.textContent = 'Réessayer';
   }
   await load();
-  if (j.ok || kind !== 'raccorder' || $('#modal-bg').hidden) return;
+  if (j.ok || kind !== 'raccorder' || !modal.open) return;
   // Mot de passe défini avant l'échec : le module le demande maintenant, la fenêtre montre sa case et le reprend
   const m = R.mods.find((x) => x.address === f.dataset.addr);
   if (!m) return;
@@ -155,12 +156,12 @@ async function run(kind, body) {
 }
 $('#m-rc').addEventListener('submit', (ev) => {
   ev.preventDefault();
-  const f = ev.target, er = $('.form-err', f);
+  const f = ev.target, er = $('.form-erreur', f);
   if (R.done) return close();
   if (R.busy) return;
   const m = R.mods.find((x) => x.address === f.dataset.addr);
   const fail = (t) => { er.textContent = t; er.hidden = false; };
-  if (!f.code.value.trim()) return fail('Collez le code de raccordement copié depuis le back-office');
+  if (!f.code.value.trim()) return fail('Collez le code de raccordement copié depuis l’espace client');
   const body = { address: f.dataset.addr, code: f.code.value, replace: f.replace.checked };
   if (m && !m.authEnabled) {
     if (f.newPassword.value.length < 8) return fail('Mot de passe trop court : 8 caractères au moins');
@@ -177,7 +178,7 @@ $('#m-rt').addEventListener('submit', (ev) => {
   const f = ev.target;
   if (R.done) return close();
   if (R.busy) return;
-  if (!f.password.value) { $('.form-err', f).textContent = 'Saisissez le mot de passe du module'; $('.form-err', f).hidden = false; return; }
+  if (!f.password.value) { $('.form-erreur', f).textContent = 'Saisissez le mot de passe du module'; $('.form-erreur', f).hidden = false; return; }
   run('retablir', { address: f.dataset.addr, password: f.password.value });
 });
 

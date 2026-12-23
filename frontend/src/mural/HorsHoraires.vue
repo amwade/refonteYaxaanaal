@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue';
-import { nf, plural, when } from '../commun/format.js';
+import { nf, plural } from '../commun/outils.js';
+import { quand } from './outils.js';
 
 const props = defineProps({ devices: Array, ready: Boolean });
 
@@ -20,11 +21,11 @@ const noteHidden = computed(() => !props.ready || (warn.value.length > 0 && more
 </script>
 
 <template>
-  <section class="wall-c wall-o" :class="{ 'is-warn': warn.length }" id="w-off" aria-labelledby="w-off-t">
-    <h2 id="w-off-t">En marche hors horaires</h2>
+  <section class="panel mural-horaires" :class="{ 'is-warn': warn.length }" id="w-off" aria-labelledby="w-off-t">
+    <div class="mural-tete"><h2 id="w-off-t">En marche hors horaires</h2><span v-if="warn.length" class="pill warn">{{ warn.length }}</span></div>
     <ul id="w-off-l">
-      <li v-for="d in shown" :key="d.id"><b>{{ d.name }}</b><span class="num">{{ nf(d.status.apower) }} W{{ since(d) ? ` depuis ${when(since(d))}` : '' }}</span></li>
+      <li v-for="d in shown" :key="d.id" class="site-row"><b>{{ d.name }}</b><span>{{ nf(d.status.apower) }} W{{ since(d) ? ` depuis ${quand(since(d))}` : '' }}</span></li>
     </ul>
-    <p id="w-off-n" :hidden="noteHidden">{{ note }}</p>
+    <p id="w-off-n" class="mural-l" :hidden="noteHidden">{{ note }}</p>
   </section>
 </template>

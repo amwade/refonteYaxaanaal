@@ -55,16 +55,16 @@ defineExpose({
 
 <template>
   <!-- Premier démarrage : restauration d'une sauvegarde, sur le PC de la passerelle uniquement -->
-  <form id="f-restore" ref="form" :hidden="etat.vue !== 'restore'" @submit.prevent="valider">
-    <div><h1>Restaurer une sauvegarde</h1><p class="muted small">La passerelle reprend la configuration, les comptes, les personnes et l'historique de l'ancienne. Il faut le fichier <code>.yaxsave</code> et la phrase de sauvegarde choisie sur l'ancienne passerelle.</p></div>
-    <label class="setup-code" :hidden="!parCode()">Code de mise en service<input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="ABCD-EFGH-JKMN" :required="parCode()"></label>
-    <p class="form-err code-err" role="alert" :hidden="!erreurCode">{{ erreurCode }}</p>
-    <label>Fichier de sauvegarde (.yaxsave)<input name="file" type="file" accept=".yaxsave" required @change="oublier"></label>
-    <label>Phrase de sauvegarde<input name="phrase" type="password" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="200" required></label>
-    <dl class="kv bk-sum" id="restore-sum" :hidden="!lignes.length"><template v-for="[k, v] in lignes" :key="k"><dt>{{ k }}</dt><dd>{{ v }}</dd></template></dl>
-    <p class="small" id="restore-wait" role="status" :hidden="!posee">{{ attente }}</p>
-    <p class="form-err" role="alert" :hidden="!erreur">{{ erreur }}</p>
-    <button class="btn-primary" id="restore-btn" :disabled="occupe" :hidden="posee">{{ occupe ? (depot ? 'Restauration…' : 'Vérification…') : depot ? 'Restaurer et redémarrer' : 'Vérifier la sauvegarde' }}</button>
-    <button type="button" class="login-alt" id="to-setup" :hidden="posee" @click="emit('nouveau', form.code.value)">Créer plutôt un nouveau compte administrateur</button>
+  <form id="f-restore" ref="form" class="seule-form" :hidden="etat.vue !== 'restore'" @submit.prevent="valider">
+    <div class="seule-titre"><h1>Restaurer une sauvegarde</h1><p>La passerelle reprend la configuration, les comptes, les personnes et l'historique de l'ancienne. Il faut le fichier <code>.yaxsave</code> et la phrase de sauvegarde choisie sur l'ancienne passerelle.</p></div>
+    <div class="field setup-code" :hidden="!parCode()"><label for="restore-code">Code de mise en service</label><input id="restore-code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="ABCD-EFGH-JKMN" :required="parCode()"></div>
+    <p class="form-erreur code-err" role="alert" :hidden="!erreurCode">{{ erreurCode }}</p>
+    <div class="field"><label for="restore-file">Fichier de sauvegarde (.yaxsave)</label><input id="restore-file" name="file" type="file" accept=".yaxsave" required @change="oublier"></div>
+    <div class="field"><label for="restore-phrase">Phrase de sauvegarde</label><input id="restore-phrase" name="phrase" type="password" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="200" required></div>
+    <dl class="seule-kv" id="restore-sum" :hidden="!lignes.length"><template v-for="[k, v] in lignes" :key="k"><dt>{{ k }}</dt><dd>{{ v }}</dd></template></dl>
+    <p class="aide" id="restore-wait" role="status" :hidden="!posee">{{ attente }}</p>
+    <p class="form-erreur" role="alert" :hidden="!erreur">{{ erreur }}</p>
+    <button class="btn primary" id="restore-btn" :disabled="occupe" :hidden="posee">{{ occupe ? (depot ? 'Restauration…' : 'Vérification…') : depot ? 'Restaurer et redémarrer' : 'Vérifier la sauvegarde' }}</button>
+    <button type="button" class="text-btn" id="to-setup" :hidden="posee" @click="emit('nouveau', form.code.value)">Créer plutôt un nouveau compte administrateur</button>
   </form>
 </template>

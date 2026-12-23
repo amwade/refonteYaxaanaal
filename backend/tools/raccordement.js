@@ -3,7 +3,7 @@
 // Outil de raccordement des modules par Internet, à lancer sur le PC portable de l'installateur, branché au réseau du site.
 // Usage : node tools/raccordement.js [--port N] [--sans-navigateur] [--essai]
 //   Ouvre une page sur ce PC seulement (127.0.0.1) : recherche des modules du réseau, raccordement d'un module avec le code
-//   de raccordement donné par le back-office, rétablissement de l'ancien réglage (lib/raccordement.js).
+//   de raccordement donné par l’espace client, rétablissement de l'ancien réglage (lib/raccordement.js).
 //   --port N            port de la page (par défaut, un port libre)
 //   --sans-navigateur   n'ouvre pas le navigateur : l'adresse de la page est seulement affichée
 //   --essai             banc d'essai : recherche limitée aux simulateurs de ce PC (127.0.0.1), codes « localhost » permis,
@@ -36,17 +36,15 @@ const STATIC = {
   '/': ['tools/raccordement/index.html', 'text/html; charset=utf-8'],
   '/page.js': ['tools/raccordement/page.js', 'text/javascript; charset=utf-8'],
   '/page.css': ['tools/raccordement/page.css', 'text/css; charset=utf-8'],
-  '/style.css': ['../frontend/pages/style.css', 'text/css; charset=utf-8'],
-  '/theme.js': ['../frontend/pages/theme.js', 'text/javascript; charset=utf-8'],
-  '/common.js': ['../frontend/pages/common.js', 'text/javascript; charset=utf-8'],
-  '/img/mark-40.png': ['../frontend/public/img/mark-40.png', 'image/png'],
-  '/img/mark-80.png': ['../frontend/public/img/mark-80.png', 'image/png'],
-  '/img/mark-120.png': ['../frontend/public/img/mark-120.png', 'image/png'],
+  '/maquette.css': ['../frontend/src/styles/maquette.css', 'text/css; charset=utf-8'],
+  '/complements.css': ['../frontend/src/styles/complements.css', 'text/css; charset=utf-8'],
+  '/outils.js': ['tools/raccordement/outils.js', 'text/javascript; charset=utf-8'],
+  '/img/logo-160.png': ['../frontend/public/img/logo-160.png', 'image/png'],
   '/img/favicon-32.png': ['../frontend/public/img/favicon-32.png', 'image/png']
 };
 const SECURITY = {
   'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer',
-  'Content-Security-Policy': "default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"
+  'Content-Security-Policy': "default-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"
 };
 
 // ---------- Réglages gardés (ancien réglage Ws de chaque module raccordé, par identifiant du module) ----------

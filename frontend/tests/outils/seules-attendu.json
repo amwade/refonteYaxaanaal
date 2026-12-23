@@ -1,0 +1,1158 @@
+{
+ "connexion": {
+  "connexion réussie": {
+   "journal": [
+    "GET /api/auth/me",
+    "POST /api/auth/login Content-Type=application/json {\"username\":\"awa\",\"password\":\"secret-essai\"}",
+    "aller /admin/"
+   ],
+   "etapes": [
+    {
+     "etape": "f-login",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "username= *",
+      "password= *",
+      "show-pw=false"
+     ],
+     "actif": "f-login username"
+    },
+    {
+     "etape": "f-login",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "username= awa  *",
+      "password=secret-essai *",
+      "show-pw=false"
+     ],
+     "actif": "f-login username"
+    },
+    {
+     "etape": "f-login",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "username= awa  *",
+      "password=secret-essai *",
+      "show-pw=false"
+     ],
+     "actif": "f-login username"
+    }
+   ]
+  },
+  "retour à la supervision": {
+   "journal": [
+    "GET /api/auth/me",
+    "POST /api/auth/login Content-Type=application/json {\"username\":\"awa\",\"password\":\"secret-essai\"}",
+    "aller /"
+   ],
+   "etapes": [
+    {
+     "etape": "f-login",
+     "note": "Depuis l'extérieur du réseau local, la supervision exige une connexion.",
+     "erreurs": [],
+     "champs": [
+      "username= *",
+      "password= *",
+      "show-pw=false"
+     ],
+     "actif": "f-login username"
+    },
+    {
+     "etape": "f-login",
+     "note": "Depuis l'extérieur du réseau local, la supervision exige une connexion.",
+     "erreurs": [],
+     "champs": [
+      "username= awa  *",
+      "password=secret-essai *",
+      "show-pw=false"
+     ],
+     "actif": "f-login username"
+    },
+    {
+     "etape": "f-login",
+     "note": "Depuis l'extérieur du réseau local, la supervision exige une connexion.",
+     "erreurs": [],
+     "champs": [
+      "username= awa  *",
+      "password=secret-essai *",
+      "show-pw=false"
+     ],
+     "actif": "f-login username"
+    }
+   ]
+  },
+  "mot de passe refusé": {
+   "journal": [
+    "GET /api/auth/me",
+    "POST /api/auth/login Content-Type=application/json {\"username\":\"awa\",\"password\":\"secret-essai\"}"
+   ],
+   "etapes": [
+    {
+     "etape": "f-login",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "username= *",
+      "password= *",
+      "show-pw=false"
+     ],
+     "actif": "f-login username"
+    },
+    {
+     "etape": "f-login",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "username= awa  *",
+      "password=secret-essai *",
+      "show-pw=false"
+     ],
+     "actif": "f-login username"
+    },
+    {
+     "etape": "f-login",
+     "note": "",
+     "erreurs": [
+      "Identifiant ou mot de passe incorrect"
+     ],
+     "champs": [
+      "username= awa  *",
+      "password= *",
+      "show-pw=false"
+     ],
+     "actif": "f-login password"
+    }
+   ]
+  },
+  "sans messagerie, poste bloqué": {
+   "journal": [
+    "GET /api/auth/me"
+   ],
+   "etapes": [
+    {
+     "etape": "f-login",
+     "note": "Trop d'essais erronés depuis ce poste : nouvel essai possible à 14:40.",
+     "erreurs": [],
+     "champs": [
+      "username= *",
+      "password= *",
+      "show-pw=false"
+     ],
+     "actif": "f-login username"
+    }
+   ]
+  },
+  "session expirée": {
+   "journal": [
+    "adresse /connexion",
+    "GET /api/auth/me"
+   ],
+   "etapes": [
+    {
+     "etape": "f-login",
+     "note": "Session fermée après 30 minutes sans activité. Reconnectez-vous pour continuer.",
+     "erreurs": [],
+     "champs": [
+      "username= *",
+      "password= *",
+      "show-pw=false"
+     ],
+     "actif": "f-login username"
+    }
+   ]
+  },
+  "déconnecté": {
+   "journal": [
+    "adresse /connexion",
+    "GET /api/auth/me"
+   ],
+   "etapes": [
+    {
+     "etape": "f-login",
+     "note": "Vous êtes déconnecté du back-office.",
+     "erreurs": [],
+     "champs": [
+      "username= *",
+      "password= *",
+      "show-pw=false"
+     ],
+     "actif": "f-login username"
+    }
+   ]
+  },
+  "sauvegarde restaurée": {
+   "journal": [
+    "adresse /connexion",
+    "GET /api/auth/me"
+   ],
+   "etapes": [
+    {
+     "etape": "f-login",
+     "note": "Sauvegarde restaurée et passerelle redémarrée. Connectez-vous avec un compte de la sauvegarde.",
+     "erreurs": [],
+     "champs": [
+      "username= *",
+      "password= *",
+      "show-pw=false"
+     ],
+     "actif": "f-login username"
+    }
+   ]
+  },
+  "déjà connecté": {
+   "journal": [
+    "GET /api/auth/me",
+    "aller /admin/"
+   ],
+   "etapes": [
+    {
+     "etape": "",
+     "note": "",
+     "erreurs": [],
+     "champs": [],
+     "actif": ""
+    }
+   ]
+  },
+  "passerelle injoignable": {
+   "journal": [
+    "GET /api/auth/me"
+   ],
+   "etapes": [
+    {
+     "etape": "",
+     "note": "Passerelle injoignable : vérifiez que node server.js tourne.",
+     "erreurs": [],
+     "champs": [],
+     "actif": ""
+    }
+   ]
+  },
+  "double authentification : code refusé puis accepté": {
+   "journal": [
+    "GET /api/auth/me",
+    "POST /api/auth/login Content-Type=application/json {\"username\":\"awa\",\"password\":\"secret-essai\"}",
+    "POST /api/auth/login2 Content-Type=application/json {\"ticket\":\"T1\",\"code\":\"123456\"}",
+    "POST /api/auth/login2 Content-Type=application/json {\"ticket\":\"T1\",\"code\":\"654321\"}",
+    "aller /admin/"
+   ],
+   "etapes": [
+    {
+     "etape": "f-login",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "username= *",
+      "password= *",
+      "show-pw=false"
+     ],
+     "actif": "f-login username"
+    },
+    {
+     "etape": "f-login",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "username= awa  *",
+      "password=secret-essai *",
+      "show-pw=false"
+     ],
+     "actif": "f-login username"
+    },
+    {
+     "etape": "f-2fa",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "code= *"
+     ],
+     "actif": "f-2fa code"
+    },
+    {
+     "etape": "f-2fa",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "code= 123456  *"
+     ],
+     "actif": "f-2fa code"
+    },
+    {
+     "etape": "f-2fa",
+     "note": "",
+     "erreurs": [
+      "Code incorrect"
+     ],
+     "champs": [
+      "code= *"
+     ],
+     "actif": "f-2fa code"
+    },
+    {
+     "etape": "f-2fa",
+     "note": "",
+     "erreurs": [
+      "Code incorrect"
+     ],
+     "champs": [
+      "code=654321 *"
+     ],
+     "actif": "f-2fa code"
+    },
+    {
+     "etape": "f-2fa",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "code=654321 *"
+     ],
+     "actif": "f-2fa code"
+    }
+   ]
+  },
+  "double authentification : ticket expiré": {
+   "journal": [
+    "GET /api/auth/me",
+    "POST /api/auth/login Content-Type=application/json {\"username\":\"awa\",\"password\":\"secret-essai\"}",
+    "POST /api/auth/login2 Content-Type=application/json {\"ticket\":\"T1\",\"code\":\"123456\"}"
+   ],
+   "etapes": [
+    {
+     "etape": "f-login",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "username= *",
+      "password= *",
+      "show-pw=false"
+     ],
+     "actif": "f-login username"
+    },
+    {
+     "etape": "f-login",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "username= awa  *",
+      "password=secret-essai *",
+      "show-pw=false"
+     ],
+     "actif": "f-login username"
+    },
+    {
+     "etape": "f-2fa",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "code= *"
+     ],
+     "actif": "f-2fa code"
+    },
+    {
+     "etape": "f-2fa",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "code=123456 *"
+     ],
+     "actif": "f-2fa code"
+    },
+    {
+     "etape": "f-login",
+     "note": "Recommencez la connexion",
+     "erreurs": [],
+     "champs": [
+      "username= awa  *",
+      "password= *",
+      "show-pw=false"
+     ],
+     "actif": "f-login password"
+    }
+   ]
+  },
+  "double authentification : revenir": {
+   "journal": [
+    "GET /api/auth/me",
+    "POST /api/auth/login Content-Type=application/json {\"username\":\"awa\",\"password\":\"secret-essai\"}"
+   ],
+   "etapes": [
+    {
+     "etape": "f-login",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "username= *",
+      "password= *",
+      "show-pw=false"
+     ],
+     "actif": "f-login username"
+    },
+    {
+     "etape": "f-login",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "username= awa  *",
+      "password=secret-essai *",
+      "show-pw=false"
+     ],
+     "actif": "f-login username"
+    },
+    {
+     "etape": "f-2fa",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "code= *"
+     ],
+     "actif": "f-2fa code"
+    },
+    {
+     "etape": "f-login",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "username= awa  *",
+      "password= *",
+      "show-pw=false"
+     ],
+     "actif": "f-login password"
+    }
+   ]
+  },
+  "activation imposée et codes de secours": {
+   "journal": [
+    "GET /api/auth/me",
+    "POST /api/auth/login Content-Type=application/json {\"username\":\"awa\",\"password\":\"secret-essai\"}",
+    "POST /api/auth/2fa/start Content-Type=application/json {}",
+    "POST /api/auth/2fa/enable Content-Type=application/json {\"code\":\"123456\"}",
+    "aller /admin/"
+   ],
+   "etapes": [
+    {
+     "etape": "f-login",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "username= *",
+      "password= *",
+      "show-pw=false"
+     ],
+     "actif": "f-login username"
+    },
+    {
+     "etape": "f-login",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "username= awa  *",
+      "password=secret-essai *",
+      "show-pw=false"
+     ],
+     "actif": "f-login username"
+    },
+    {
+     "etape": "f-enroll",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "code= *"
+     ],
+     "actif": "f-enroll code"
+    },
+    {
+     "etape": "f-enroll",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "code=123 456 *"
+     ],
+     "actif": "f-enroll code"
+    },
+    {
+     "etape": "f-codes",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "codes-noted=false"
+     ],
+     "actif": ""
+    },
+    {
+     "etape": "f-codes",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "codes-noted=false"
+     ],
+     "actif": ""
+    },
+    {
+     "etape": "f-codes",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "codes-noted=true"
+     ],
+     "actif": ""
+    },
+    {
+     "etape": "f-codes",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "codes-noted=true"
+     ],
+     "actif": ""
+    }
+   ]
+  },
+  "activation : se déconnecter": {
+   "journal": [
+    "GET /api/auth/me",
+    "POST /api/auth/2fa/start Content-Type=application/json {}",
+    "POST /api/auth/logout Content-Type=application/json {}",
+    "aller /connexion?sortie=1"
+   ],
+   "etapes": [
+    {
+     "etape": "f-enroll",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "code= *"
+     ],
+     "actif": "f-enroll code"
+    },
+    {
+     "etape": "f-enroll",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "code= *"
+     ],
+     "actif": "f-enroll code"
+    }
+   ]
+  },
+  "mot de passe oublié jusqu’au nouveau": {
+   "journal": [
+    "GET /api/auth/me",
+    "POST /api/auth/forgot Content-Type=application/json {\"login\":\"awa\"}",
+    "POST /api/auth/reset Content-Type=application/json {\"login\":\"awa\",\"code\":\"ABCDE\",\"password\":\"nouveaumdp1\"}",
+    "POST /api/auth/reset Content-Type=application/json {\"login\":\"awa\",\"code\":\"FGHJK\",\"password\":\"nouveaumdp1\"}"
+   ],
+   "etapes": [
+    {
+     "etape": "f-login",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "username= *",
+      "password= *",
+      "show-pw=false"
+     ],
+     "actif": "f-login username"
+    },
+    {
+     "etape": "f-login",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "username=awa *",
+      "password= *",
+      "show-pw=false"
+     ],
+     "actif": "f-login username"
+    },
+    {
+     "etape": "f-forgot",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "login=awa *"
+     ],
+     "actif": ""
+    },
+    {
+     "etape": "f-reset",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "login=awa *",
+      "code= *",
+      "password= *",
+      "password2= *"
+     ],
+     "actif": "f-reset code"
+    },
+    {
+     "etape": "f-reset",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "login=awa *",
+      "code=ABCDE *",
+      "password=nouveaumdp1 *",
+      "password2=différent1 *"
+     ],
+     "actif": "f-reset code"
+    },
+    {
+     "etape": "f-reset",
+     "note": "",
+     "erreurs": [
+      "Les deux mots de passe ne sont pas identiques"
+     ],
+     "champs": [
+      "login=awa *",
+      "code=ABCDE *",
+      "password=nouveaumdp1 *",
+      "password2=différent1 *"
+     ],
+     "actif": "f-reset password2"
+    },
+    {
+     "etape": "f-reset",
+     "note": "",
+     "erreurs": [
+      "Les deux mots de passe ne sont pas identiques"
+     ],
+     "champs": [
+      "login=awa *",
+      "code=ABCDE *",
+      "password=nouveaumdp1 *",
+      "password2=nouveaumdp1 *"
+     ],
+     "actif": "f-reset password2"
+    },
+    {
+     "etape": "f-reset",
+     "note": "",
+     "erreurs": [
+      "Code incorrect"
+     ],
+     "champs": [
+      "login=awa *",
+      "code=ABCDE *",
+      "password= *",
+      "password2= *"
+     ],
+     "actif": "f-reset password"
+    },
+    {
+     "etape": "f-reset",
+     "note": "",
+     "erreurs": [
+      "Code incorrect"
+     ],
+     "champs": [
+      "login=awa *",
+      "code=FGHJK *",
+      "password=nouveaumdp1 *",
+      "password2=nouveaumdp1 *"
+     ],
+     "actif": "f-reset password"
+    },
+    {
+     "etape": "f-login",
+     "note": "Mot de passe changé. Connectez-vous avec le nouveau mot de passe, puis le code de l'application.",
+     "erreurs": [],
+     "champs": [
+      "username=awa *",
+      "password= *",
+      "show-pw=false"
+     ],
+     "actif": "f-login password"
+    }
+   ]
+  },
+  "code déjà reçu, adresse e-mail, retour": {
+   "journal": [
+    "GET /api/auth/me"
+   ],
+   "etapes": [
+    {
+     "etape": "f-login",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "username= *",
+      "password= *",
+      "show-pw=false"
+     ],
+     "actif": "f-login username"
+    },
+    {
+     "etape": "f-forgot",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "login= *"
+     ],
+     "actif": "f-forgot login"
+    },
+    {
+     "etape": "f-forgot",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "login= a@b.sn  *"
+     ],
+     "actif": "f-forgot login"
+    },
+    {
+     "etape": "f-reset",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "login=a@b.sn *",
+      "code= *",
+      "password= *",
+      "password2= *"
+     ],
+     "actif": "f-reset code"
+    },
+    {
+     "etape": "f-login",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "username= *",
+      "password= *",
+      "show-pw=false"
+     ],
+     "actif": "f-login username"
+    }
+   ]
+  },
+  "premier compte sur le PC": {
+   "journal": [
+    "GET /api/auth/me",
+    "POST /api/auth/setup Content-Type=application/json {\"name\":\"Awa Ndiaye\",\"username\":\"awa.n\",\"password\":\"motdepasse1\",\"email\":\"awa@exemple.sn\"}",
+    "aller /admin/"
+   ],
+   "etapes": [
+    {
+     "etape": "f-setup",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "name= *",
+      "username= *",
+      "password= *",
+      "password2= *",
+      "email="
+     ],
+     "actif": "f-setup name"
+    },
+    {
+     "etape": "f-setup",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "name= Awa Ndiaye  *",
+      "username= Awa.N  *",
+      "password=motdepasse1 *",
+      "password2=autre-chose *",
+      "email=awa@exemple.sn"
+     ],
+     "actif": "f-setup name"
+    },
+    {
+     "etape": "f-setup",
+     "note": "",
+     "erreurs": [
+      "Les deux mots de passe ne sont pas identiques"
+     ],
+     "champs": [
+      "name= Awa Ndiaye  *",
+      "username= Awa.N  *",
+      "password=motdepasse1 *",
+      "password2=autre-chose *",
+      "email=awa@exemple.sn"
+     ],
+     "actif": "f-setup password2"
+    },
+    {
+     "etape": "f-setup",
+     "note": "",
+     "erreurs": [
+      "Les deux mots de passe ne sont pas identiques"
+     ],
+     "champs": [
+      "name= Awa Ndiaye  *",
+      "username= Awa.N  *",
+      "password=motdepasse1 *",
+      "password2=motdepasse1 *",
+      "email=awa@exemple.sn"
+     ],
+     "actif": "f-setup password2"
+    },
+    {
+     "etape": "f-setup",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "name= Awa Ndiaye  *",
+      "username= Awa.N  *",
+      "password=motdepasse1 *",
+      "password2=motdepasse1 *",
+      "email=awa@exemple.sn"
+     ],
+     "actif": "f-setup password2"
+    }
+   ]
+  },
+  "premier compte avec code : code refusé, puis autre erreur": {
+   "journal": [
+    "GET /api/auth/me",
+    "POST /api/auth/setup Content-Type=application/json {\"name\":\"Awa Ndiaye\",\"username\":\"awa.n\",\"password\":\"motdepasse1\",\"email\":\"awa@exemple.sn\",\"code\":\"AAAA\"}",
+    "POST /api/auth/setup Content-Type=application/json {\"name\":\"Awa Ndiaye\",\"username\":\"awa.n\",\"password\":\"motdepasse1\",\"email\":\"awa@exemple.sn\",\"code\":\"AAAA\"}"
+   ],
+   "etapes": [
+    {
+     "etape": "f-setup",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "code= *",
+      "name= *",
+      "username= *",
+      "password= *",
+      "password2= *",
+      "email="
+     ],
+     "actif": "f-setup code"
+    },
+    {
+     "etape": "f-setup",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "code=AAAA *",
+      "name= Awa Ndiaye  *",
+      "username= Awa.N  *",
+      "password=motdepasse1 *",
+      "password2=motdepasse1 *",
+      "email=awa@exemple.sn"
+     ],
+     "actif": "f-setup code"
+    },
+    {
+     "etape": "f-setup",
+     "note": "",
+     "erreurs": [
+      "Code de mise en service incorrect"
+     ],
+     "champs": [
+      "code=AAAA *",
+      "name= Awa Ndiaye  *",
+      "username= Awa.N  *",
+      "password=motdepasse1 *",
+      "password2=motdepasse1 *",
+      "email=awa@exemple.sn"
+     ],
+     "actif": "f-setup code"
+    },
+    {
+     "etape": "f-setup",
+     "note": "",
+     "erreurs": [
+      "Adresse déjà utilisée"
+     ],
+     "champs": [
+      "code=AAAA *",
+      "name= Awa Ndiaye  *",
+      "username= Awa.N  *",
+      "password= *",
+      "password2= *",
+      "email=awa@exemple.sn"
+     ],
+     "actif": "f-setup password"
+    }
+   ]
+  },
+  "aucun compte, poste extérieur": {
+   "journal": [
+    "GET /api/auth/me"
+   ],
+   "etapes": [
+    {
+     "etape": "f-remote",
+     "note": "",
+     "erreurs": [],
+     "champs": [],
+     "actif": ""
+    }
+   ]
+  },
+  "restauration au premier démarrage": {
+   "journal": [
+    "GET /api/auth/me",
+    "POST /api/backup/inspect Content-Type=application/octet-stream;X-Yax-Phrase=fausse;X-Yax-Code=ABCD-EFGH (fichier)",
+    "POST /api/backup/inspect Content-Type=application/octet-stream;X-Yax-Phrase=phrase%20d%E2%80%99essai;X-Yax-Code=ABCD-EFGH (fichier)",
+    "POST /api/backup/restore Content-Type=application/json {\"token\":\"J1\",\"code\":\"ABCD-EFGH\"}",
+    "GET /api/auth/me",
+    "aller /connexion?restauree=1"
+   ],
+   "etapes": [
+    {
+     "etape": "f-setup",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "code= *",
+      "name= *",
+      "username= *",
+      "password= *",
+      "password2= *",
+      "email="
+     ],
+     "actif": "f-setup code"
+    },
+    {
+     "etape": "f-setup",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "code=ABCD-EFGH *",
+      "name= *",
+      "username= *",
+      "password= *",
+      "password2= *",
+      "email="
+     ],
+     "actif": "f-setup code"
+    },
+    {
+     "etape": "f-restore",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "code=ABCD-EFGH *",
+      "file=(fichier) *",
+      "phrase= *"
+     ],
+     "actif": "f-restore file"
+    },
+    {
+     "etape": "f-restore",
+     "note": "",
+     "erreurs": [
+      "Choisissez le fichier de sauvegarde (.yaxsave)"
+     ],
+     "champs": [
+      "code=ABCD-EFGH *",
+      "file=(fichier) *",
+      "phrase= *"
+     ],
+     "actif": "f-restore file"
+    },
+    {
+     "etape": "f-restore",
+     "note": "",
+     "erreurs": [
+      "Choisissez le fichier de sauvegarde (.yaxsave)"
+     ],
+     "champs": [
+      "code=ABCD-EFGH *",
+      "file=(fichier) *",
+      "phrase= *"
+     ],
+     "actif": "f-restore file"
+    },
+    {
+     "etape": "f-restore",
+     "note": "",
+     "erreurs": [
+      "Choisissez le fichier de sauvegarde (.yaxsave)"
+     ],
+     "champs": [
+      "code=ABCD-EFGH *",
+      "file=(fichier) *",
+      "phrase=fausse *"
+     ],
+     "actif": "f-restore file"
+    },
+    {
+     "etape": "f-restore",
+     "note": "",
+     "erreurs": [
+      "Phrase incorrecte"
+     ],
+     "champs": [
+      "code=ABCD-EFGH *",
+      "file=(fichier) *",
+      "phrase=fausse *"
+     ],
+     "actif": "f-restore file"
+    },
+    {
+     "etape": "f-restore",
+     "note": "",
+     "erreurs": [
+      "Phrase incorrecte"
+     ],
+     "champs": [
+      "code=ABCD-EFGH *",
+      "file=(fichier) *",
+      "phrase=phrase d’essai *"
+     ],
+     "actif": "f-restore file"
+    },
+    {
+     "etape": "f-restore",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "code=ABCD-EFGH *",
+      "file=(fichier) *",
+      "phrase=phrase d’essai *"
+     ],
+     "actif": "f-restore file"
+    },
+    {
+     "etape": "f-restore",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "code=ABCD-EFGH *",
+      "file=(fichier) *",
+      "phrase=phrase d’essai *"
+     ],
+     "actif": "f-restore file"
+    },
+    {
+     "etape": "f-restore",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "code=ABCD-EFGH *",
+      "file=(fichier) *",
+      "phrase=phrase d’essai *"
+     ],
+     "actif": "f-restore file"
+    }
+   ]
+  },
+  "restauration : revenir au nouveau compte": {
+   "journal": [
+    "GET /api/auth/me"
+   ],
+   "etapes": [
+    {
+     "etape": "f-setup",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "name= *",
+      "username= *",
+      "password= *",
+      "password2= *",
+      "email="
+     ],
+     "actif": "f-setup name"
+    },
+    {
+     "etape": "f-restore",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "file=(fichier) *",
+      "phrase= *"
+     ],
+     "actif": "f-restore file"
+    },
+    {
+     "etape": "f-setup",
+     "note": "",
+     "erreurs": [],
+     "champs": [
+      "name= *",
+      "username= *",
+      "password= *",
+      "password2= *",
+      "email="
+     ],
+     "actif": "f-setup name"
+    }
+   ]
+  }
+ },
+ "certificat": {
+  "autorité locale, en HTTP": {
+   "journal": [
+    "GET /certificat/info.json"
+   ],
+   "etapes": [
+    {
+     "etape": "",
+     "note": "",
+     "erreurs": [],
+     "champs": [],
+     "actif": ""
+    }
+   ]
+  },
+  "autorité locale, en HTTPS": {
+   "journal": [
+    "GET /certificat/info.json"
+   ],
+   "etapes": [
+    {
+     "etape": "",
+     "note": "",
+     "erreurs": [],
+     "champs": [],
+     "actif": ""
+    }
+   ]
+  },
+  "certificat fourni": {
+   "journal": [
+    "GET /certificat/info.json"
+   ],
+   "etapes": [
+    {
+     "etape": "",
+     "note": "",
+     "erreurs": [],
+     "champs": [],
+     "actif": ""
+    }
+   ]
+  },
+  "HTTPS coupé": {
+   "journal": [
+    "GET /certificat/info.json"
+   ],
+   "etapes": [
+    {
+     "etape": "",
+     "note": "",
+     "erreurs": [],
+     "champs": [],
+     "actif": ""
+    }
+   ]
+  },
+  "passerelle injoignable": {
+   "journal": [
+    "GET /certificat/info.json"
+   ],
+   "etapes": [
+    {
+     "etape": "",
+     "note": "",
+     "erreurs": [],
+     "champs": [],
+     "actif": ""
+    }
+   ]
+  }
+ }
+}

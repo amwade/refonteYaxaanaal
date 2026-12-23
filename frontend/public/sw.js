@@ -1,8 +1,8 @@
-// Yaxaanaal — service de l'application installée. Ne garde AUCUNE donnée du site ni page du back-office : seulement une page
+// Yaxaanaal — service de l'application installée. Ne garde AUCUNE donnée du site ni page de l'espace client : seulement une page
 // « passerelle injoignable » et ce qu'elle affiche, montrée quand la passerelle ne répond pas à l'ouverture d'une page.
 'use strict';
-const CACHE = 'yax-hors-ligne-3';
-const FILES = ['/hors-ligne.html', '/style.css', '/theme.js', '/img/logo-160.png', '/img/logo-320.png'];
+const CACHE = 'yax-hors-ligne-4';
+const FILES = ['/hors-ligne.html', '/img/logo-160.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
