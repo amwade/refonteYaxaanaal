@@ -1,0 +1,5 @@
+/* Énergie, gestion : ce que les pages du groupe ajoutent à la maquette */
+.gestion-nombre{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px}
+.gestion-nombre small{flex-basis:100%;text-align:right;max-width:260px}
+.gestion-grille td .champ{width:92px;padding:8px}
+.gestion-grille td.texte{min-width:170px}
