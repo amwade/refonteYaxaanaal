@@ -91,7 +91,7 @@ try {
   check('commande par Internet : relais éteint', await until(async () => (await device(id))?.status?.output === false, 8000));
   ev = await call(A, 'GET', '/events?limit=30');
   const off = ev.body.find((e) => e.deviceId === id && e.kind === 'off');
-  check('journal : arrêt attribué au back-office et à son auteur', off && off.detail === 'back-office Yaxaanaal' && /Essai administrateur/.test(off.by || ''), off);
+  check('journal : arrêt attribué au back-office et à son auteur', off && off.detail === 'espace client Yaxaanaal' && /Essai administrateur/.test(off.by || ''), off);
   r = await call(A, 'POST', `/devices/${id}/switch`, { on: true });
   await until(async () => (await device(id))?.status?.output === true, 8000);
   r = await call(A, 'POST', `/devices/${id}/timer`, { minutes: 30 });

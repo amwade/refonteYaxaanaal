@@ -52,7 +52,7 @@ app.store = new MeasurementStore({ dataDir: app.DATA_DIR, bucketMinutes: app.BUC
 app.TYPE_LABEL = { light: 'Éclairage', ac: 'Climatiseur', outlet: 'Prise', heater: 'Chauffe-eau', pump: 'Pompe', other: 'Autre' };
 app.SOURCE_LABEL = {
   button: 'interrupteur mural', switch: 'interrupteur mural', input: 'interrupteur mural', SHC: 'interrupteur mural',
-  HTTP_in: 'back-office Yaxaanaal', WSS_out: 'Yaxaanaal par Internet', WS_in: 'application du fabricant (réseau local)', cloud: 'application du fabricant',
+  HTTP_in: 'espace client Yaxaanaal', WSS_out: 'Yaxaanaal par Internet', WS_in: 'application du fabricant (réseau local)', cloud: 'application du fabricant',
   // loopback : appel du module à lui-même, relevé le 11 déc. 2026 sur un Mini 1PM Gen3 (2.2.1) pour un arrêt parti d'un de ses
   // plannings (Schedule) ; un script du module note sans doute la même source
   timer: 'minuterie', schedule: 'programmation du module', init: 'démarrage du module', loopback: 'programmation ou script du module'

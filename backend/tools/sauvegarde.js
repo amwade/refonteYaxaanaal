@@ -46,7 +46,7 @@ const portFree = (port) => new Promise((ok) => {
   const dataDir = path.resolve(path.dirname(CONFIG_PATH), config.dataDir || 'data');
   if (cmd === 'restaurer') {
     const port = Number(process.env.PORT) || config.port || 3000;
-    if (!(await portFree(port))) fail(`Le port ${port} est occupé : arrêtez d'abord la passerelle (ou restaurez depuis le back-office, page Sauvegarde).`);
+    if (!(await portFree(port))) fail(`Le port ${port} est occupé : arrêtez d'abord la passerelle (ou restaurez depuis l’espace client, Administration → Système et sauvegardes).`);
   }
   const phrase = await askPhrase();
   let opened; try { opened = await S.open(buf, phrase); } catch (e) { fail(e.message); }

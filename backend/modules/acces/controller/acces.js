@@ -34,7 +34,7 @@ exports.acces = async (app, ctx) => {
       // Réponses lisibles par la seule page de la passerelle (pas d'en-tête CORS ouvert : données personnelles)
       const sendA = (code, body, type, extra = {}) => app.send(res, code, body, type, { ...(sess ? app.NO_STORE : {}), ...extra });
       const [a, b, c, d] = parts.slice(2).map(decodeURIComponent);
-      const need = (cap = 'operate') => { if (!sess) throw app.httpError(401, 'Connexion au back-office requise'); if (!can(cap)) throw app.httpError(403, app.auth.capError(cap)); };
+      const need = (cap = 'operate') => { if (!sess) throw app.httpError(401, 'Connexion à l’espace client requise'); if (!can(cap)) throw app.httpError(403, app.auth.capError(cap)); };
       try {
         if (!a && M === 'GET') {
           const st = app.access.status(full);

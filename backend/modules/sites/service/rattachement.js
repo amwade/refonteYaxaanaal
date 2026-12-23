@@ -124,9 +124,9 @@ class CentralLink {
       let v = String(b.siteUrl || '').trim();
       if (v) {
         try { const u = new URL(v); if (!/^https?:$/.test(u.protocol) || u.username || u.password) throw new Error(); v = u.origin; }
-        catch { throw httpError(400, 'Adresse du back-office invalide (exemple : https://192.168.1.20:3443)'); }
+        catch { throw httpError(400, 'Adresse de l’espace client invalide (exemple : https://192.168.1.20:3443)'); }
       }
-      if (v !== (c.siteUrl || '')) { c.siteUrl = v; changed.push(v ? `adresse du back-office : ${v}` : 'adresse du back-office retirée'); }
+      if (v !== (c.siteUrl || '')) { c.siteUrl = v; changed.push(v ? `adresse de l’espace client : ${v}` : 'adresse de l’espace client retirée'); }
     }
     if (!changed.length) return this.publicView();
     this.save();
@@ -204,7 +204,7 @@ class CentralLink {
   // ---------- Vues ----------
   alerts(now = Date.now()) {
     if (!this.linked) return [];
-    if (this.st.revoked) return [{ level: 'warning', deviceId: 'console', title: 'Rattachement retiré par la console centrale', text: `${this.cfg.consoleName} n'accepte plus ce site. Détachez-le puis rattachez-le avec une nouvelle clé (page Sites).`, action: null }];
+    if (this.st.revoked) return [{ level: 'warning', deviceId: 'console', title: 'Rattachement retiré par la console centrale', text: `${this.cfg.consoleName} n'accepte plus ce site. Détachez-le puis rattachez-le avec une nouvelle clé (Sites et espaces → Sites et bâtiments).`, action: null }];
     const since = this.st.lastOk || this.cfg.linkedAt;
     if (now - since > STALE_MS && now - (this.startedAt ||= now) > STALE_MS) {
       return [{ level: 'info', deviceId: 'console', title: 'Console centrale injoignable', text: `${this.cfg.consoleName} ne reçoit plus l'état de ce site${this.st.lastError ? ` : ${this.st.lastError}` : ''}.`, action: null }];

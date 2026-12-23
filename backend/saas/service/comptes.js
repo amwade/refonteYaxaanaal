@@ -11,7 +11,7 @@ const COOKIE = 'yax_console', COOKIE_HTTPS = '__Host-yax_console';
 const RESERVE = 'support'; // compte temporaire de la classe d'origine, sans usage ici
 
 // Textes du journal de la classe d'origine, dits pour la console
-const traduire = (t) => t.replace('au back-office', 'à la console').replace('du back-office', 'de la console').replace(/ \(administrateur\)$/, '')
+const traduire = (t) => t.replace('à l’espace client', 'à la console').replace('de l’espace client', 'de la console').replace(/ \(administrateur\)$/, '')
   .replace(/^Administrateur$/, 'Super admin').replace(/'/g, '’');
 
 class Comptes extends AuthManager {

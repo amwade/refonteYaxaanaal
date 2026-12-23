@@ -117,8 +117,8 @@ app.server.listen(app.port, '0.0.0.0', () => {
   for (const a of app.config.alarms) console.log(`  • Alarme ${a.name} → ${a.host}${a.port ? `:${a.port}` : ''} (${[a.manufacturer, a.model].filter(Boolean).join(' ')})`);
   for (const t of app.config.accessTerminals) console.log(`  • Accès ${t.name} → ${t.brand === 'zkteco' ? `ZKTeco n° ${t.serial} (ADMS)` : `${t.host}${t.port ? `:${t.port}` : ''}`} (${[t.manufacturer, t.model].filter(Boolean).join(' ')})`);
   console.log(`Contrôle d'accès : ${app.access.vault.users.length} utilisateur(s) ; terminaux ZKTeco : serveur ADMS sur le port ${app.port}`);
-  console.log(app.auth.configured ? `Back-office : http://localhost:${app.port}/admin/ (${app.auth.accounts.length} compte${app.auth.accounts.length > 1 ? 's' : ''})`
-    : `Back-office : aucun compte. Créez le premier sur ce PC (http://localhost:${app.port}/connexion) ou depuis un poste du réseau local avec le code de mise en service ${formatSetupCode(app.setupCode.ensure())}`);
+  console.log(app.auth.configured ? `Espace client : http://localhost:${app.port}/admin/ (${app.auth.accounts.length} compte${app.auth.accounts.length > 1 ? 's' : ''})`
+    : `Espace client : aucun compte. Créez le premier sur ce PC (http://localhost:${app.port}/connexion) ou depuis un poste du réseau local avec le code de mise en service ${formatSetupCode(app.setupCode.ensure())}`);
   console.log(app.video.installed ? `Vidéo en continu : go2rtc (${path.relative(app.RACINE, app.video.binPath)}), WebRTC sur le port ${app.video.webrtcPort}`
     : 'Vidéo en continu désactivée : go2rtc absent (voir README, § 9). Les caméras affichent leur image fixe.');
 });

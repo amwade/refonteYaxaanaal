@@ -8,7 +8,7 @@ exports.fonctions = (app) => {
 // Code de réinitialisation du mot de passe : envoyé sans attendre (même délai de réponse que le compte existe ou non), par la
 // messagerie de « Envoi des alertes ». Ni adresse IP ni nom de personne : seulement l'identifiant, à sa propre adresse.
 app.sendResetCode = function sendResetCode(r) {
-  const text = [`Code de réinitialisation du mot de passe du compte « ${r.username} » (back-office Yaxaanaal, ${app.config.siteName || 'Site principal'}) :`, '',
+  const text = [`Code de réinitialisation du mot de passe du compte « ${r.username} » (Yaxaanaal, ${app.config.siteName || 'Site principal'}) :`, '',
     r.code, '', "Il est valable 30 minutes et ne sert qu'une fois. Saisissez-le sur la page de connexion, rubrique « Mot de passe oublié ».",
     "Si vous n'avez rien demandé, ignorez ce message : votre mot de passe reste inchangé."].join('\n');
   app.notifier.sendDirect(r.email, 'Yaxaanaal · code de réinitialisation du mot de passe', text)

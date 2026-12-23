@@ -74,14 +74,14 @@ app.handle = async function handle(req, res) {
     // Vue complète (noms, auteurs, identifiants) : back-office seulement. La supervision demande ?vue=supervision, même avec une
     // session ouverte (elle n'affiche alors que des interrupteurs en plus) : un écran de supervision ne montre jamais de nom.
     const full = Boolean(sess) && url.searchParams.get('vue') !== 'supervision';
-    const deny = () => app.send(res, 401, { error: 'Connexion au back-office requise' }, 'application/json', app.NO_STORE);
+    const deny = () => app.send(res, 401, { error: 'Connexion à l’espace client requise' }, 'application/json', app.NO_STORE);
     // Rôles : operate (tout compte), manage (gestionnaire de site, administrateur), admin. 403 si la session n'a pas le rôle.
     const can = (cap) => app.auth.can(sess, cap);
     const refuse = (cap) => (sess ? app.send(res, 403, { error: app.auth.capError(cap) }, 'application/json', app.NO_STORE) : deny());
     // Supervision fermée (poste extérieur, ou connexion exigée partout) : seules les routes de connexion restent libres
     if (frontLocked && parts[1] !== 'auth' && parts[1] !== 'photo' && !(parts[1] === 'backup' && app.firstRunAccess(ip))) return deny();
     // Compte limité à d'autres sites : seulement la page Sites (et la connexion)
-    if (app.remoteOnly(sess) && !['auth', 'sites', 'config'].includes(parts[1])) return app.send(res, 403, { error: "Votre compte ne donne accès qu'aux autres sites (page Sites)" }, 'application/json', app.NO_STORE);
+    if (app.remoteOnly(sess) && !['auth', 'sites', 'config'].includes(parts[1])) return app.send(res, 403, { error: "Votre compte ne donne accès qu'aux autres sites (Sites et espaces → Sites et bâtiments)" }, 'application/json', app.NO_STORE);
     // Serveur en ligne : rien de ce qui demande un boîtier sur le site (lecture permise : listes vides)
     const off = app.HOSTED && M !== 'GET' && app.hostedOff(parts);
     if (off) return sess ? app.send(res, 409, { error: off }) : deny();
@@ -222,7 +222,7 @@ app.handle = async function handle(req, res) {
   if (parts[0] === 'admin') {
     if (!sess) {
       if (req.method === 'GET' && (parts.length === 1 || /\.html$/.test(url.pathname))) return redirect('/connexion');
-      return app.send(res, 401, 'Connexion au back-office requise', 'text/plain; charset=utf-8', app.NO_STORE);
+      return app.send(res, 401, 'Connexion à l’espace client requise', 'text/plain; charset=utf-8', app.NO_STORE);
     }
     if (url.pathname === '/admin') return redirect('/admin/');
   }

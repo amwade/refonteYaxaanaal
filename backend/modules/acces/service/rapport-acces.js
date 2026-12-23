@@ -51,7 +51,7 @@ function interpret(d) {
   }
   if (d.forced) out.push(`${plural(d.forced, 'porte forcée', 'portes forcées')} relevée${d.forced > 1 ? 's' : ''} : à vérifier avec la vidéo.`);
   if (d.held) out.push(`${plural(d.held, 'porte restée', 'portes restées')} ouverte${d.held > 1 ? 's' : ''} trop longtemps.`);
-  if (d.remote) out.push(`${plural(d.remote, 'ouverture à distance', 'ouvertures à distance')} depuis le back-office.`);
+  if (d.remote) out.push(`${plural(d.remote, 'ouverture à distance', 'ouvertures à distance')} depuis l’espace client.`);
   return out;
 }
 

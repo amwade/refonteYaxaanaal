@@ -136,7 +136,7 @@ class SiteConsole {
 
   // ---------- Invitation (back-office de la console, administrateur) ----------
   invite({ name, url, siteId }, by) {
-    if (!this.httpsReady()) throw httpError(409, "Activez d'abord HTTPS sur cette passerelle (Paramètres du site) : les sites ne parlent à la console qu'en HTTPS");
+    if (!this.httpsReady()) throw httpError(409, "Activez d'abord HTTPS sur cette passerelle (Administration → Passerelles et intégrations) : les sites ne parlent à la console qu'en HTTPS");
     const consoleUrl = checkConsoleUrl(url || this.config.console?.url || this.defaultUrl());
     const code = crypto.randomBytes(16).toString('base64url');
     let s;
@@ -218,7 +218,7 @@ class SiteConsole {
     this.waiters.get(s.id)?.done({ commands: [] });
     this.persist();
     this.forget(s.id);
-    this.logEvent('sites', 'site', `Site détaché de la console : ${s.name}`, 'détaché depuis son propre back-office');
+    this.logEvent('sites', 'site', `Site détaché de la console : ${s.name}`, 'détaché depuis son propre espace client');
   }
   // Attente longue : la console répond dès qu'une commande arrive (ou qu'on demande un état frais), sinon après 25 s
   wait(s, res) {
@@ -251,7 +251,7 @@ class SiteConsole {
   command(id, { deviceId, on }, by) {
     const s = this.get(id);
     if (this.state(s) !== 'ok') throw httpError(409, `${s.name} ne répond pas : commande impossible pour l'instant`);
-    if (!s.report?.commands) throw httpError(409, `${s.name} n'accepte pas les commandes de la console : à autoriser dans son propre back-office (page Sites)`);
+    if (!s.report?.commands) throw httpError(409, `${s.name} n'accepte pas les commandes de la console : à autoriser dans son propre espace client (Sites et espaces → Sites et bâtiments)`);
     const d = s.report.devices.find((x) => x.id === deviceId);
     if (!d) throw httpError(404, 'Équipement inconnu sur ce site');
     if (!d.relay) throw httpError(409, `${d.name} : ce module mesure sans relais, il ne peut pas être allumé ni éteint à distance`);

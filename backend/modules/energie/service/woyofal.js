@@ -104,7 +104,7 @@ class Recharges {
   need(site) {
     if (!this.sites.has(site)) throw httpError(400, 'Site inconnu');
     const c = this.category(site);
-    if (!c) throw httpError(409, "Ce site n'est pas en prépaiement : choisissez un abonnement avec compteur prépayé dans Paramètres du site");
+    if (!c) throw httpError(409, "Ce site n'est pas en prépaiement : choisissez un abonnement avec compteur prépayé dans Énergie → Senelec et Woyofal");
     return c;
   }
 

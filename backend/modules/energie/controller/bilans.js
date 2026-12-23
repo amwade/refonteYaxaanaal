@@ -96,7 +96,7 @@ exports.economies = async (app, ctx) => {
         if (a === 'report' && b === 'send' && M === 'POST') {
           const ym = app.economies.check((await app.readJson(req)).month);
           const last = await app.economies.send(ym, { by: actor });
-          if (last.disabled) return app.send(res, 409, { error: "L'envoi des alertes est désactivé : activez-le dans Envoi des alertes" });
+          if (last.disabled) return app.send(res, 409, { error: "L'envoi des alertes est désactivé : activez-le dans Alertes → Destinataires" });
           return app.send(res, 200, { last, report: app.economies.reportStatus() });
         }
       } catch (e) { return app.send(res, e.status || 500, { error: e.message }, 'application/json', app.NO_STORE); }

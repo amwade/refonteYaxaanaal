@@ -37,7 +37,7 @@ exports.equipements = async (app, ctx) => {
         if (b.internet === true || b.internet === 'on') {
           const name = String(b.name || '').trim().slice(0, 80);
           if (!name) return app.send(res, 400, { error: 'Nom requis' });
-          if (!app.httpsReady()) return app.send(res, 409, { error: "HTTPS indisponible : la liaison par Internet passe uniquement par HTTPS (Paramètres du site → Accès à distance et HTTPS)" });
+          if (!app.httpsReady()) return app.send(res, 409, { error: "HTTPS indisponible : la liaison par Internet passe uniquement par HTTPS (Administration → Passerelles et intégrations → Accès à distance et HTTPS)" });
           if (app.config.links.length >= 1000) return app.send(res, 409, { error: 'Trop de modules raccordés par Internet sur cette passerelle (1 000 au plus)' });
           let site;
           try { site = app.localSites.check(b.site); } catch (e) { return app.send(res, 400, { error: e.message }); }
@@ -64,7 +64,7 @@ exports.equipements = async (app, ctx) => {
         const kind = ['switch', 'light', 'cover', 'pm1'].find((k) => app.compIds(raw, k).length);
         let chans = kind ? app.compIds(raw, kind) : [];
         if (!chans.length) {
-          return app.send(res, 422, { error: "Ce module n'a ni relais, ni variateur, ni volet, ni mesure de puissance pris en charge (compteur triphasé ou capteur). Un compteur triphasé s'ajoute dans « Compteur général » (Domotique et énergie)" });
+          return app.send(res, 422, { error: "Ce module n'a ni relais, ni variateur, ni volet, ni mesure de puissance pris en charge (compteur triphasé ou capteur). Compteur général, triphasé ou monophasé : il s'ajoute dans Énergie → Compteur principal" });
         }
         if (b.switchId !== undefined && b.switchId !== null && b.switchId !== '') {
           const n = Number(b.switchId);

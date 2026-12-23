@@ -66,7 +66,7 @@ exports.compteurs = async (app, ctx) => {
       const cfg = { id: app.meters.newId(name), name, ...(site ? { site } : {}), phases, addedAt: Date.now() };
       let link = null;
       if (b.internet === true) {
-        if (!app.httpsReady()) return send(409, { error: 'HTTPS indisponible : la liaison par Internet passe uniquement par HTTPS (Paramètres du site → Accès à distance et HTTPS)' });
+        if (!app.httpsReady()) return send(409, { error: 'HTTPS indisponible : la liaison par Internet passe uniquement par HTTPS (Administration → Passerelles et intégrations → Accès à distance et HTTPS)' });
         if (app.config.links.length >= 1000) return send(409, { error: 'Trop de modules raccordés par Internet sur cette passerelle (1 000 au plus)' });
         link = app.liens.create();
         cfg.host = `lien:${link.id}`;

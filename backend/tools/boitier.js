@@ -33,10 +33,10 @@ function lireCode(s) {
   let o;
   try { o = JSON.parse(Buffer.from(raw.slice(6), 'base64url').toString('utf8')); } catch { /* code tronqué */ }
   if (!raw.startsWith('YAXB1-') || !o || !URL_RE.test(o.u || '') || (o.f !== null && !/^[A-Za-z0-9_-]{43}$/.test(o.f || ''))) {
-    arret('Code invalide : copiez-le en entier depuis le back-office (il commence par YAXB1-).');
+    arret('Code invalide : copiez-le en entier depuis l’espace client (il commence par YAXB1-).');
   }
   const u = new URL(o.u);
-  if (!ESSAI && isLoopback(u.hostname)) arret("Ce code désigne le PC de la plateforme (« localhost ») : ouvrez le back-office par son adresse publique, puis créez un nouveau code.");
+  if (!ESSAI && isLoopback(u.hostname)) arret("Ce code désigne le PC de la plateforme (« localhost ») : ouvrez l’espace client par son adresse publique, puis créez un nouveau code.");
   return { url: o.u, origin: `https://${u.host}`, host: u.host, fp: o.f, name: String(o.n || '').slice(0, 60) };
 }
 
@@ -87,7 +87,7 @@ let code;
 if (saisi) code = lireCode(saisi);
 else {
   try { code = lireCode(JSON.parse(fs.readFileSync(FICHIER, 'utf8')).code); }
-  catch { arret('Aucun code gardé sur cet appareil. Lancez : node tools/boitier.js <code donné par le back-office>'); }
+  catch { arret('Aucun code gardé sur cet appareil. Lancez : node tools/boitier.js <code donné par l’espace client>'); }
 }
 
 let delai = 2000, dit = '';
@@ -103,7 +103,7 @@ async function raccorder() {
     const { pem } = await checkPlatform(code);
     ws = await connectWebSocket(code.url, { ca: pem || undefined, binary: true, maxPayload: 256 * 1024 });
   } catch (e) {
-    if (e.status === 404) arret('La plateforme ne reconnaît plus ce code : créez-en un nouveau dans le back-office.');
+    if (e.status === 404) arret('La plateforme ne reconnaît plus ce code : créez-en un nouveau dans l’espace client.');
     return reessayer(e.message);
   }
   delai = 2000; dit = '';
@@ -116,8 +116,8 @@ async function raccorder() {
   ws.keepAlive(20000, 60000);
   dire(`Boîtier « ${code.name} » raccordé à ${code.host}. Laissez ce programme ouvert.`);
   ws.on('close', (c) => {
-    if (c === 4004) arret('Ce boîtier a été retiré dans le back-office.');
-    if (c === 4001) arret('Un nouveau code a été créé dans le back-office : relancez le programme avec ce code.');
+    if (c === 4004) arret('Ce boîtier a été retiré dans l’espace client.');
+    if (c === 4001) arret('Un nouveau code a été créé dans l’espace client : relancez le programme avec ce code.');
     if (c === 4000) arret('Un autre appareil utilise ce code : la liaison lui a été donnée.');
     reessayer('Liaison coupée');
   });

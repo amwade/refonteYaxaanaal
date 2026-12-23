@@ -183,7 +183,7 @@ function buildPdf({ m, site, pw, meters, prevDays, now }) {
   mise.h2('Mesures et méthode');
   mise.bullets([
     `Mesures : ${m.measuredDays} jour${m.measuredDays > 1 ? 's' : ''} sur ${m.complete ? m.totalDays : m.elapsedDays}${m.complete ? '' : ' (mois en cours)'}. Compteur de chaque module, relevé toutes les 10 s et regroupé par tranches de 5 min.`,
-    `Hors horaires : en dehors des jours et heures d'ouverture réglés dans les paramètres du site.${m.tariff ? ` Montants : énergie × ${nf(m.tariff, 2)} ${cur} par kWh.` : ' Tarif du kWh non renseigné : aucun montant.'}`,
+    `Hors horaires : en dehors des jours et heures d'ouverture réglés pour le site.${m.tariff ? ` Montants : énergie × ${nf(m.tariff, 2)} ${cur} par kWh.` : ' Tarif du kWh non renseigné : aucun montant.'}`,
     "Énergie évitée : puissance mesurée avant la coupure × temps passé éteint hors horaires, 12 h au plus, rien pendant un trou de mesure. Seules les coupures de la plateforme comptent.",
     'Estimation : la facture du distributeur fait foi.'
   ], { size: 8.5 });

@@ -32,12 +32,12 @@ const { MODULES: INTERNET_MODULES, CHOICES: INTERNET_CHOICES } = require('./acce
 const COOKIE = 'yax_session', COOKIE_TLS = '__Host-yax_session';
 // Rôles, du plus large au plus restreint. « rank » : niveau exigé par chaque capacité (CAPS)
 const ROLES = {
-  admin: { label: 'Administrateur', rank: 3, text: "Tout le back-office, dont les comptes, les ajouts et retraits de modules, l'envoi des alertes, l'accès à distance et la sauvegarde" },
+  admin: { label: 'Administrateur', rank: 3, text: "Tout l’espace client, dont les comptes, les ajouts et retraits de modules, l'envoi des alertes, l'accès à distance et la sauvegarde" },
   manager: { label: 'Gestionnaire de site', rank: 2, text: "Réglages du site, horaires, plannings, scénarios, personnes du contrôle d'accès, rapports et exports, en plus des commandes" },
   operator: { label: 'Opérateur', rank: 1, text: 'Consultation, alertes et commandes : allumer, éteindre, minuterie, alarme (avec son code), ouverture des portes' }
 };
 const CAPS = { operate: 1, manage: 2, admin: 3 };
-const CAP_NEEDS = { operate: 'un compte du back-office', manage: 'le rôle Gestionnaire de site ou Administrateur', admin: 'le rôle Administrateur' };
+const CAP_NEEDS = { operate: 'un compte de l’espace client', manage: 'le rôle Gestionnaire de site ou Administrateur', admin: 'le rôle Administrateur' };
 const roleOf = (a) => (a && ROLES[a.role] ? a.role : 'operator');
 const IDLE_MS = 30 * 60000, MAX_MS = 12 * 3600000, LOCK_MS = 5 * 60000, IP_TRIES = 5, USER_TRIES = 10;
 const TICKET_MS = 5 * 60000, TICKET_TRIES = 5, ENROLL_MS = 10 * 60000, BACKUP_CODES = 10;
@@ -114,7 +114,7 @@ class AuthManager {
     const u = String(username || '').trim().toLowerCase(), n = String(name || '').trim().replace(/\s+/g, ' ');
     if (!n || n.length > 60) throw httpError(400, 'Nom et prénom requis (60 caractères au plus)');
     if (!USER_RE.test(u)) throw httpError(400, 'Identifiant : 3 à 32 caractères, lettres sans accent, chiffres, point, tiret ou tiret bas');
-    if (u === SUPPORT_USER) throw httpError(400, "L'identifiant « support » est réservé à l'accès support (page Comptes)");
+    if (u === SUPPORT_USER) throw httpError(400, "L'identifiant « support » est réservé à l'accès support (Administration → Utilisateurs et rôles)");
     this.checkPassword(password, u);
     return { u, n, e: this.checkEmail(email) };
   }
@@ -261,7 +261,7 @@ class AuthManager {
   succeed(a, ip, where, secure, detail = '') {
     this.ipFails.delete(ip); this.userFails.delete(a.username);
     a.lastLogin = Date.now(); this.save();
-    this.logEvent('back-office', 'login', `Connexion au back-office : ${a.name}`, [where, detail].filter(Boolean).join(' · '), a.name);
+    this.logEvent('back-office', 'login', `Connexion à l’espace client : ${a.name}`, [where, detail].filter(Boolean).join(' · '), a.name);
     return this.open(a, ip, secure);
   }
   // → { cookie, user } ou, si la double authentification est activée, { need2fa: true, ticket } (aucune session encore)
@@ -315,7 +315,7 @@ class AuthManager {
   recentAsks(key, now) { return (this.resetAsks.get(key) || []).filter((t) => now - t < HOUR); }
   // → { email, code, username } à envoyer, ou null (compte inconnu, sans adresse, trop de demandes) : la route répond pareil
   forgot(login, ip, where) {
-    if (!this.mailReady()) throw httpError(409, "La réinitialisation par e-mail n'est pas en service sur cette passerelle : demandez à un administrateur de réinitialiser votre mot de passe (back-office, page Comptes)");
+    if (!this.mailReady()) throw httpError(409, "La réinitialisation par e-mail n'est pas en service sur cette passerelle : demandez à un administrateur de réinitialiser votre mot de passe (Administration → Utilisateurs et rôles)");
     const now = Date.now(), ipKey = `ip:${ip}`, asked = this.recentAsks(ipKey, now);
     if (asked.length >= RESET_PER_IP) throw httpError(429, `Trop de demandes depuis ce poste : nouvel essai possible à ${hm(asked[0] + HOUR)}`);
     if (!String(login || '').trim()) throw httpError(400, 'Saisissez votre identifiant ou votre adresse e-mail');
@@ -378,7 +378,7 @@ class AuthManager {
   async disableTotp(sess, { current, code } = {}, actor) {
     const a = this.own(sess);
     if (!a.totp) throw httpError(409, "La double authentification n'est pas activée");
-    if (this.require2faAdmins && roleOf(a) === 'admin') throw httpError(409, 'La double authentification est exigée des administrateurs : elle ne peut pas être désactivée tant que ce réglage est coché (page Comptes)');
+    if (this.require2faAdmins && roleOf(a) === 'admin') throw httpError(409, 'La double authentification est exigée des administrateurs : elle ne peut pas être désactivée tant que ce réglage est coché (Administration → Utilisateurs et rôles)');
     await this.checkCurrent(a, current);
     if (!this.checkSecond(a, code)) throw httpError(403, "Code incorrect : saisissez le code de l'application ou un code de secours");
     delete a.totp; this.save();
@@ -431,7 +431,7 @@ class AuthManager {
     this.dropSessionsOf(a.username);
     this.logEvent('back-office', 'account', expired ? 'Accès support fermé : échéance atteinte' : 'Accès support fermé', '', expired ? '' : by?.actor);
   }
-  notSupport(a) { if (a.support) throw httpError(409, "Accès support : fermez-le puis ouvrez-en un autre si besoin (page Comptes)"); }
+  notSupport(a) { if (a.support) throw httpError(409, "Accès support : fermez-le puis ouvrez-en un autre si besoin (Administration → Utilisateurs et rôles)"); }
 
   // ---------- Comptes ----------
   // allowed : PC de la passerelle, ou poste du réseau local qui a donné le bon code de mise en service (vérifié par server.js)
@@ -443,7 +443,7 @@ class AuthManager {
     if (this.configured) throw httpError(409, 'Un compte existe déjà : connectez-vous'); // deux créations simultanées
     const a = { username: u, name: n, role: 'admin', ...(e ? { email: e } : {}), ...h, createdAt: Date.now(), lastLogin: Date.now() };
     this.accounts.push(a); this.save();
-    this.logEvent('back-office', 'account', `Premier compte du back-office créé : ${n} (administrateur)`, where, n);
+    this.logEvent('back-office', 'account', `Premier compte de l’espace client créé : ${n} (administrateur)`, where, n);
     return this.open(a, ip, secure);
   }
   async create(body, by) {
@@ -453,7 +453,7 @@ class AuthManager {
     if (this.find(u)) throw httpError(409, `L'identifiant « ${u} » est déjà pris`);
     const a = { username: u, name: n, role, ...(e ? { email: e } : {}), ...(sites ? { sites } : {}), ...(await this.makeHash(body.password)), createdAt: Date.now(), createdBy: by.name };
     this.accounts.push(a); this.save();
-    this.logEvent('back-office', 'account', `Compte du back-office créé : ${n} (${u})`, ROLES[role].label, by.actor);
+    this.logEvent('back-office', 'account', `Compte de l’espace client créé : ${n} (${u})`, ROLES[role].label, by.actor);
     return this.publicAccount(a);
   }
   setEmail(username, email, by) {
@@ -535,7 +535,7 @@ class AuthManager {
     if (roleOf(a) === 'admin' && this.admins().length <= 1) throw httpError(409, 'Il doit rester au moins un administrateur');
     this.accounts = this.accounts.filter((x) => x !== a); this.save();
     this.dropSessionsOf(a.username);
-    this.logEvent('back-office', 'account', `Compte du back-office supprimé : ${a.name} (${a.username})`, '', by.actor);
+    this.logEvent('back-office', 'account', `Compte de l’espace client supprimé : ${a.name} (${a.username})`, '', by.actor);
   }
   async resetPassword(username, password, by) {
     const a = this.find(username);

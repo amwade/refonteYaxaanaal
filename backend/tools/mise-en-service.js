@@ -23,7 +23,7 @@ const cmd = process.argv[2] || 'afficher';
 if (!['afficher', 'nouveau'].includes(cmd)) fail('Usage : node tools/mise-en-service.js [afficher|nouveau]');
 if (accounts) {
   console.log(`La passerelle a déjà ${accounts} compte${accounts > 1 ? 's' : ''} : le code de mise en service ne sert plus.`);
-  console.log("Mot de passe perdu : « Mot de passe oublié » sur la page de connexion, ou un autre administrateur (page Comptes).");
+  console.log("Mot de passe perdu : « Mot de passe oublié » sur la page de connexion, ou un autre administrateur (Administration → Utilisateurs et rôles).");
   return process.exit(0);
 }
 const sc = new SetupCode({ dataDir });

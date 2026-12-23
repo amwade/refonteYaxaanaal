@@ -143,7 +143,7 @@ class ScheduledReports {
   // Un programme dont le dernier envoi a échoué reste dans À traiter jusqu'au prochain envoi réussi
   alerts() {
     return this.programs.filter((p) => p.enabled && p.last && !p.last.ok).map((p) => ({ level: 'warning', deviceId: `rapports:${p.id}`, title: 'Rapport programmé non envoyé',
-      text: `${this.label(p)} : ${p.last.error || 'échec'}. Vérifiez les destinataires dans Envoi des alertes.`, action: null }));
+      text: `${this.label(p)} : ${p.last.error || 'échec'}. Vérifiez les destinataires dans Alertes → Destinataires.`, action: null }));
   }
 }
 
