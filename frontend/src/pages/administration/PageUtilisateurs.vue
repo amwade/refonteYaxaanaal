@@ -53,12 +53,12 @@ const fermerSupport = () => faire('support', async () => { await del('/auth/supp
   <SectionTitre titre="Comptes"><Bouton v-if="v && !fige" ico="plus" @click="ouvrir('nouveau-compte')">Ajouter un compte</Bouton></SectionTitre>
   <Etat v-if="!v" :charge="lu.charge" :erreur="lu.erreur" @essayer="lu.recharger()" />
   <template v-else>
-    <Tableau id="comptes" titre="Comptes" :cols="['Nom', 'Identifiant', 'Rôle', 'Double authentification', 'Créé', 'Dernière connexion', 'Sessions', { t: 'Action', cache: true }]">
+    <Tableau id="comptes" titre="Comptes" :cols="['Nom', 'Rôle', 'Double authentification', 'Dernière connexion', 'Sessions', { t: 'Action', cache: true }]">
       <tr v-for="a in comptes" :key="a.username">
-        <td><b>{{ a.name }}</b> <Pastille v-if="a.username === moi?.username">Vous</Pastille><template v-if="a.email"><br><span class="small">{{ a.email }}</span></template></td><td>{{ a.username }}</td>
+        <td><b>{{ a.name }}</b> <Pastille v-if="a.username === moi?.username">Vous</Pastille><br><span class="small">{{ [a.username, a.email].filter(Boolean).join(' · ') }}</span></td>
         <td>{{ a.roleLabel }}<template v-if="sitesDe(a)"><br><span class="small">{{ sitesDe(a) }}</span></template></td>
         <td><Pastille :ton="a.totp ? 'good' : ''">{{ a.totp ? 'Activée' : 'Non activée' }}</Pastille><template v-if="a.totp && a.backupLeft <= 3"><br><span class="small warn">{{ nf(a.backupLeft) }} {{ plural(a.backupLeft, 'code de secours restant', 'codes de secours restants') }}</span></template></td>
-        <td>{{ jourHeure(a.createdAt) }}<template v-if="a.createdBy"><br><span class="small">par {{ a.createdBy }}</span></template></td><td>{{ jourHeure(a.lastLogin) }}</td><td>{{ nf(a.sessions) }}</td>
+        <td>{{ jourHeure(a.lastLogin) }}<br><span class="small">Créé le {{ jourHeure(a.createdAt) }}{{ a.createdBy ? ` par ${a.createdBy}` : '' }}</span></td><td>{{ nf(a.sessions) }}</td>
         <td class="droite"><Bouton v-if="a.username === moi?.username" @click="ouvrir('mon-compte')">Mon compte</Bouton><Bouton v-else-if="!fige" @click="ouvrir('modifier-compte', { compte: a, sites: v.sites })">Modifier</Bouton></td>
       </tr>
     </Tableau>

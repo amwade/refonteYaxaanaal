@@ -54,6 +54,6 @@ const detacher = () => faire('detacher', async () => { await del('/sites/link');
       <li>Rattachement par une clé à usage unique, valable 24 heures, qui contient l'empreinte du certificat de la console : un site ne parle qu'à la bonne console.</li>
       <li>Les commandes à distance (allumer, éteindre) restent refusées tant que l'administrateur du site ne les permet pas.</li></ul>
     <p v-if="!v.https" class="warn">HTTPS n'est pas en service sur cette passerelle : activez-le d'abord pour qu'elle devienne une console.</p>
-    <div class="rang espace-haut"><Bouton ico="plus" @click="ouvrir('cle-site')">{{ v.sites.length ? 'Ajouter une passerelle' : 'Faire de cette passerelle la console : ajouter une passerelle' }}</Bouton><Bouton v-if="!v.sites.length" ico="link" @click="ouvrir('rattacher-console')">Rattacher à une console</Bouton></div>
+    <div class="rang espace-haut"><Bouton ico="plus" @click="ouvrir('cle-site')">{{ v.sites.length ? 'Ajouter une passerelle' : 'Faire de cette passerelle la console' }}</Bouton><Bouton v-if="!v.sites.length" ico="link" @click="ouvrir('rattacher-console')">Rattacher à une console</Bouton></div>
   </Panneau>
 </template>

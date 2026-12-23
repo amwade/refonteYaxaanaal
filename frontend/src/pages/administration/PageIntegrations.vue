@@ -51,7 +51,7 @@ const connecteurs = computed(() => [
   ['Dahua', "CGI · contrôle d'accès", terminaux('dahua')],
   ['ZKTeco', "PUSH · contrôle d'accès", terminaux('zkteco')],
   ['Zigbee', 'Aqara, Philips Hue'], ['MQTT', 'Sonoff'], ['Daikin', 'API locale'], ['Modbus', 'Compteurs'], ['Matter', 'Équipements multi-marques'], ['BACnet', 'Gestion technique du bâtiment']
-].map(([nom, detail, c]) => ({ nom, detail, etat: c === undefined ? ['', 'Non pris en charge'] : c === null ? ['', acces.erreur ? 'État non lu' : '…'] : !c.n ? ['', 'Pris en charge, aucun ajouté']
+].map(([nom, detail, c]) => ({ nom, detail, etat: c === undefined ? ['', 'Non pris en charge'] : c === null ? ['', acces.erreur ? 'État non lu' : '…'] : !c.n ? ['', 'Aucun ajouté']
   : [c.ok === c.n ? 'good' : 'warn', c.ok === c.n ? `${nf(c.n)} en ligne` : `${nf(c.ok)} en ligne sur ${nf(c.n)}`] })));
 </script>
 

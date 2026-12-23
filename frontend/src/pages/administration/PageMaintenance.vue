@@ -31,7 +31,7 @@ async function lancer() {
 <template>
   <Entete titre="Maintenance" sous="Inventaire et disponibilité des équipements."><Bouton ico="refresh" primaire :occupe="occupe" @click="lancer">{{ occupe ? 'Diagnostic en cours…' : 'Lancer un diagnostic' }}</Bouton></Entete>
   <div class="kpis"><Kpi ico="devices" libelle="Équipements" :valeur="nf(equipements.length)" detail="Inventaire du site" /><Kpi ico="wifi" libelle="En ligne" :valeur="nf(enLigne)" detail="Répondent à la passerelle" /><Kpi ico="warning" libelle="Hors ligne" :valeur="nf(absents)" :detail="absents ? 'À vérifier' : 'Aucun à vérifier'" /></div>
-  <TableEquipements v-if="equipements.length" :liste="equipements" action="fiche" /><Etat v-else>Aucun équipement sur ce site.</Etat>
+  <TableEquipements v-if="equipements.length" :liste="equipements" /><Etat v-else>Aucun équipement sur ce site.</Etat>
   <SectionTitre titre="Interventions" />
   <Bouton ico="settings" @click="aller('interventions')">Planifier une intervention</Bouton>
   <Panneau id="dernier-diagnostic" titre="Dernier diagnostic" class="adm-suite">
