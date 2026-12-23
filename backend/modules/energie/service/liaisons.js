@@ -3,6 +3,7 @@
 const net = require('net');
 const crypto = require('crypto');
 const { ShellyClient } = require('../adapter/shelly');
+const { DimmerClient } = require('../adapter/variateur');
 const { LinkHub } = require('../adapter/liens');
 const { makeCode: makeLinkCode } = require('../adapter/raccordement');
 
@@ -38,8 +39,13 @@ app.linkInfo = function linkInfo(req, token, name) {
   const fp = der ? crypto.createHash('sha256').update(der).digest('base64url') : null;
   return { linkUrl: url, linkCode: makeLinkCode({ url, fp, name }), linkCa: Boolean(fp), linkLocal: app.localOnlyHost(app.linkHost(req)) };
 };
-app.registerDevice = function registerDevice(cfg) {
+// Accès au module d'un équipement : réseau local, boîtier de site ou liaison par Internet ; un variateur a ses propres méthodes
+app.deviceClient = function deviceClient(cfg) {
   const client = app.isLink(cfg.host) ? app.liens.client(app.linkIdOf(cfg.host)) : new ShellyClient({ host: cfg.host, password: cfg.password, via: cfg.via });
+  return cfg.comp === 'light' ? new DimmerClient(client) : client;
+};
+app.registerDevice = function registerDevice(cfg) {
+  const client = app.deviceClient(cfg);
   app.devices.set(cfg.id, { cfg, client, info: null, status: null, online: false, lastError: null, lastSeen: null });
 };
 };
@@ -70,13 +76,17 @@ app.liens = new LinkHub({
       if (group[0]) app.logEvent(group[0].cfg.id, 'admin', `${app.linkNames(id)} : module raccordé par Internet`, 'Première connexion du module avec cette adresse de raccordement');
     }
     for (const d of group) app.pollDevice(d).catch(() => {});
-    const meter = app.meterOfLink(id);
-    if (meter) {
-      if (first) app.logEvent(meter.id, 'admin', `${meter.name} : module raccordé par Internet`, 'Première connexion du module avec cette adresse de raccordement');
-      app.meters.poll(meter.id).catch(() => {});
+    // Compteur général ou source de production solaire raccordés par Internet
+    for (const [meters, meter] of [[app.meters, app.meterOfLink(id)], [app.solar, app.solarOfLink(id)]]) {
+      if (!meter) continue;
+      if (first) {
+        meters.forgetInfo(meter.id);
+        app.logEvent(meter.id, 'admin', `${meter.name} : module raccordé par Internet`, 'Première connexion du module avec cette adresse de raccordement');
+      }
+      meters.poll(meter.id).catch(() => {});
     }
   },
-  onDown: (id, code) => { app.traceLien(id, 'fermée, code', code); for (const d of app.linkGroup(id)) app.pollDevice(d).catch(() => {}); const m = app.meterOfLink(id); if (m) app.meters.poll(m.id).catch(() => {}); },
+  onDown: (id, code) => { app.traceLien(id, 'fermée, code', code); for (const d of app.linkGroup(id)) app.pollDevice(d).catch(() => {}); const m = app.meterOfLink(id); if (m) app.meters.poll(m.id).catch(() => {}); const s = app.solarOfLink(id); if (s) app.solar.poll(s.id).catch(() => {}); },
   onRefused: (id) => {
     const group = app.linkGroup(id), last = app.linkRefusedLog.get(id) || 0;
     if (!group[0] || Date.now() - last < 10 * 60000) return;

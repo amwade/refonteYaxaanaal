@@ -11,22 +11,26 @@ const crypto = require('crypto');
 const CODE_MAX_FAILS = 5, CODE_LOCK_MS = 5 * 60 * 1000;
 const hashControlCode = (code, salt) => crypto.scryptSync(String(code), salt, 32).toString('hex');
 
+// Ce que commande un canal qui n'est pas un relais (cfg.comp)
+const COMP_LABEL = { light: 'variateur', cover: 'volet' };
+exports.COMP_LABEL = COMP_LABEL;
+
 exports.fonctions = (app) => {
 // Enregistre les canaux « chans » d'un Shelly : un appareil de la plateforme par relais (ou par mesure)
-app.addShellyChannels = function addShellyChannels({ host, password, type, room, building, site = null, meterOnly = false, via = '' }, base, chans, total, actor) {
-  const added = [];
+app.addShellyChannels = function addShellyChannels({ host, password, type, room, building, site = null, meterOnly = false, via = '', comp = '' }, base, chans, total, actor) {
+  const added = [], what = meterOnly ? 'mesure' : COMP_LABEL[comp] || 'relais';
   for (const n of chans) {
-    const name = total > 1 ? `${base} (${meterOnly ? 'mesure' : 'relais'} ${n + 1})` : base;
+    const name = total > 1 ? `${base} (${what} ${n + 1})` : base;
     let newId = app.slugify(name);
     while (app.devices.has(newId) || app.cameras.has(newId) || app.alarms.has(newId) || app.access.has(newId)) newId += '-2';
     const cfg = { id: newId, name, type: app.TYPE_LABEL[type] ? type : 'other', room: String(room || '').trim().slice(0, 60), host, switchId: n, password, ...(via ? { via } : {}),
       ...(String(building || '').trim() ? { building: String(building).trim().slice(0, 60) } : {}),
-      ...(site ? { site } : {}), ...(meterOnly ? { meterOnly: true } : {}) };
+      ...(site ? { site } : {}), ...(meterOnly ? { meterOnly: true } : {}), ...(comp ? { comp } : {}) };
     app.config.devices.push(cfg);
     app.registerDevice(cfg);
     added.push(newId);
     app.logEvent(newId, 'added', `${name} ajouté à la plateforme`,
-      [app.isLink(host) ? 'par Internet' : via ? `boîtier « ${app.boxName(via)} »` : host, total > 1 && `${meterOnly ? 'mesure' : 'relais'} ${n + 1} sur ${total}`, meterOnly && 'mesure seule, sans relais'].filter(Boolean).join(' · '), actor);
+      [app.isLink(host) ? 'par Internet' : via ? `boîtier « ${app.boxName(via)} »` : host, total > 1 && `${what} ${n + 1} sur ${total}`, meterOnly && 'mesure seule, sans relais', total === 1 && COMP_LABEL[comp]].filter(Boolean).join(' · '), actor);
   }
   app.saveConfig();
   return added;
@@ -68,7 +72,7 @@ app.setControlCode = function setControlCode(dev, code, actor) {
 };
 
 app.publicDevice = function publicDevice(dev) {
-  const { password, moduleJobs, moduleJobsRev, codeHash, codeSalt, ...cfg } = dev.cfg;
+  const { password, moduleJobs, moduleJobsRev, codeHash, codeSalt, comp, ...cfg } = dev.cfg;
   const st = app.deviceStats(cfg.id), now = Date.now(), offNow = app.deviceOffHours(cfg, now);
   return {
     type: 'other', ...cfg, typeLabel: app.TYPE_LABEL[cfg.type] || app.TYPE_LABEL.other,
@@ -77,8 +81,11 @@ app.publicDevice = function publicDevice(dev) {
     modelLabel: MODELS[dev.info?.app]?.[0] || null, // nom du produit sans marque (« 1PM Gen3 »), jamais le code « S1PMG3 »
     firmware: dev.info?.ver || null, mac: dev.info?.mac || null, shellyId: dev.info?.id || null,
     status: dev.status,
+    // Réglage continu : intensité d'un variateur, position d'un volet ; null pour un relais ou une mesure
+    control: comp === 'light' ? 'brightness' : comp === 'cover' ? 'cover' : null, level: dev.level ?? null,
+    ...(comp === 'cover' ? { cover: dev.cover || { state: null, position: null, canPosition: false } } : {}),
     relay: app.hasRelay(dev), channel: cfg.switchId ?? 0, channelCount: dev.channels?.length || (cfg.meterOnly ? 0 : null),
-    missingChannels: app.hasRelay(dev) ? (dev.channels || []).filter((n) => !app.sameShelly(cfg.host, n, cfg.via)) : [],
+    missingChannels: app.hasRelay(dev) || comp === 'cover' ? (dev.channels || []).filter((n) => !app.sameShelly(cfg.host, n, cfg.via)) : [],
     todayWh: app.round(st.todayWh), yesterdaySameTimeWh: app.round(st.yesterdaySameTimeWh), yesterdayWh: app.round(st.yesterdayWh),
     onMinutesToday: st.onMinutesToday, offHours24hWh: app.round(st.offHours24hWh), offHours24hMin: st.offHours24hMin,
     offHoursTodayWh: app.round(st.offHoursTodayWh),

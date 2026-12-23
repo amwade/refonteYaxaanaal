@@ -3,6 +3,7 @@
 const { ShellyClient } = require('../adapter/shelly');
 const { Meters, DEFAULTS, peakShare } = require('./compteurs');
 const { entry } = require('./tarifs');
+const { MODELS } = require('../../recherche/adapter/decouverte-appareils');
 
 const DAY_MS = 86400000;
 // Consommation mesurée d'un site, pour le prix du kWh de son abonnement : compteur général (mois en cours et mois précédent,
@@ -40,6 +41,10 @@ function measureCache(app) {
 exports.fonctions = (app) => {
 app.meterClient = (cfg) => (app.isLink(cfg.host) ? app.liens.client(app.linkIdOf(cfg.host))
   : new ShellyClient({ host: cfg.host, password: cfg.password, via: cfg.via }));
+// Module d'un compteur (général ou solaire) : adresse, boîtier, marque, modèle et liaison. Vue complète seulement : la supervision ne
+// montre ni marque ni information technique. Modèle inconnu de la table : null, jamais le code du fabricant.
+app.meterModule = (cfg, info) => ({ host: app.isLink(cfg.host) ? null : cfg.host, internet: app.isLink(cfg.host), via: cfg.via || null, boxName: cfg.via ? app.boxName(cfg.via) : null,
+  brand: 'Shelly', modelLabel: MODELS[info?.app]?.[0] || null, protocol: app.isLink(cfg.host) ? 'WebSocket par Internet' : cfg.via ? 'HTTP par boîtier de site' : 'HTTP' });
 // Rapport mensuel d'un compteur : format « pdf » ou « xlsx », { file, name, type }
 app.meterReportFile = function meterReportFile(id, ym, format, now = Date.now()) {
   const rapport = require('./rapport-compteur');
@@ -87,7 +92,7 @@ app.meterView = function meterView(id, full) {
   v.shed = app.shedder ? { mode: app.shedder.settings(id).mode, count: app.shedder.activeCount(id) } : null;
   v.lastError = full ? v.lastError : null;
   v.link = v.link ? { state: v.link.state, since: v.link.since } : null;
-  if (full) Object.assign(v, { host: app.isLink(cfg.host) ? null : cfg.host, internet: app.isLink(cfg.host), via: cfg.via || null, boxName: cfg.via ? app.boxName(cfg.via) : null });
+  if (full) Object.assign(v, app.meterModule(cfg, app.meters.get(id).info));
   return v;
 };
 };

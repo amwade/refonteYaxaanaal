@@ -34,6 +34,7 @@ const video_cameras = require('../../modules/video/controller/cameras');
 const video_detection = require('../../modules/video/controller/detection');
 const energie_capteurs = require('../../modules/energie/controller/capteurs');
 const energie_compteurs = require('../../modules/energie/controller/compteurs');
+const energie_solaire = require('../../modules/energie/controller/solaire');
 const energie_anomalies = require('../../modules/energie/controller/anomalies');
 const energie_groupe = require('../../modules/energie/controller/groupe');
 const energie_equipements = require('../../modules/energie/controller/equipements');
@@ -188,6 +189,8 @@ app.handle = async function handle(req, res) {
 
     // Compteur général d'un site. GET libre (vue réduite) ; ajout, adresse, retrait : administrateur ; abonnement : gestionnaire
     if ((await energie_compteurs.compteurs(app, { req, res, url, parts, sess, actor, M, full, deny, can, refuse })) !== SUIVANT) return;
+    // Production solaire d'un site : même règle que le compteur général
+    if ((await energie_solaire.solaire(app, { req, res, url, parts, sess, actor, M, full, deny, can, refuse })) !== SUIVANT) return;
     if ((await energie_groupe.groupe(app, { req, res, parts, actor, M, full, can, refuse })) !== SUIVANT) return;
     if ((await energie_anomalies.anomalies(app, { req, res, url, parts, sess, actor, M, deny, can, refuse })) !== SUIVANT) return;
 

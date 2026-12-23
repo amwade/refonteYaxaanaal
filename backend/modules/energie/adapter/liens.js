@@ -9,7 +9,7 @@
 //    SHA-256 est gardée (config.links) et le jeton n'est montré qu'une fois ;
 //  - identifiant du module (src des trames) retenu à la première connexion, puis exigé : un autre module qui présenterait le
 //    même jeton est refusé (nouvelle adresse de raccordement pour changer de module) ;
-//  - liste fermée des méthodes que la passerelle envoie : mesures, relais, réglage de démarrage, arrêts copiés dans le module
+//  - liste fermée des méthodes que la passerelle envoie : mesures, relais, variateur, volet, réglage de démarrage, arrêts copiés dans le module
 //    (plannings « éteindre le relais » seulement, lib/arrets-module.js), rien d'autre (ni Wi-Fi, ni mise à jour, ni scripts,
 //    ni réglage de la liaison, ni Schedule.DeleteAll) ;
 //  - messages bornés, débit borné, une seule liaison par raccordement, jetons inconnus limités par adresse.
@@ -20,7 +20,14 @@ const { allowedJob } = require('../service/arrets-module');
 
 const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex');
 const ALLOWED = new Set(['Shelly.GetDeviceInfo', 'Shelly.GetStatus', 'Shelly.GetComponents', 'Switch.Set', 'Switch.Toggle', 'Switch.GetConfig', 'Switch.SetConfig',
-  'Schedule.List', 'Schedule.Create', 'Schedule.Update', 'Schedule.Delete']);
+  'Schedule.List', 'Schedule.Create', 'Schedule.Update', 'Schedule.Delete', 'Light.Set', 'Cover.Open', 'Cover.Close', 'Cover.Stop', 'Cover.GoToPosition']);
+// Variateur et volet : seulement les champs que la passerelle envoie, dans leurs bornes (ni durée de mouvement, ni transition)
+const channel = (v) => Number.isInteger(v) && v >= 0 && v < 100;
+const percent = (v) => typeof v === 'number' && v >= 0 && v <= 100;
+const FIELDS = {
+  'Light.Set': { id: channel, on: (v) => typeof v === 'boolean', brightness: percent, toggle_after: (v) => typeof v === 'number' && v > 0 },
+  'Cover.Open': { id: channel }, 'Cover.Close': { id: channel }, 'Cover.Stop': { id: channel }, 'Cover.GoToPosition': { id: channel, pos: percent }
+};
 const MAX_MESSAGE = 256 * 1024;
 const REQUEST_MS = 8000;
 const IDENTIFY_MS = 20000;
@@ -35,6 +42,8 @@ function allowed(method, params) {
     const c = params && params.config;
     return Boolean(c) && typeof c === 'object' && Object.keys(c).length > 0 && Object.keys(c).every((k) => k === 'initial_state');
   }
+  const fields = FIELDS[method];
+  if (fields) return Boolean(params) && 'id' in params && Object.entries(params).every(([k, v]) => Object.hasOwn(fields, k) && fields[k](v));
   // Plannings : seulement ceux qu'écrit lib/arrets-module.js (éteindre un relais à une heure donnée), retrait un par un
   if (method === 'Schedule.Create') return allowedJob(params, false);
   if (method === 'Schedule.Update') return allowedJob(params, true);
