@@ -1,0 +1,204 @@
+// Administration : sites, passerelles et intégrations, utilisateurs, système, maintenance, interventions, compte de l'utilisateur.
+// Chaque action (adresse et corps exacts), chaque refus affiché, chaque droit, les états vides et d'erreur, et les secrets qui ne restent pas.
+import { attendre, check, compte, fin, ouvrir, releve } from './outils/ecran.mjs';
+
+const seulement = process.argv.slice(2); // node tests/administration.mjs sites users : quelques parties seulement
+const partie = async (nom, faire) => { if (!seulement.length || seulement.includes(nom)) await faire(); };
+const fenetre = (e) => e.texte('#modal');
+const ouverte = (e) => e.$('#modal').hasAttribute('open');
+const bouton = (e, texte, dans = '.main') => e.$$(`${dans} button, ${dans} a`).find((b) => b.textContent.replace(/\s+/g, ' ').trim() === texte);
+const ligne = (e, texte, sel = '.site-row, .setting-row, tr') => e.$$(sel).find((x) => x.textContent.includes(texte));
+const pareil = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const echap = (e) => e.$('#modal').dispatchEvent(new e.win.Event('cancel', { cancelable: true }));
+const aCote = (e) => { const d = e.$('#modal'); d.dispatchEvent(new e.win.Event('pointerdown', { bubbles: true })); d.dispatchEvent(new e.win.MouseEvent('click', { bubbles: true })); };
+// Aucun secret dans le stockage du navigateur
+const stocke = (e) => JSON.stringify({ ...e.win.localStorage }) + JSON.stringify({ ...e.win.sessionStorage });
+const refus = (statut, error, plus = {}) => ({ statut, corps: { error, ...plus } });
+const M = 60000;
+
+// ----- Jeux de données -----
+const cfg = releve('/config'), locaux = releve('/local-sites');
+const annexe = { ...cfg.sites[0], id: 'annexe', name: 'Annexe', main: false, city: 'Thiès', kind: 'professional', kindLabel: 'Professionnel', tariffPerKwh: null, manualTariff: null };
+const deuxSites = { 'GET /config': { ...cfg, sites: [...cfg.sites, annexe] }, 'GET /local-sites': { ...locaux, sites: [...locaux.sites, annexe] } };
+const etatSite = (plus = {}) => ({ name: 'Lycée de Thiès', version: '1.0.0', startedAt: Date.now() - 5 * 3600000, offHours: true, currency: 'FCFA', commands: true, energy: { todayWh: 12400, powerW: 840 },
+  devices: [{ id: 'd1', name: 'Climatiseur proviseur', room: 'Bureau', typeLabel: 'Climatiseur', online: true, on: true, relay: true, powerW: 840, todayWh: 6100, offHoursNow: true }, { id: 'd2', name: 'Pompe', room: '', typeLabel: 'Pompe', online: false, on: false, relay: true, powerW: null, todayWh: 0 }, { id: 'd3', name: 'Mesure cuisine', room: 'Cuisine', typeLabel: 'Autre', online: true, on: false, relay: false, powerW: 0, todayWh: 300 }],
+  parts: [], power: { state: 'low', since: Date.now() - 20 * M, voltage: 198, monthCuts: 2 }, savings: { savedWh: 5200, savedCost: 780, cuts: 3 }, alerts: [{ level: 'critical', title: 'Intrusion', text: 'Zone Hall' }, { level: 'warning', title: 'Équipement hors horaires', text: 'Climatiseur proviseur' }],
+  alarms: [{ name: 'Centrale', online: true, partitions: [{ name: 'Rez-de-chaussée', label: 'Armée', arming: 'away', alarm: true }] }], access: { terminals: 2, online: 1, today: 14, refusedToday: 1 }, cameras: { total: 4, online: 3 }, backup: { key: true, auto: true, lastOk: Date.now() - 3 * 3600000, failing: false, describe: 'chaque nuit à 2 h' }, ...plus });
+const distant = { id: 's1', name: 'Lycée de Thiès', state: 'ok', lastSeen: Date.now() - 20000, commands: true, siteUrl: 'https://192.168.1.20:3443', report: etatSite() };
+const invite = { id: 's2', name: 'Mairie de Mbour', state: 'invited', lastSeen: null, invitedUntil: Date.now() + 20 * 3600000, commands: false, siteUrl: null, report: null };
+const console_ = { ...releve('/sites'), mode: 'console', sites: [distant, invite] };
+const suivi = { 'GET /sites': console_, 'GET /sites/:id': ({ id }) => console_.sites.find((s) => s.id === id) };
+
+// ===== Sites et bâtiments =====
+await partie('sites', async () => {
+  let e = await ouvrir({ page: 'sites', role: 'admin' });
+  check('sites : titre, phrase et bouton de la maquette', e.texte('.head') === 'Sites et bâtimentsConsultez les sites et leurs passerelles.Paramétrer le site', e.texte('.head'));
+  check('sites : ordre des blocs, état des sites, organisation, puis les ajouts', /État des sites.*Organisation du site sélectionné.*Bâtiment.*Sites de cette passerelle/.test(e.texte()), e.texte().slice(0, 400));
+  check('sites : un bâtiment par ligne, avec capteurs, espaces et appareils', pareil(e.$$('.main table')[0] && e.$$('.main table th').slice(0, 4).map((x) => x.textContent), ['Bâtiment', 'Capteurs', 'Espaces', 'Appareils']) && e.$$('.main tbody tr').slice(0, 2).map((x) => x.textContent).join('|') === 'Bâtiment A222|Bâtiment B012', e.$$('.main tbody tr').map((x) => x.textContent).join('|'));
+  check('sites : un seul site, pas de rattachement ni de retrait', !bouton(e, 'Rattacher des appareils') && !bouton(e, 'Retirer') && bouton(e, 'Ajouter un site'));
+  check('sites : pas de console, pas de tableau de suivi', !e.$('#suivi-passerelles'));
+  check('sites : aucune erreur', !e.erreurs.length, e.erreurs);
+  e.fermer();
+
+  // Paramètres du site
+  let envoye = null;
+  e = await ouvrir({ page: 'sites', role: 'manager', ui: 'home', api: { 'POST /settings': ({ corps }) => { envoye = corps; return cfg; } } });
+  check('Connect Home, gestionnaire : le bouton Paramétrer le site est là', Boolean(bouton(e, 'Paramétrer le site')));
+  check('gestionnaire : pas d\'ajout de site', !bouton(e, 'Ajouter un site'));
+  e.cliquer('texte:Paramétrer le site'); await attendre(30);
+  check('paramètres : l\'objectif et le tarif de la maquette en premier', pareil(e.$$('#modal label').slice(0, 2).map((x) => x.textContent), ['Objectif mensuel en kWh', 'Tarif manuel en FCFA/kWh']) && fenetre(e).startsWith('Paramètres du site'), e.$$('#modal label').map((x) => x.textContent));
+  check('paramètres : valeurs du site', e.$('#modal [name=tariffPerKwh]').value === '100' && e.$('#modal [name=siteName]').value === cfg.sites[0].name);
+  e.soumettre(); await attendre(40);
+  check('paramètres sans changement : fermée, rien d\'envoyé', !ouverte(e) && envoye === null);
+  e.cliquer('texte:Paramétrer le site'); await attendre(30);
+  e.remplir('#modal [name=objectiveKwh]', '320'); await attendre(10);
+  check('paramètres : montant équivalent de l\'objectif', fenetre(e).includes('Soit environ 32 000 FCFA par mois au tarif actuel'), fenetre(e).slice(0, 400));
+  e.remplir('#modal [name=city]', ' Dakar '); e.remplir('#modal [name=kind]', 'residential'); e.remplir('#modal [name=address]', 'Rue 10'); e.remplir('#modal [name=tariffPerKwh]', '');
+  const lues = e.appels.filter((a) => a.chemin === '/config').length;
+  e.soumettre(); await e.jusqua(() => !ouverte(e));
+  check('paramètres : seuls les champs changés partent, avec le site', pareil(envoye, { site: 'principal', objectiveKwh: 320, tariffPerKwh: null, city: 'Dakar', kind: 'residential', address: 'Rue 10' }), envoye);
+  check('paramètres : configuration relue, message', e.appels.filter((a) => a.chemin === '/config').length > lues && e.texte('#toast') === 'Paramètres du site enregistrés');
+  check('paramètres : aucune erreur', !e.erreurs.length, e.erreurs);
+  e.fermer();
+
+  e = await ouvrir({ page: 'sites', role: 'manager', api: { 'POST /settings': refus(409, 'Un site porte déjà ce nom') } });
+  e.cliquer('texte:Paramétrer le site'); await attendre(30);
+  e.remplir('#modal [name=siteName]', ''); e.soumettre(); await attendre(30);
+  check('paramètres : nom vide refusé sur place', fenetre(e).includes('Donnez un nom au site') && !e.appel('POST /settings'));
+  e.remplir('#modal [name=siteName]', 'Annexe'); e.soumettre(); await e.jusqua(() => e.$('#modal .form-erreur')?.textContent.includes('déjà'));
+  check('paramètres : refus du serveur affiché, fenêtre gardée', ouverte(e) && fenetre(e).includes('Un site porte déjà ce nom'));
+  e.remplir('#modal [name=objectiveKwh]', '0.5'); e.soumettre(); await attendre(30);
+  check('paramètres : objectif trop petit refusé', fenetre(e).includes('1 kWh au moins'));
+  e.fermer();
+
+  // Abonnement : le tarif manuel n'est pas celui qui compte
+  e = await ouvrir({ page: 'sites', role: 'manager', api: { 'GET /config': { ...cfg, sites: [{ ...cfg.sites[0], tariffPlan: { code: 'DPP' }, tariffPerKwh: 136.49, manualTariff: 100 }] } } });
+  e.cliquer('texte:Paramétrer le site'); await attendre(30);
+  check('paramètres : abonnement signalé à côté du tarif manuel', fenetre(e).includes('suit son abonnement Senelec (136,49 FCFA/kWh') && e.$('#modal [name=tariffPerKwh]').value === '100', fenetre(e).slice(0, 500));
+  e.fermer();
+
+  // Logo
+  e = await ouvrir({ page: 'sites', role: 'manager', api: { 'GET /config': { ...cfg, sites: [{ ...cfg.sites[0], hasLogo: true }] }, 'POST /site-logo': { ok: true }, 'DELETE /site-logo': { ok: true } } });
+  e.cliquer('texte:Paramétrer le site'); await attendre(30);
+  check('logo : image du site affichée', e.$('#modal img')?.getAttribute('src').startsWith('/api/site-logo?site=principal'), e.$('#modal img')?.getAttribute('src'));
+  const deposer = (f) => { const c = e.$('#modal input[type=file]'); Object.defineProperty(c, 'files', { value: [f], configurable: true }); c.dispatchEvent(new e.win.Event('change')); };
+  deposer(new e.win.File(['x'], 'plan.pdf', { type: 'application/pdf' })); await attendre(20);
+  check('logo : autre type de fichier refusé sur place', fenetre(e).includes('Choisissez une image PNG ou JPEG') && !e.appel('POST /site-logo'));
+  deposer(new e.win.File([new Uint8Array(600 * 1024)], 'gros.png', { type: 'image/png' })); await attendre(20);
+  check('logo : trop lourd refusé sur place', fenetre(e).includes('500 Ko au plus') && !e.appel('POST /site-logo'));
+  deposer(new e.win.File(['image'], 'logo.png', { type: 'image/png' })); await e.jusqua(() => e.appel('POST /site-logo'));
+  check('logo : envoyé tel quel pour le bon site', e.appel('POST /site-logo')?.recherche === '?site=principal' && e.appel('POST /site-logo').corps instanceof e.win.File);
+  await e.jusqua(() => e.texte('#toast') === 'Logo enregistré');
+  e.cliquer('texte:Retirer le logo'); await e.jusqua(() => e.appel('DELETE /site-logo'));
+  check('logo : retrait', e.appel('DELETE /site-logo')?.recherche === '?site=principal');
+  e.fermer();
+
+  // Plusieurs sites
+  let retrait = refus(409, 'Rattachez d\'abord ses appareils');
+  e = await ouvrir({ page: 'sites', role: 'admin', api: { ...deuxSites, 'POST /local-sites': ({ corps }) => { envoye = corps; return { ...locaux, sites: [...locaux.sites, annexe, { ...annexe, id: 'maison', name: 'Maison' }], added: 'maison', moved: 3 }; },
+    'POST /local-sites/:id/attach': ({ corps }) => { envoye = corps; return { ...locaux, moved: corps.ids.length }; }, 'DELETE /local-sites/:id': () => retrait } });
+  check('deux sites : ville et type, tarif non renseigné', ligne(e, 'Annexe', '#sites-locaux .site-row').textContent.includes('Thiès · Professionnel · 0 appareil') && ligne(e, 'Annexe', '#sites-locaux .site-row').textContent.includes('tarif non renseigné'), ligne(e, 'Annexe', '#sites-locaux .site-row').textContent);
+  check('deux sites : le premier ne se retire pas', !ligne(e, cfg.sites[0].name, '#sites-locaux .site-row').textContent.includes('Retirer'));
+  const b = ligne(e, 'Annexe', '#sites-locaux .site-row').querySelector('.danger');
+  e.cliquer(b); await attendre(20);
+  check('retrait : une confirmation, rien d\'envoyé au premier appui', b.textContent.includes('Confirmer le retrait') && !e.appel('DELETE /local-sites/:id'));
+  e.cliquer(b); await e.jusqua(() => e.$('#sites-locaux .error'));
+  check('retrait refusé : raison affichée', e.texte('#sites-locaux').includes('Rattachez d\'abord ses appareils'));
+  retrait = locaux; e.cliquer(b); await attendre(10); e.cliquer(b); await e.jusqua(() => e.texte('#toast').includes('retiré'));
+  check('retrait : adresse du bon site, liste à jour', e.appel('DELETE /local-sites/:id').chemin === '/local-sites/annexe' && !ligne(e, 'Annexe', '#sites-locaux .site-row'));
+  e.cliquer('texte:Ajouter un site'); await e.jusqua(() => e.$('#modal [name=bld]'));
+  check('ajout : bâtiments avec leur site actuel', fenetre(e).includes('Bâtiment A3 appareils') || fenetre(e).includes('Bâtiment A'), fenetre(e));
+  e.soumettre(); await attendre(20);
+  check('ajout : nom demandé', fenetre(e).includes('Donnez un nom au site') && !e.appel('POST /local-sites'));
+  e.remplir('#modal [name=name]', 'Maison'); e.remplir('#modal [name=hours][value=always]', true); e.remplir('#modal [name=tariffPerKwh]', '');
+  const bld = e.$('#modal [name=bld]'); bld.checked = true; bld.dispatchEvent(new e.win.Event('change')); await attendre(10);
+  e.soumettre(); await e.jusqua(() => !ouverte(e));
+  check('ajout : corps exact', pareil(envoye, { name: 'Maison', hours: 'always', tariffPerKwh: null, buildings: ['Bâtiment A'] }), envoye);
+  check('ajout : message et liste', e.texte('#toast') === 'Site Maison ajouté, 3 appareils rattachés' && Boolean(ligne(e, 'Maison', '#sites-locaux .site-row')), e.texte('#toast'));
+  e.cliquer('texte:Rattacher des appareils'); await e.jusqua(() => e.$('#modal select'));
+  e.remplir('#modal select', 'annexe'); await e.jusqua(() => e.$('#modal [name=id]'));
+  e.soumettre(); await attendre(20);
+  check('rattachement : au moins un appareil', fenetre(e).includes('Cochez au moins un appareil'));
+  const coche = e.$('#modal [name=id][value=lampe-hall]'); coche.checked = true; coche.dispatchEvent(new e.win.Event('change')); await attendre(10);
+  e.soumettre(); await e.jusqua(() => !ouverte(e));
+  check('rattachement : site et appareils', e.appel('POST /local-sites/:id/attach').chemin === '/local-sites/annexe/attach' && pareil(envoye, { ids: ['lampe-hall'] }), envoye);
+  check('plusieurs sites : aucune erreur', !e.erreurs.length, e.erreurs);
+  e.fermer();
+
+  // Droits
+  e = await ouvrir({ page: 'sites', role: 'operator' });
+  check('opérateur : lecture seule', !bouton(e, 'Paramétrer le site') && !e.$('#sites-locaux') && !e.appels.some((a) => a.chemin === '/local-sites'));
+  e.fermer();
+  e = await ouvrir({ page: 'sites', moi: compte('manager', { sites: ['local:annexe'] }), api: { 'GET /config': { ...cfg, siteName: 'Annexe', sites: [annexe] }, 'GET /local-sites': { sites: [annexe], items: [] }, 'GET /sites': { ...console_, restricted: true, local: undefined, sites: [] }, 'POST /settings': ({ corps }) => { envoye = corps; return { ...cfg, sites: [...cfg.sites, annexe] }; } } });
+  check('compte limité à un site : ses sites seulement, pas d\'ajout', bouton(e, 'Paramétrer le site') && !bouton(e, 'Ajouter un site') && !e.$('#suivi-passerelles') && !e.texte().includes(cfg.sites[0].name));
+  e.cliquer('texte:Paramétrer le site'); await attendre(30); e.remplir('#modal [name=city]', 'Mbour'); e.soumettre(); await e.jusqua(() => !ouverte(e));
+  check('compte limité : règle son site, sans voir les autres dans la réponse', pareil(envoye, { site: 'annexe', city: 'Mbour' }) && !e.texte().includes(cfg.sites[0].name), envoye);
+  e.fermer();
+  e = await ouvrir({ page: 'sites', moi: compte('manager', { sites: ['s1'] }), api: { ...suivi, 'GET /sites': { ...console_, restricted: true, local: undefined, sites: [distant] } } });
+  check('compte réservé aux autres passerelles : suivi seulement, aucune lecture d\'ici', e.$('#suivi-passerelles') && !bouton(e, 'Paramétrer le site') && !e.texte().includes('Organisation du site') && !e.appels.some((a) => ['/local-sites', '/devices', '/sensors', '/cameras'].includes(a.chemin)), e.appels.map((a) => a.chemin).join(' '));
+  check('compte réservé : ni invitation ni retrait', !bouton(e, 'Ajouter une passerelle'));
+  e.fermer();
+  e = await ouvrir({ app: 'supervision', page: 'sites', role: 'admin' });
+  check('supervision avec session : page en lecture, sans réglage ni console', e.texte('h1') === 'Sites et bâtiments' && !bouton(e, 'Paramétrer le site') && !e.$('#sites-locaux') && !e.appels.some((a) => ['/sites', '/local-sites'].includes(a.chemin)), e.appels.map((a) => a.chemin).join(' '));
+  e.fermer();
+
+  // Console centrale
+  let commande = { device: { on: false, powerW: 0 } };
+  e = await ouvrir({ page: 'sites', role: 'admin', api: { ...suivi, 'POST /sites/:id/switch': ({ corps }) => { envoye = corps; return commande; }, 'POST /sites/:id': ({ corps }) => { envoye = corps; return distant; }, 'DELETE /sites/:id': { ok: true },
+    'POST /sites/invite': ({ corps }) => { envoye = corps; return { site: { name: corps.name }, key: 'YAX1-clefessaiunique', expires: Date.now() + 86400000 }; }, 'POST /sites/:id/key': ({ corps }) => { envoye = corps; return { site: { name: 'Lycée de Thiès' }, key: 'YAX1-autreclef', expires: Date.now() + 86400000 }; } } });
+  const suiviT = e.texte('#suivi-passerelles');
+  check('console : chiffres des passerelles', suiviT.includes('Sites joignables2 sur 2') && /À traiter\d+1 urgente/.test(suiviT) && suiviT.includes('Courant anormal1'), suiviT.slice(0, 400));
+  const l1 = ligne(e, 'Lycée de Thiès', '#suivi-passerelles tr').textContent;
+  check('console : état, alertes, marche, alarme et courant d\'un site', l1.includes('Joignable') && l1.includes('1 urgente') && l1.includes('1 sur 3') && l1.includes('Intrusion') && l1.includes('Sous-tension depuis') && l1.includes('780 FCFA'), l1);
+  check('console : site invité, clé en attente', ligne(e, 'Mairie de Mbour', '#suivi-passerelles tr').textContent.includes('clé valable jusqu\'au') && ligne(e, 'Mairie de Mbour', '#suivi-passerelles tr').textContent.includes('Aucun état reçu'));
+  e.cliquer(ligne(e, 'Lycée de Thiès', '#suivi-passerelles tr').querySelector('.btn')); await e.jusqua(() => e.$('#modal .switch'));
+  const f = fenetre(e);
+  check('fiche : chiffres, alertes, équipements et état', f.includes('Équipements en marche1 sur 3') && f.includes('Zone Hall') && f.includes('Actif hors horaires') && f.includes('mesure seule') && f.includes('3 sur 4 caméras en ligne') && f.includes('1 sur 2 terminaux en ligne · 14 passages aujourd\'hui, 1 refusé'), f);
+  check('fiche : un interrupteur seulement pour un relais joignable', e.$$('#modal .switch').length === 1);
+  check('fiche : lien vers l\'espace client du site', e.$('#modal a.btn')?.getAttribute('href') === 'https://192.168.1.20:3443/admin/' && e.$('#modal a.btn').getAttribute('rel') === 'noopener noreferrer');
+  e.cliquer('#modal .switch'); await e.jusqua(() => e.texte('#toast').includes('éteint'));
+  check('fiche : commande envoyée, état mis à jour', pareil(envoye, { deviceId: 'd1', on: false }) && e.appel('POST /sites/:id/switch').chemin === '/sites/s1/switch' && e.$('#modal .switch').getAttribute('aria-checked') === 'false', envoye);
+  commande = refus(409, 'Le site ne répond pas'); e.cliquer('#modal .switch'); await e.jusqua(() => e.$('#modal .error'));
+  check('fiche : commande refusée, état inchangé', fenetre(e).includes('Le site ne répond pas') && e.$('#modal .switch').getAttribute('aria-checked') === 'false');
+  e.cliquer('texte:Renommer'); await attendre(30);
+  check('renommer : nom actuel', e.$('#modal [name=name]').value === 'Lycée de Thiès');
+  e.remplir('#modal [name=name]', ' Lycée Malick Sy '); e.soumettre(); await e.jusqua(() => !ouverte(e));
+  check('renommer : corps exact', pareil(envoye, { name: 'Lycée Malick Sy' }) && e.appel('POST /sites/:id').chemin === '/sites/s1');
+  // Clé montrée une fois
+  e.cliquer('texte:Ajouter une passerelle'); await attendre(30);
+  check('ajout : adresse de la console proposée', e.$('#modal [name=url]').value === (console_.defaultUrl || ''), e.$('#modal [name=url]').value);
+  e.soumettre(); await attendre(20);
+  check('ajout : nom demandé', fenetre(e).includes('Donnez un nom au site'));
+  e.remplir('#modal [name=name]', 'Mairie'); e.remplir('#modal [name=url]', 'https://192.168.1.10:3443'); e.soumettre(); await e.jusqua(() => e.$('#modal .code-clair'));
+  check('ajout : corps exact, clé affichée', pareil(envoye, { name: 'Mairie', url: 'https://192.168.1.10:3443' }) && e.texte('#modal .code-clair') === 'YAX1-clefessaiunique');
+  echap(e); aCote(e); await attendre(20);
+  check('clé : ni Échap ni clic à côté ne ferment la fenêtre', ouverte(e) && fenetre(e).includes('YAX1-clefessaiunique'));
+  check('clé : jamais dans le stockage du navigateur', !stocke(e).includes('YAX1-'));
+  e.cliquer('texte:Terminer'); await attendre(30);
+  check('clé : plus rien à l\'écran après fermeture', !ouverte(e) && !e.doc.body.textContent.includes('YAX1-'));
+  e.cliquer(ligne(e, 'Lycée de Thiès', '#suivi-passerelles tr').querySelector('.btn')); await e.jusqua(() => bouton(e, 'Nouvelle clé', '#modal'));
+  e.cliquer('texte:Nouvelle clé'); await attendre(30);
+  check('nouvelle clé : nom du site, pas de champ Nom', fenetre(e).includes('Nouvelle clé · Lycée de Thiès') && !e.$('#modal [name=name]'));
+  e.remplir('#modal [name=url]', 'https://192.168.1.10:3443'); e.soumettre(); await e.jusqua(() => e.$('#modal .code-clair'));
+  check('nouvelle clé : adresse du site', e.appel('POST /sites/:id/key').chemin === '/sites/s1/key' && pareil(envoye, { url: 'https://192.168.1.10:3443' }));
+  e.cliquer('texte:Terminer'); await attendre(20);
+  e.cliquer(ligne(e, 'Lycée de Thiès', '#suivi-passerelles tr').querySelector('.btn')); await e.jusqua(() => bouton(e, 'Retirer', '#modal'));
+  const r = bouton(e, 'Retirer', '#modal'); e.cliquer(r); await attendre(10); e.cliquer(r); await e.jusqua(() => !ouverte(e));
+  check('retrait d\'un site : confirmé puis envoyé', e.appel('DELETE /sites/:id')?.chemin === '/sites/s1');
+  check('console : aucune erreur', !e.erreurs.length, e.erreurs);
+  e.fermer();
+
+  e = await ouvrir({ page: 'sites', role: 'operator', api: { ...suivi, 'GET /sites/:id': { ...distant, commands: false } } });
+  e.cliquer(ligne(e, 'Lycée de Thiès', '#suivi-passerelles tr').querySelector('.btn')); await e.jusqua(() => fenetre(e).includes('accepte pas'));
+  check('fiche : commandes refusées par le site, aucun interrupteur, aucune gestion pour un opérateur', !e.$('#modal .switch') && fenetre(e).includes("n'accepte pas les commandes") && !bouton(e, 'Retirer', '#modal') && !bouton(e, 'Renommer', '#modal'));
+  e.fermer();
+  e = await ouvrir({ page: 'sites', role: 'admin', api: { ...suivi, 'GET /sites/:id': refus(404, 'Site inconnu') } });
+  e.cliquer(ligne(e, 'Mairie de Mbour', '#suivi-passerelles tr').querySelector('.btn')); await e.jusqua(() => fenetre(e).includes('En attente du site'));
+  check('fiche d\'un site invité : dit jusqu\'à quand vaut la clé', fenetre(e).includes('sa clé de rattachement est valable jusqu\'au'));
+  e.fermer();
+  e = await ouvrir({ page: 'sites', role: 'admin', api: { 'GET /sites': refus(500, 'Panne') } });
+  check('console en erreur : dite dans l\'état des sites, le reste de la page marche', e.texte().includes('Autres passerelles : Panne') && Boolean(e.$('#sites-locaux')));
+  e.fermer();
+});
+
+fin();
