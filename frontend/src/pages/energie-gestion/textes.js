@@ -5,7 +5,7 @@ import { lireConfig } from '../../etat/donnees.js';
 import { relire } from '../../etat/lecture.js';
 import { siteId } from '../../etat/site.js';
 
-const jma = (d, o) => new Date(d).toLocaleDateString('fr-FR', o);
+const jma = (d, o) => new Date(d).toLocaleDateString('fr-FR', o).replace(/^1 /, '1er ');
 export const jour = (ts) => jma(ts, { day: 'numeric', month: 'long' });
 export const jourAn = (ts) => jma(ts, { day: 'numeric', month: 'long', year: 'numeric' });
 export const jourHeure = (ts) => new Date(ts).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });

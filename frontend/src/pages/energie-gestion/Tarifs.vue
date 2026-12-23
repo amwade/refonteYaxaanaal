@@ -61,9 +61,9 @@ async function reglerTarif(n) { await reglerSite({ tariffPerKwh: n }); toast(n =
       <LigneReglage v-if="droits.administrer" titre="Grille tarifaire" texte="Prix, seuils et prélèvements, valables pour tous les sites qui les suivent."><Bouton ico="settings" @click="ouvrir('grille-tarifaire')">Ouvrir la grille</Bouton></LigneReglage>
     </Panneau>
     <Panneau v-if="prepaye" titre="Recharge prépayée"><div class="value">{{ credit.v }}</div><p class="small">{{ detailCredit || credit.d }}</p>
-      <div v-if="droits.gerer" class="rang"><Bouton ico="plus" primaire @click="ouvrir('recharge')">Enregistrer une recharge</Bouton><Bouton ico="edit" @click="ouvrir('lecture-credit')">Noter le crédit lu</Bouton></div></Panneau>
+      <div v-if="droits.gerer" class="rang"><Bouton class="gestion-serre" ico="plus" primaire @click="ouvrir('recharge')">Enregistrer une recharge</Bouton><Bouton ico="edit" @click="ouvrir('lecture-credit')">Noter le crédit lu</Bouton></div></Panneau>
     <Panneau v-else titre="Facture Senelec"><div class="value">{{ duMois.v?.cost != null ? `${nf(duMois.v.cost)} ${duMois.v.currency}` : '–' }}</div><p class="small">{{ duMois.v?.cost != null ? `Coût estimé depuis le 1er ${mois}` : duMois.erreur || 'Aucun coût à estimer ce mois-ci' }}. Pas de crédit ni de recharge sur ce site.</p>
-      <Bouton ico="file" primaire @click="aller('factures')">Comparer une facture</Bouton></Panneau>
+      <Bouton class="gestion-serre" ico="file" primaire @click="aller('factures')">Comparer une facture</Bouton></Panneau>
   </div>
   <template v-if="prepaye"><Etat v-if="!vue.v" :charge="vue.charge" :erreur="vue.erreur" attente="Lecture des recharges…" @essayer="vue.recharger()" /><Recharges v-else :v="vue.v" :resume="resume.v?.active ? resume.v : null" @change="vue.poser" /></template>
 </template>

@@ -125,4 +125,49 @@ await partie('tarifs', async () => {
   e.fermer();
 });
 
+const SITES2 = (plus = {}) => { const c = releve('/config'); return { ...c, sites: [{ ...c.sites[0], ...plus }, { ...c.sites[0], id: 'annexe', name: 'Annexe', objectiveKwh: null }] }; };
+const ferme = (e) => e.jusqua(() => !e.$('#modal').hasAttribute('open'));
+const corps = (e, cle) => JSON.stringify(e.appel(cle)?.corps);
+const interdits = (e, ...mots) => mots.filter((m) => [...e.$$('.main button, .main a')].some((b) => lire(b) === m));
+
+await partie('economies', async () => {
+  const bilan = { ...releve('/savings'), months: [{ month: '2026-12', label: 'décembre 2026' }, { month: '2026-11', label: 'novembre 2026' }], report: { recipients: 2, last: { month: '2026-11', at: Date.now() - 20 * JOUR, sent: 2, failed: 1 } },
+    previous: { label: 'novembre 2026', whPct: -12, offPct: -30, savedPct: 8 }, objective: { targetWh: 900000, pct: 41 } };
+  const histo = { ...releve('/energy/history?period=month'), objective: { targetWh: 900000, wh: 765000, pct: 85, projectedWh: 1020000, projectedPct: 113 } };
+  const api = { 'GET /config': config({ objectiveKwh: 900 }), 'GET /savings': bilan, 'GET /energy/history': histo, 'POST /settings': {}, 'POST /savings/report/send': { last: { month: '2026-12', sent: 2, failed: 0 } } };
+  let e = await ouvrir({ page: 'energy-savings', role: 'manager', api });
+  await e.jusqua(() => titres(e).includes('Envoi du bilan') && lire(panneau(e, 'Objectif de consommation')).includes('765'));
+  check('économies : blocs de la maquette dans l\'ordre, puis le bilan', titres(e) === 'Objectif de consommation | Historique énergétique | Consommation électrique | Bilan du mois | Économies par règle | Par équipement | Coupures comptées | Envoi du bilan', titres(e));
+  check('économies : trois chiffres mesurés', kpis(e).length === 3 && kpis(e)[0].startsWith('Énergie évitée') && kpis(e)[0].includes('11 coupures') && kpis(e)[1] === 'Économie estimée20 FCFAAu tarif du site' && kpis(e)[2] === 'Objectif mensuel900 kWh85 % consommés', kpis(e));
+  check('objectif : consommé et rythme de fin de mois', lire(panneau(e, 'Objectif de consommation')).includes('765,0 kWh · 85 %') && lire(panneau(e, 'Objectif de consommation')).includes('environ 1 020,0 kWh au'), lire(panneau(e, 'Objectif de consommation')));
+  e.soumettre(nombre(e, 'Objectif mensuel', '850')); await parti(e, 'POST /settings');
+  check('objectif : requête exacte', corps(e, 'POST /settings') === '{"site":"principal","objectiveKwh":850}', corps(e, 'POST /settings'));
+  await attendre(60); e.soumettre(nombre(e, 'Objectif mensuel', '')); await parti(e, 'POST /settings', 2);
+  check('objectif vide : retiré', corps(e, 'POST /settings') === '{"site":"principal","objectiveKwh":null}', corps(e, 'POST /settings'));
+  check('bilan : comparaison, objectif et dernier envoi', e.texte().includes('Par rapport à novembre 2026 : consommation −12 %, hors horaires −30 %, économies +8 %.') && e.texte().includes('à 2 destinataires, 1 en échec'), e.texte().slice(-900));
+  check('bilan : par règle et par équipement', lire(ligne(e, 'Scénarios')).includes('11 coupures') && lire(panneau(e, 'Par équipement')).includes('Climatiseur salle 1'));
+  e.remplir('select[aria-label="Mois du bilan"]', '2026-11'); await e.jusqua(() => e.appels.some((a) => a.chemin === '/savings' && a.recherche.includes('month=2026-11')));
+  check('bilan : autre mois demandé, site compris', e.appels.some((a) => a.chemin === '/savings' && a.recherche.includes('month=2026-11') && a.recherche.includes('site=principal')));
+  e.cliquer('texte:Envoyer maintenant'); await attendre(20); check('envoi : confirmé d\'abord', !e.appel('POST /savings/report/send'));
+  e.cliquer('texte:Confirmer l\'envoi'); await parti(e, 'POST /savings/report/send');
+  check('envoi : requête exacte', corps(e, 'POST /savings/report/send') === '{"month":"2026-12"}' && await e.jusqua(() => e.doc.body.textContent.includes('Bilan envoyé à 2 destinataires')), corps(e, 'POST /savings/report/send'));
+  check('économies : aucune erreur', !e.erreurs.length, e.erreurs); e.fermer();
+
+  e = await ouvrir({ page: 'energy-savings', role: 'manager', api: { ...api, 'GET /savings': { ...bilan, report: { recipients: 2, last: null } }, 'POST /settings': refus(400, 'Objectif invalide'), 'POST /savings/report/send': refus(409, 'L\'envoi des alertes est désactivé') } });
+  await e.jusqua(() => titres(e).includes('Envoi du bilan'));
+  e.soumettre(nombre(e, 'Objectif mensuel', '700')); check('objectif refusé : message affiché', await e.jusqua(() => e.texte().includes('Objectif invalide')));
+  e.cliquer('texte:Envoyer maintenant'); await attendre(20); e.cliquer('texte:Confirmer l\'envoi'); check('envoi refusé : message affiché', await e.jusqua(() => e.texte().includes('L\'envoi des alertes est désactivé'))); e.fermer();
+
+  e = await ouvrir({ page: 'energy-savings', role: 'manager', api: { 'GET /config': config({ objectiveKwh: null, tariffPerKwh: null }), 'GET /savings/summary': { savedWh: 0, savedCost: null, cuts: 0, currency: 'FCFA' }, 'GET /savings': { ...bilan, objective: null, previous: null, totals: { ...bilan.totals, cost: null, offCost: null, savedCost: null }, cuts: [], byOrigin: [], report: { recipients: 0, last: null } } } });
+  await e.jusqua(() => titres(e).includes('Envoi du bilan'));
+  check('sans objectif ni tarif : absents, jamais inventés', kpis(e)[1] === 'Économie estimée–Tarif du site non renseigné' && kpis(e)[2] === 'Objectif mensuel–Aucun objectif' && e.texte().includes('Renseignez le tarif du kWh'), kpis(e));
+  check('sans destinataire : envoi désactivé et dit', e.trouver('texte:Envoyer maintenant').disabled && e.texte().includes('Aucun destinataire ne reçoit le bilan')); e.fermer();
+
+  e = await ouvrir({ page: 'energy-savings', role: 'manager', api: { ...api, 'GET /config': SITES2({ objectiveKwh: 900 }), 'GET /savings': { ...bilan, sites: [{ name: 'Site d\'essai', tariff: 100, totals: bilan.totals, measuredDays: 2, objective: null }, { name: 'Annexe', tariff: null, totals: { ...bilan.totals, cost: null, savedCost: null }, measuredDays: 1, objective: null }] } } });
+  await e.jusqua(() => e.$('select[aria-label="Sites du bilan"]'));
+  const avant = e.appels.length; const sel = e.$('select[aria-label="Sites du bilan"]'); sel.selectedIndex = 1; sel.dispatchEvent(new e.win.Event('change', { bubbles: true }));
+  await e.jusqua(() => e.appels.slice(avant).some((a) => a.chemin === '/savings'));
+  check('plusieurs sites : ensemble demandé sans site', e.appels.slice(avant).find((a) => a.chemin === '/savings').recherche === '' && lire(panneau(e, 'Par site')).includes('Annexe'), e.appels.slice(avant).map((a) => a.chemin + a.recherche)); e.fermer();
+});
+
 fin();

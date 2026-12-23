@@ -3,3 +3,8 @@
 .gestion-nombre small{flex-basis:100%;text-align:right;max-width:260px}
 .gestion-grille td .champ{width:92px;padding:8px}
 .gestion-grille td.texte{min-width:170px}
+/* Boutons longs dans un panneau étroit (tablette) ; plusieurs commandes au bout d'une ligne de réglage (téléphone) */
+.gestion-serre{max-width:100%;white-space:normal;height:auto}
+.setting-row>.gestion-rang:last-child:not(:first-child){flex-shrink:1}
+/* Jauge sans mesure (batterie non raccordée) */
+.gestion-vide{width:0}
