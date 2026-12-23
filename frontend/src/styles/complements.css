@@ -58,7 +58,7 @@ a:focus-visible,textarea:focus-visible,summary:focus-visible,[tabindex]:focus-vi
 .fige .switch,.fige input[type=range]{pointer-events:none;opacity:.55}
 
 /* Listes longues : la zone s'arrête à 400 px et défile, barre toujours visible, en-tête fixe */
-.table-wrap{max-height:400px;overflow:auto}
+.table-wrap{max-height:400px;overflow:auto;position:relative} /* position : les textes .sr des colonnes défilent avec le tableau au lieu d'élargir la page du téléphone */
 .panel.table-wrap{max-height:436px} /* 400 px de tableau et les marges du panneau */
 .table-wrap thead th{position:sticky;top:0;z-index:1}
 .defile{max-height:400px;overflow:auto;padding-right:6px}
@@ -169,4 +169,5 @@ summary{cursor:pointer;font-weight:650;font-size:13px}
 .recherche .site-row .small{line-height:1.45}
 .site-row.choisie{background:var(--panel2)}
 #modal .recherche h3{margin:0}
+@media(max-width:760px){.recherche .panel-head,.recherche .site-row{flex-wrap:wrap}.recherche .cell-flex{flex:1 1 100%}}
 @media(max-width:760px){.semaine-jour{grid-template-columns:1fr}}

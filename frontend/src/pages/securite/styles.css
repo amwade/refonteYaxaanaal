@@ -1,0 +1,46 @@
+/* Sécurité : ce que les pages du groupe ajoutent à la maquette */
+.sec-sous{display:block;margin-top:3px;font-weight:400;white-space:normal}
+td.sec-nom{white-space:normal;min-width:190px;overflow-wrap:anywhere}
+.sec-nom .rang{flex-wrap:nowrap}
+.sec-note{overflow-wrap:anywhere;margin:10px 0 0;line-height:1.45}
+.sec-cherche{flex:0 1 240px;width:240px;max-width:100%;padding:8px 11px}
+.sec-libelle{font-size:13px;font-weight:650}
+.sec-images{display:flex;flex-wrap:wrap;gap:6px;align-items:center;white-space:normal;max-width:310px}
+.sec-image{border:1px solid var(--border);border-radius:7px;padding:0;background:var(--panel2);overflow:hidden;line-height:0}
+.sec-image img{object-fit:cover}
+.sec-grande{display:block;width:100%;height:auto;max-height:60vh;object-fit:contain;border-radius:11px;background:#0b1420}
+.sec-filtres{justify-content:flex-end}
+.sec-filtres .champ{padding:8px 11px;max-width:100%}
+.sec-filtres select.champ{max-width:240px;text-overflow:ellipsis}
+.section-head:has(.sec-filtres) h2{flex-shrink:0}
+.head .sec-filtres{flex-shrink:0}
+.sec-actions{margin-top:14px}
+.sec-gauche{margin-right:auto}
+.sec-moyens{display:inline-flex;gap:7px;color:var(--accent)}
+.sec-visage{display:grid;place-items:center;flex:none;width:36px;height:44px;border-radius:8px;overflow:hidden;background:var(--active);color:var(--accent);font-size:12px;font-weight:700}
+.sec-visage img{width:100%;height:100%;object-fit:cover}
+.sec-visage.grand{width:150px;height:200px;font-size:34px;border-radius:12px;object-fit:cover}
+#modal .sec-visage{--active:#dbf0ee}
+.sec-fiche{display:grid;grid-template-columns:170px minmax(0,1fr);gap:20px;align-items:start;margin-top:14px}
+.sec-photo{display:grid;gap:8px;justify-items:start}
+.sec-photo .aide{margin:0}
+.sec-source{display:grid;gap:10px}
+.sec-source .field{margin:0}
+.sec-source p{margin:0}
+.sec-webcam{width:100%;max-width:320px;border-radius:11px;background:#0b1420}
+.sec-qr{width:216px;max-width:100%;padding:8px;background:#fff;color:#000;border:1px solid var(--border);border-radius:10px}
+.sec-qr svg{display:block;width:100%;height:auto}
+.sec-attente{padding:11px 13px;border-radius:9px;background:#eef3f7;font-size:13px}
+.sec-portes{padding-left:26px}
+#modal .rang .btn+.btn{margin-left:0}
+/* Control Center : la maquette sort ces deux icônes du panneau et les pose sur le menu du compte, dans l'en-tête ; elles sont retirées */
+.business .security-grid .kpi-icon{display:none}
+#modal .defile:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#modal .warn{color:#8f5600}#modal .bad{color:#c02626}
+@media(max-width:760px){
+  .sec-fiche{grid-template-columns:1fr}
+  .sec-filtres{justify-content:flex-start}
+  .section-head:has(.sec-filtres),.head:has(.sec-filtres){flex-direction:column;align-items:stretch}
+  .sec-filtres select.champ{max-width:none;flex:1 1 40%}
+  .sec-cherche{flex:1 1 100%;width:auto}
+}
