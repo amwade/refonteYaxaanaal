@@ -172,4 +172,55 @@ await partie('notifications', async () => {
   e.fermer();
 });
 
+await partie('channels', async () => {
+  const base = releve('/notifications'), cfg = releve('/config'), maintenant = Date.now();
+  const dest = (id, name, channel, plus = {}) => ({ id, name, channel, to: channel === 'email' ? 'gardien@exemple.sn' : '77', level: 'warning', escalateAfter: null, modules: [], report: false, backup: false, sites: false, localSites: [], enabled: true, lastOk: null, lastError: null, lastErrorAt: null, queued: 0, ...plus });
+  const V = { ...base, telegram: { configured: true, bot: '@essai_bot', botName: 'Alertes' }, email: { ...base.email, configured: true, host: 'smtp.exemple.sn', port: 587, username: 'u', hasPassword: true, fromAddress: 'alertes@exemple.sn' },
+    recipients: [dest('g', 'Groupe sécurité', 'telegram', { lastOk: maintenant - 60000, escalateAfter: 15 }), dest('m', 'Gardien', 'email', { enabled: false, lastError: 'Connexion refusée', lastErrorAt: maintenant, queued: 2, report: true })] };
+  const api = { 'GET /notifications': V, 'POST /notifications': ({ corps }) => ({ ...V, ...corps }), 'POST /notifications/escalation': V, 'POST /notifications/telegram': V, 'POST /notifications/email': V, 'POST /notifications/telegram/chats': { chats: [{ id: '77', name: 'Groupe sécurité', type: 'groupe' }, { id: '88', name: 'Awa', type: 'personne', username: 'awa' }] },
+    'POST /notifications/recipients': V, 'POST /notifications/recipients/:id': V, 'POST /notifications/recipients/:id/test': { statut: 502, corps: { error: 'Telegram injoignable' } }, 'DELETE /notifications/recipients/:id': V, 'GET /sites': { mode: 'console', sites: [] }, 'GET /config': { ...cfg, sites: [cfg.sites[0], { ...cfg.sites[0], id: 'annexe', name: 'Annexe', main: false }] } };
+  const e = await ouvrir({ page: 'channels', api });
+  await e.jusqua(() => e.$('table'));
+  check('tableau de la maquette : trois canaux', lignes(e, 'thead th').join('|') === 'Canal|Destinataire|État' && lignes(e, 'tbody tr td:first-child').join('|') === 'Application|Telegram|E-mail', lignes(e, 'tbody tr'));
+  check('échec d\'envoi, second niveau, bilan : dits', e.texte().includes('Connexion refusée · 2 messages en attente') && e.texte().includes('second niveau après 15 min') && e.texte().includes('bilan mensuel'));
+  const bouton = (n, t) => [...e.$$('.main .setting-row').find((x) => x.textContent.includes(n)).querySelectorAll('button')].find((b) => b.textContent.trim() === t || b.className.includes(t));
+  e.cliquer(bouton('Groupe sécurité', 'Envoyer un essai')); await e.jusqua(() => e.doc.body.textContent.includes('Telegram injoignable'));
+  check('essai : bonne adresse, refus dit', e.appel('POST /notifications/recipients/:id/test').chemin.endsWith('/g/test'));
+  e.cliquer(bouton('Gardien', 'switch')); await e.jusqua(() => e.appel('POST /notifications/recipients/:id'));
+  check('reprendre un destinataire', pareil(e.appel('POST /notifications/recipients/:id').corps, { enabled: true }));
+  e.remplir('.main .setting-row select', 'critical'); await e.jusqua(() => e.appel('POST /notifications/escalation'));
+  check('escalade', pareil(e.appel('POST /notifications/escalation').corps, { scope: 'critical' }));
+  e.cliquer(bouton('Envoi des alertes', 'switch')); await attendre(20);
+  check('couper tout l\'envoi : confirmation avant', fenetre(e).includes('même une intrusion') && !e.appel('POST /notifications'));
+  e.soumettre(); await fermee(e); check('envoi coupé', pareil(e.appel('POST /notifications').corps, { enabled: false }));
+
+  e.cliquer('texte:Ajouter un destinataire'); await e.jusqua(() => fenetre(e).includes('Awa'));
+  check('conversation déjà prise : non proposée', champ(e, 'Groupe sécurité').disabled && !champ(e, 'Awa').disabled);
+  e.soumettre(); await attendre(20); check('sans conversation : refusé sur place', fenetre(e).includes('Choisissez une conversation') && !e.appel('POST /notifications/recipients'));
+  e.remplir(champ(e, 'Awa'), true); e.remplir(champ(e, 'Second niveau'), true); await attendre(20); e.remplir(champ(e, 'Annexe'), false); e.remplir(champ(e, 'Vidéosurveillance'), false); await attendre(10);
+  e.soumettre(); await fermee(e);
+  check('ajout Telegram : corps attendu', pareil(e.appel('POST /notifications/recipients').corps, { name: 'Awa', level: 'warning', modules: ['energie', 'alarme', 'acces'], report: false, backup: false, sites: false, localSites: ['principal'], escalateAfter: 10, channel: 'telegram', to: '88' }), e.appel('POST /notifications/recipients').corps);
+  e.cliquer('texte:Ajouter un destinataire'); await attendre(30); e.remplir(champ(e, 'Envoyer par'), 'email'); await attendre(20); e.remplir(champ(e, 'Adresse e-mail'), 'a@exemple.sn'); e.soumettre(); await fermee(e);
+  check('ajout e-mail : tous les sites = liste vide, pas d\'escalade', e.appel('POST /notifications/recipients').corps.to === 'a@exemple.sn' && pareil(e.appel('POST /notifications/recipients').corps.localSites, []) && !('escalateAfter' in e.appel('POST /notifications/recipients').corps));
+  e.cliquer('texte:Groupe sécurité'); await attendre(30);
+  check('modifier : canal figé, second niveau repris', champ(e, 'Envoyer par').disabled && champ(e, 'Après').value === '15');
+  e.remplir(champ(e, 'Premier niveau'), true); await attendre(10); e.soumettre(); await fermee(e);
+  check('second niveau retiré : null envoyé', e.appel('POST /notifications/recipients/:id').corps.escalateAfter === null);
+  e.cliquer('texte:Groupe sécurité'); await attendre(30); e.cliquer('texte:Retirer'); await attendre(10); e.cliquer('texte:Confirmer le retrait'); await fermee(e);
+  check('retrait confirmé', e.appel('DELETE /notifications/recipients/:id').chemin.endsWith('/g'));
+
+  e.cliquer(bouton('Bot connecté', 'Régler')); await attendre(30); e.soumettre(); await attendre(20);
+  check('Telegram : jeton exigé, champ masqué', fenetre(e).includes('Collez le jeton') && champ(e, 'Jeton du bot').type === 'password' && !e.appel('POST /notifications/telegram'));
+  e.remplir(champ(e, 'Jeton du bot'), '1:essai'); e.soumettre(); await fermee(e); check('Telegram : jeton envoyé une fois', pareil(e.appel('POST /notifications/telegram').corps, { token: '1:essai' }) && !e.doc.body.innerHTML.includes('1:essai'));
+  e.cliquer(bouton('Envoi par smtp', 'Régler')); await attendre(30);
+  check('e-mail : réglages repris, mot de passe jamais rempli', champ(e, "Serveur d'envoi").value === 'smtp.exemple.sn' && champ(e, 'Mot de passe').value === '');
+  e.soumettre(); await fermee(e); check('e-mail : mot de passe vide non envoyé', !('password' in e.appel('POST /notifications/email').corps) && e.appel('POST /notifications/email').corps.port === '587', e.appel('POST /notifications/email').corps);
+  e.cliquer(bouton('Envoi par smtp', 'Régler')); await attendre(30); e.cliquer('texte:Retirer'); await attendre(10); e.cliquer('texte:Confirmer le retrait'); await fermee(e);
+  check('e-mail retiré', pareil(e.appel('POST /notifications/email').corps, { host: '' }));
+  check('aucune erreur', !e.erreurs.length, e.erreurs);
+  e.fermer();
+  const g = await ouvrir({ page: 'channels', role: 'manager' }); check('gestionnaire : page fermée', !g.appels.some((a) => a.chemin === '/notifications')); g.fermer();
+  const n = await ouvrir({ page: 'channels' }); await n.jusqua(() => n.$('table')); check('rien de réglé : par quoi commencer', n.texte().includes("Connectez d'abord un bot Telegram") && n.texte().includes('Non connecté')); n.fermer();
+});
+
 fin();
