@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 
 const RACINE = dirname(dirname(fileURLToPath(import.meta.url)));
 const BANC = join(RACINE, '..', '.claude', 'skills', 'yaxaanaal-banc-essai', 'scripts', 'banc.mjs');
-const IGNORES = new Set(['.git', 'node_modules', 'data', 'bin', join('..', 'frontend', 'pages', 'vendor'), join('..', 'frontend', 'dist'), join('..', 'frontend', 'dist-essai')]);
+const IGNORES = new Set(['.git', 'node_modules', 'data', 'bin', join('..', 'frontend', 'dist'), join('..', 'frontend', 'dist-essai')]);
 const ETAPES = { syntaxe, unite, api };
 const demandees = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(ETAPES);
 const echecs = [];

@@ -41,7 +41,6 @@ diagnostic-*.json
 *.p12
 *.pfx
 *.crt
-!frontend/pages/**/*.crt
 **/data/tls/
 **/comptes.json
 **/mise-en-service.json
