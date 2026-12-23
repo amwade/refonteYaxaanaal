@@ -162,4 +162,73 @@ await partie('vue', async () => {
   e.fermer();
 });
 
+await partie('consommations', async () => {
+  const minuit = (n) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - n); return d.getTime(); };
+  const appareil = (id, name, building, room, plus = {}) => ({ id, name, type: 'other', building, room, removed: false, site: 'principal', tariff: 100, cmp: { wh: 6000, prevWh: 5000, ok: true }, ...plus });
+  const DEV = [appareil('a', 'Climatiseur accueil', 'Bâtiment A', 'Accueil'), appareil('b', 'Éclairage atelier', 'Bâtiment B', 'Atelier', { cmp: { wh: 3000, prevWh: 4000, ok: true } }), appareil('c', 'Ancienne pompe', '', '', { removed: true, cmp: { wh: 0, prevWh: 0, ok: false } })];
+  const histoire = ({ params }) => { const p = params.get('period'), n = p === '7d' ? 7 : p === '12m' ? 3 : 4;
+    return { period: p, currency: 'FCFA', since: '2026-01-01', days: n - 1, devices: DEV, buckets: Array.from({ length: n }, (_, i) => ({ key: `k${i}`, ts: p === '1d' ? minuit(0) + i * 3600000 : p === '12m' ? new Date(2026, i, 1).getTime() : minuit(n - 1 - i), d: i ? { a: [2000, 500], b: [1000, 0], c: [0, 0] } : {} })), previous: Array.from({ length: n - 1 }, () => ({ a: 1500, b: 1500 })) }; };
+  const DEVS = releve('/devices');
+  const equip = (w) => DEVS.map((d, i) => ({ ...d, online: w[i] != null, status: { ...d.status, apower: w[i] ?? 0 } }));
+  const api = { 'GET /energy/history': histoire, 'GET /meters': compteurs({ ...EN_LIGNE, powerKw: 5 }), 'GET /devices': equip([1200, 800, 0, null]) };
+  let e = await ouvrir({ page: 'energy-consumption', api });
+  await e.jusqua(() => panneau(e, "Répartition de l'énergie"));
+  check('consommations : graphique et répartition de la maquette d\'abord', titres(e) === "Consommation électrique | Répartition de la puissance | Énergie des équipements suivis | Répartition de l'énergie | Cumul de la période | Puissance dans le temps", titres(e));
+  const rp = () => lire(panneau(e, 'Répartition de la puissance'));
+  check('répartition : le compteur reste la référence, autres usages en gris', rp().includes('aucun double comptage') && rp().includes('Autres usages3 000 W') && rp().includes('Usages suivis2 000 WTotal de référence5 000 W') && rp().includes('1 équipement hors ligne, non compté'), rp());
+  check('répartition : plus forte puissance d\'abord, part du total', e.$$('.usage-row b').slice(0, 2).map((b) => b.textContent).join('|') === `${DEVS[0].name}|${DEVS[1].name}` && e.$('.usage-row .phase-gauge div').style.width === '24%', e.$('.usage-row .phase-gauge div').style.width);
+  const hi = () => lire(panneau(e, 'Énergie des équipements suivis'));
+  check('historique : 30 jours, énergie, coût, hors horaires, écart', e.appels.some((a) => a.chemin === '/energy/history' && a.recherche.includes('period=30d')) && hi().includes('Énergie9,00 kWh≈ 900 FCFA') && hi().includes('Dont hors horaires1,50 kWh≈ 150 FCFA') && hi().includes('Écart0 %3 jours complets face aux 3 précédents'), hi());
+  check('historique : part hors horaires dessinée, jour sans mesure vide, début dit', panneau(e, 'Énergie des équipements suivis').querySelectorAll('.bar').length === 3 && panneau(e, 'Énergie des équipements suivis').querySelectorAll('.bar-hors').length === 3 && hi().includes('Mesures à partir du'), hi());
+  check('historique : valeurs en tableau, lisibles au clavier', panneau(e, 'Énergie des équipements suivis').querySelectorAll('details tbody tr').length === 3 && hi().includes('3,00 kWh0,50 kWh300 FCFA'));
+  const re = () => panneau(e, "Répartition de l'énergie");
+  check('répartition de l\'énergie : équipements, part, coût', lire(re()).includes('Climatiseur accueilAccueil, Bâtiment A6,00 kWh67 %600 FCFA1,50 kWh') && !lire(re()).includes('Ancienne pompe'), lire(re()));
+  e.cliquer([...re().querySelectorAll('button')].find((b) => b.textContent === 'Bâtiments')); await attendre(10);
+  check('répartition par bâtiment', lire(re()).includes('Bâtiment A6,00 kWh') && lire(re()).includes('Bâtiment B3,00 kWh'), lire(re()));
+  e.remplir('select[aria-label="Bâtiment"]', 'Bâtiment B'); await attendre(10);
+  check('filtre de bâtiment : énergie, écart et espaces suivent', hi().includes('Énergie3,00 kWh') && hi().includes('−25 %') && hi().includes('Dont hors horaires0,00 kWh') && [...e.$$('select[aria-label="Espace"] option')].every((o) => o.textContent !== 'Accueil'), hi());
+  e.remplir('select[aria-label="Bâtiment"]', ''); await attendre(10);
+  for (const [t, p] of [['1 jour', '1d'], ['7 jours', '7d'], ['Mois', 'month'], ['12 mois', '12m']]) {
+    const b = [...panneau(e, 'Énergie des équipements suivis').querySelectorAll('.segment')].find((x) => x.textContent === t); e.cliquer(b);
+    await e.jusqua(() => e.appels.some((a) => a.recherche.includes(`period=${p}`) && a.chemin === '/energy/history') && panneau(e, "Répartition de l'énergie"));
+    check(`période ${t} : lue et affichée`, e.appels.some((a) => a.chemin === '/energy/history' && a.recherche.includes(`period=${p}`)) && hi().includes('kWh'));
+    if (p === '1d') check('1 jour : puissance par heure face à hier', titres(e).includes('Puissance moyenne par heure') && hi().includes('Depuis minuit') && hi().includes('face à hier, à la même heure'), titres(e));
+    if (p === '12m') check('12 mois : cumul, sans écart', titres(e).includes('Cumul sur 12 mois') && !hi().includes('Écart'), hi());
+  }
+  const pt = panneau(e, 'Puissance dans le temps'), lus = () => e.appels.filter((a) => /^\/devices\/[^/]+\/history$/.test(a.chemin));
+  check('puissance : total des équipements, 24 h', new Set(lus().map((a) => a.chemin)).size === DEVS.length && lus().every((a) => a.recherche === '?hours=24'), lus().map((a) => a.chemin + a.recherche));
+  e.remplir('select[aria-label="Équipement"]', DEVS[1].id); await e.jusqua(() => lire(pt).includes(DEVS[1].name) && pt.querySelector('svg'));
+  e.cliquer([...pt.querySelectorAll('.segment')].find((x) => x.textContent === '30 jours')); await e.jusqua(() => lus().some((a) => a.recherche === '?hours=720'));
+  check('puissance : un équipement, 30 jours', lus().at(-1).chemin === `/devices/${DEVS[1].id}/history` && lus().at(-1).recherche === '?hours=720' && lire(pt).includes('tranche de 2 h'), lus().at(-1));
+  e.cliquer([...pt.querySelectorAll('button')].find((b) => b.textContent.includes('Télécharger'))); await attendre(20);
+  check('télécharger les mesures : Rapports et exports', e.win.location.hash === '#reports');
+  check('consommations : aucune erreur', !e.erreurs.length, e.erreurs);
+  e.fermer();
+
+  e = await ouvrir({ page: 'energy-consumption', role: 'operator', api: { ...api, 'GET /meters': [] } });
+  await e.jusqua(() => panneau(e, "Répartition de l'énergie"));
+  check('sans compteur : dit, total des équipements, pas d\'autres usages', rp().includes('Aucun compteur principal sur ce site') && !rp().includes('Autres usages') && !rp().includes('Total de référence') && rp().includes('Usages suivis2 000 W'), rp());
+  check('opérateur : pas de téléchargement', !e.texte().includes('Télécharger'));
+  e.fermer();
+  e = await ouvrir({ page: 'energy-consumption', api: { ...api, 'GET /meters': compteurs({ online: false, state: 'offline', powerKw: null }) } });
+  check('compteur sans mesure : ni total ni autres usages inventés', rp().includes('Total de référence–') && !rp().includes('Autres usages') && rp().includes('sans mesure'), rp());
+  e.fermer();
+  let casse = true;
+  e = await ouvrir({ page: 'energy-consumption', api: { ...api, 'GET /energy/history': (x) => (casse ? { statut: 500, corps: { error: 'Historique indisponible' } } : histoire(x)) } });
+  await e.jusqua(() => hi().includes('Historique indisponible'));
+  check('historique en erreur : dit, avec un nouvel essai', hi().includes('Historique indisponible') && !titres(e).includes("Répartition de l'énergie"));
+  casse = false; e.cliquer([...panneau(e, 'Énergie des équipements suivis').querySelectorAll('button')].find((b) => b.textContent === 'Réessayer')); await e.jusqua(() => hi().includes('9,00 kWh'));
+  check('nouvel essai : affiché', hi().includes('9,00 kWh'));
+  e.fermer();
+  e = await ouvrir({ page: 'energy-consumption', api: { ...api, 'GET /devices': [], 'GET /energy/history': { period: '30d', currency: 'FCFA', days: 0, devices: [], buckets: [{ key: 'x', ts: minuit(0), d: {} }], previous: [] } } });
+  await attendre(60);
+  check('site sans équipement : dit dans chaque bloc', hi().includes('Aucun équipement suivi') && rp().includes('Aucun équipement suivi') && lire(panneau(e, 'Puissance dans le temps')).includes('Aucun équipement suivi') && !e.erreurs.length, e.erreurs);
+  e.fermer();
+  e = await ouvrir({ app: 'supervision', page: 'energy-consumption' });
+  await e.jusqua(() => panneau(e, "Répartition de l'énergie"));
+  check('supervision : « Lecture seule », graphique seul puis historique', e.texte('.head') === 'ConsommationsLecture seule' && !panneau(e, 'Répartition de la puissance') && titres(e).startsWith('Consommation électrique | Énergie des équipements suivis') && !e.texte().includes('Télécharger'), titres(e));
+  check('supervision : aucune erreur', !e.erreurs.length, e.erreurs);
+  e.fermer();
+});
+
 fin();

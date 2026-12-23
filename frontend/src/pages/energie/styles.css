@@ -2,3 +2,5 @@
 .jauge-seuil{position:relative}
 .jauge-seuil>i{position:absolute;top:0;bottom:0;width:2px;background:var(--text)}
 .conseils{margin:8px 0 0;padding-left:18px;display:grid;gap:4px;line-height:1.45}
+.sous-nom{display:block;margin-top:3px;font-weight:400;white-space:normal}
+.part{display:flex;align-items:center;gap:8px;min-width:110px}.part .phase-gauge{flex:1;margin:0}
