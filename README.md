@@ -450,6 +450,19 @@ bot ni le mot de passe SMTP ne sont jamais renvoyés.
 | POST · DELETE | `/api/scenarios/:id` | Modifier (ou `{ enabled }` pour suspendre ou reprendre) · retirer |
 | POST | `/api/scenarios/:id/run` | Exécuter tout de suite (essai) ; renvoie `result` |
 
+Déclencheur `time` : `when: { kind: 'time', … }` part une fois par jour choisi, avec 5 min de rattrapage au plus.
+
+**Scènes, interventions, diagnostic, lecture du journal** (détail et réponses : `docs/refonte/CONTRATS.md`) ; fermés aux comptes limités par site, sauf la lecture du journal.
+
+| Méthode | Route | Rôle |
+|---|---|---|
+| GET | `/api/scenes?site=` | Quatre scènes du site, réglage proposé, choix possibles (opérateur) |
+| POST | `/api/scenes/:id` `{ site, on, off, arm }` | Régler une scène (gestionnaire) ; tout vide : non réglée, elle ne commande rien |
+| POST | `/api/scenes/:id/run` `{ site, code? }` | Appliquer (gestionnaire) ; 409 non réglée ou déjà en cours, 403 `reason: "code"` et 423 pour le code de l'alarme |
+| GET · POST | `/api/interventions` ; `POST` et `DELETE :id` | Carnet des interventions (administrateur) |
+| GET · POST | `/api/diagnostic` `{ site? }` | Dernier diagnostic · en lancer un, en lecture seule (administrateur, un à la fois) |
+| GET · POST | `/api/events/read` | Heure de dernière lecture du journal, par compte |
+
 **Grille tarifaire et recharges Woyofal** (gestionnaire pour la lecture, administrateur pour la grille) :
 
 | Méthode | Route | Rôle |
