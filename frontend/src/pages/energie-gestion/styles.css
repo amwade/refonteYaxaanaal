@@ -1,7 +1,9 @@
 /* Énergie, gestion : ce que les pages du groupe ajoutent à la maquette */
 .gestion-nombre{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px}
 .gestion-nombre small{flex-basis:100%;text-align:right;max-width:260px}
-.gestion-grille td .champ{width:92px;padding:8px}
+.gestion-grille td .champ{width:84px;padding:8px}
+.gestion-grille th,.gestion-grille td{padding-left:7px;padding-right:7px}
+.gestion-grille th{white-space:normal}
 .gestion-grille td.texte{min-width:170px}
 /* Boutons longs dans un panneau étroit (tablette) ; plusieurs commandes au bout d'une ligne de réglage (téléphone) */
 .gestion-serre{max-width:100%;white-space:normal;height:auto}

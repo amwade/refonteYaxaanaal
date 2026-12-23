@@ -36,7 +36,7 @@ const sous = computed(() => [g.v?.name, g.v?.cost != null && `≈ ${nf(g.v.cost)
     <template v-else>
       <div class="chart-summary"><strong>{{ mesure ? nf(g.v.kwh, 2) : '–' }} <span class="small">kWh</span></strong><span v-if="ecart" :class="ecart.c">{{ ecart.t }}</span></div>
       <Barres v-if="mesure" :barres="barres" :resume="`${titre}, ${g.v.name} : ${nf(g.v.kwh, 2)} kWh`" />
-      <div v-else class="empty graphique-vide">Aucune consommation mesurée sur cette période.</div>
+      <div v-else class="empty graphique-vide">Aucune {{ source === 'solar' ? 'production' : 'consommation' }} mesurée sur cette période.</div>
     </template>
   </Panneau>
 </template>

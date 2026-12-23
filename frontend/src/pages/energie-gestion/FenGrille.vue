@@ -33,7 +33,7 @@ const retablir = async () => { await suite(await del('/tariff-grid'), 'Grille de
     :texte="`${l.v.custom ? `Grille modifiée le ${jourAn(l.v.grid.updatedAt)}.` : `Grille de la plateforme (version ${l.v.builtin.version}).`}${g.source ? ` Source : ${g.source}.` : ''} Elle vaut pour tous les sites de cette passerelle qui n'ont pas saisi leurs propres prix.`">
     <template #default="{ envoi }">
       <p v-if="l.v.outdated" class="warn"><b>La plateforme fournit une grille plus récente (version {{ l.v.builtin.version }}).</b> Rétablissez-la pour en profiter.</p>
-      <div class="champs"><Champ v-slot="{ id }" libelle="Applicable depuis"><input :id="id" v-model="g.since" name="since" type="date"></Champ><Champ v-slot="{ id }" libelle="Source"><input :id="id" v-model="g.source" name="source" maxlength="160" placeholder="décision du régulateur" autocomplete="off"></Champ></div>
+      <div class="champs"><Champ v-slot="{ id }" libelle="Applicable depuis"><input :id="id" v-model="g.since" name="since" type="date" @vue:mounted="({ el }) => el.focus()"></Champ><Champ v-slot="{ id }" libelle="Source"><input :id="id" v-model="g.source" name="source" maxlength="160" placeholder="décision du régulateur" autocomplete="off"></Champ></div>
       <h3>Catégories à tranches (basse tension)</h3>
       <Tableau nu class="gestion-grille" :cols="['Catégorie', 'Tranche 1', 'Tranche 2', 'Tranche 3', 'Fin tranche 1', 'Fin tranche 2', 'TVA tranche 3']">
         <tr v-for="c in tranches" :key="c.code"><td class="texte">{{ c.name }} <span class="muted">({{ c.code }})</span></td>
