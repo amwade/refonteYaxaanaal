@@ -28,6 +28,7 @@ const charger = () => [
   require('./modules/comptes/service/acces-sites'),
   require('./modules/alertes/service/envoi'),
   require('./modules/energie/service/solaire'),
+  require('./modules/energie/service/graphique'),
   require('./modules/alertes/service/scenarios-moteur'),
   require('./modules/energie/service/programmation'),
   require('./modules/systeme/service/sauvegarde-auto'),

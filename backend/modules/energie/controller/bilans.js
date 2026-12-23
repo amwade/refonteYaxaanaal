@@ -45,6 +45,12 @@ exports.courant = async (app, ctx) => {
 
 exports.energie = async (app, ctx) => {
   const { res, url, parts, M } = ctx;
+  // Graphique de consommation : compteur général, équipements suivis ou production solaire (graphique.js)
+  if (parts[1] === 'energy' && parts[2] === 'chart' && !parts[3] && M === 'GET') {
+      const q = (k) => url.searchParams.get(k) || '';
+      try { return app.send(res, 200, app.energyChart({ site: q('site'), period: q('period'), source: q('source') }), 'application/json', app.NO_STORE); }
+      catch (e) { return app.send(res, e.status || 500, { error: e.message }, 'application/json', app.NO_STORE); }
+    }
   if (parts[1] === 'energy' && parts[2] === 'history' && !parts[3] && M === 'GET') {
       const site = url.searchParams.get('site') || '', period = url.searchParams.get('period') || '30d';
       if (site && !app.localSites.has(site)) return app.send(res, 400, { error: 'Site inconnu' }, 'application/json', app.NO_STORE);
