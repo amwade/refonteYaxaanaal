@@ -22,9 +22,8 @@ app.saveConfig = function saveConfig() { depot.ecrire(app.CONFIG_PATH, JSON.stri
 
 exports.demarrer = (app) => {
 app.CONFIG_PATH = process.env.YAX_CONFIG || path.join(app.RACINE, 'config.json');
-// Pages du front, dans leur dossier à part (YAX_FRONT : autre emplacement)
-app.PUBLIC_DIR = process.env.YAX_FRONT || path.join(app.RACINE, '..', 'frontend', 'pages');
-app.DIST_DIR = process.env.YAX_FRONT ? null : path.join(app.RACINE, '..', 'frontend', 'dist');
+// Écrans construits du front (YAX_FRONT : autre emplacement)
+app.DIST_DIR = process.env.YAX_FRONT || path.join(app.RACINE, '..', 'frontend', 'dist');
 // Restauration d'une sauvegarde (lib/sauvegarde.js) : déposée par la passerelle avant son redémarrage, posée ici avant toute
 // lecture de la configuration et des données (aucune écriture ne peut la défaire). Échec : rien n'est changé.
 app.restoredAtStart = depot.restaurationFaite() ?? (() => {

@@ -29,6 +29,9 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: ${{ matrix.node }}
+      - name: Construction des écrans (la passerelle ne sert que les pages construites)
+        working-directory: frontend
+        run: npm ci && npm run build
       - name: Syntaxe, essais unitaires, essais d'API sur le banc
         run: node backend/tests/lancer.mjs
         env:
@@ -49,6 +52,6 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
-      - name: Écrans Vue identiques aux anciens, puis construction
+      - name: Essais d'écran, puis construction
         working-directory: frontend
-        run: npm ci && npm test && npm run build
+        run: npm ci && npm test && npm run build && npm run build:console

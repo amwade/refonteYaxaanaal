@@ -25,7 +25,6 @@ COPY backend/core backend/core
 COPY backend/modules backend/modules
 COPY backend/tools backend/tools
 COPY --from=go2rtc /go2rtc backend/bin/go2rtc
-COPY frontend/pages frontend/pages
 COPY --from=interface /app/frontend/dist frontend/dist
 COPY docker/demarrer-conteneur.js docker/
 RUN mkdir /donnees && chown node:node /donnees
