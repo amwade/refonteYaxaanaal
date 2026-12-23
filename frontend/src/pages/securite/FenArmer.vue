@@ -33,7 +33,7 @@ async function envoyer() {
 </script>
 
 <template>
-  <FormFenetre :titre="armer ? 'Armer la centrale ?' : 'Désarmer la centrale ?'" :texte="`${site.name}${a ? ` · ${a.name}${partie ? ` · ${partie.name}` : ''}` : ''}`" ok="Confirmer" attente="Envoi à la centrale…" :envoyer="envoyer">
+  <FormFenetre simple ico="shield" :titre="armer ? 'Armer la centrale ?' : 'Désarmer la centrale ?'" :texte="`${site.name}${a ? ` · ${a.name}${partie ? ` · ${partie.name}` : ''}` : ''}`" ok="Confirmer" attente="Envoi à la centrale…" :envoyer="envoyer">
     <Champ v-if="!ctx.centrale && liste.length > 1" v-slot="{ id: c }" libelle="Centrale"><select :id="c" v-model="id"><option v-for="x in liste" :key="x.id" :value="x.id">{{ x.name }}{{ x.online === false ? ' (hors ligne)' : '' }}</option></select></Champ>
     <Champ v-if="ctx.partition == null && parties.length > 1" v-slot="{ id: c }" libelle="Partition"><select :id="c" v-model="partition"><option value="all">Toutes les partitions</option><option v-for="s in parties" :key="s.id" :value="String(s.id)">{{ s.name }} ({{ etatPartie(s).toLowerCase() }})</option></select></Champ>
     <div v-if="armer" class="field"><b class="sec-libelle">Mode</b><Segments v-model="mode" libelle="Mode d'armement" :options="[['away', 'Total'], ['stay', 'Partiel']]" />

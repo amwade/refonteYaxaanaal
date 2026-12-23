@@ -19,6 +19,6 @@ const tenues = computed(() => (droits.operer && !p.t.restricted ? portesTenues(p
   <Panneau :titre="t.name">
     <LigneReglage v-for="d in lignes" :key="d.no" :titre="d.titre"><template #texte><span :class="{ warn: d.tenue }">{{ d.texte }}{{ t.location ? ` · ${t.location}` : '' }}</span></template>
       <Bouton v-if="droits.operer && ouvrable(t)" ico="lock" primaire :disabled="t.online === false" @click="ouvrir('ouvrir-porte', { terminal: t.id, porte: d.no })">Ouvrir la porte</Bouton></LigneReglage>
-    <LigneReglage v-for="r in tenues" :key="`t${r.sub}`" :titre="r.name" :texte="r.on ? 'La serrure reste déverrouillée. Une alerte le rappelle.' : 'Non : la serrure se referme après chaque ouverture.'"><Interrupteur :actif="r.on" :libelle="`${r.name} : ${r.label}`" :disabled="r.disabled" :occupe="enCours.has(cleRelais('door', r.id, r.sub))" @basculer="basculer(r)" /></LigneReglage>
+    <LigneReglage v-for="r in tenues" :key="`t${r.sub}`" :titre="r.name" :texte="t.online === false ? 'État inconnu : terminal hors ligne.' : r.on ? 'La serrure reste déverrouillée. Une alerte le rappelle.' : 'Non : la serrure se referme après chaque ouverture.'"><Interrupteur :actif="r.on" :libelle="`${r.name} : ${r.label}`" :disabled="r.disabled" :occupe="enCours.has(cleRelais('door', r.id, r.sub))" @basculer="basculer(r)" /></LigneReglage>
   </Panneau>
 </template>

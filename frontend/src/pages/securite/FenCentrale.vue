@@ -30,7 +30,7 @@ async function ajouter() {
   <FormFenetre large titre="Ajouter une centrale d'alarme" texte="Hikvision AX PRO ou AX Hybrid PRO. Le modèle, les partitions, les détecteurs et les périphériques sont lus sur la centrale." ok="Connecter et ajouter" attente="Connexion à la centrale…" :disabled="!pret" :envoyer="ajouter">
     <ChoixBoitier v-model="f.via" quoi="La centrale" />
     <RechercheReseau v-model="f.host" genre="alarm" :boitier="f.via" :actif="pret" />
-    <Champ v-slot="{ id }" libelle="Adresse IP de la centrale"><input :id="id" v-model="f.host" placeholder="Ex. 192.168.1.30" autocomplete="off" spellcheck="false"></Champ>
+    <Champ v-slot="{ id }" libelle="Adresse IP de la centrale"><input :id="id" v-model="f.host" placeholder="Ex. 192.168.1.30" autocomplete="off" spellcheck="false" autofocus></Champ>
     <div class="champs"><Champ v-slot="{ id }" libelle="Identifiant"><input :id="id" v-model="f.username" autocomplete="off" spellcheck="false"></Champ><Champ v-slot="{ id }" libelle="Mot de passe"><input :id="id" v-model="f.password" type="password" autocomplete="new-password"></Champ>
       <Champ v-slot="{ id }" libelle="Code de commande"><input :id="id" v-model="f.code" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></Champ><Champ v-slot="{ id }" libelle="Confirmer le code"><input :id="id" v-model="f.code2" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></Champ>
       <Champ v-slot="{ id }" libelle="Nom (facultatif)"><input :id="id" v-model="f.name" maxlength="60" placeholder="Ex. alarme bâtiment A" autocomplete="off"></Champ><ChampSite v-model="f.site" /></div>

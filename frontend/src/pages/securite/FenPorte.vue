@@ -16,7 +16,7 @@ async function envoyer() { if (!c.value) throw new Error('Aucune porte à ouvrir
 </script>
 
 <template>
-  <FormFenetre :titre="c && (choix.length === 1 || cle) ? `Ouvrir la porte ${c.nom} ?` : 'Ouvrir une porte ?'" :texte="`${site.name} · la serrure est déverrouillée le temps réglé dans le terminal. L'ouverture est notée au journal.`" ok="Confirmer" attente="Ouverture…" :disabled="!c" :envoyer="envoyer">
+  <FormFenetre simple ico="lock" :titre="c && (choix.length === 1 || cle) ? `Ouvrir la porte ${c.nom} ?` : 'Ouvrir une porte ?'" :texte="`${site.name} · la serrure est déverrouillée le temps réglé dans le terminal. L'ouverture est notée au journal.`" ok="Confirmer" attente="Ouverture…" :disabled="!c" :envoyer="envoyer">
     <Champ v-if="choix.length > 1" v-slot="{ id }" libelle="Porte"><select :id="id" :value="c.cle" @change="cle = $event.target.value"><option v-for="x in choix" :key="x.cle" :value="x.cle">{{ x.nom }}{{ x.x.online === false ? ' (hors ligne)' : '' }}</option></select></Champ>
   </FormFenetre>
 </template>
