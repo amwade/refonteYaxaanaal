@@ -51,7 +51,7 @@ const form = ref(null);
       <label v-for="[v, t] in [['30', 'Dans 30 minutes'], ['60', 'Dans 1 heure'], ['120', 'Dans 2 heures']]" :key="v" class="coche"><input v-model="quand" type="radio" name="quand" :value="v">{{ t }}</label>
       <label v-if="droits.gerer" class="coche dom-heure"><input v-model="quand" type="radio" name="quand" value="jour">Chaque jour à <input v-model="heure" class="champ" type="time" aria-label="Heure de l'arrêt quotidien" @focus="quand = 'jour'"></label>
     </fieldset>
-    <p v-if="droits.gerer">Des horaires différents selon les jours, les jours fériés ou le ramadan : <button type="button" class="text-btn" @click="ouvrir('planning', { id: d.id })">planning de la semaine</button>.</p>
+    <p v-if="droits.gerer">Des horaires différents selon les jours, les jours fériés ou le ramadan : <button type="button" class="text-btn" @click="ouvrir('planning', { id: d.id })">planning de la semaine</button></p>
     <p>{{ enPlace }}</p>
     <template #gauche><Bouton v-if="minuterie(d) || quotidien" danger class="dom-gauche" :disabled="retrait" @click="supprimer(form.envoi)">Supprimer les arrêts</Bouton></template>
   </FormFenetre>

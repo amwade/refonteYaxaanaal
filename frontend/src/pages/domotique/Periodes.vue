@@ -33,7 +33,8 @@ const ajouterRamadan = () => ouvrir('periode', { modele: { name: `Ramadan ${anne
       <div v-if="periodes.length" class="defile"><div v-for="x in periodes" :key="x.id" class="setting-row" :class="{ 'dom-passe': x.to < aujourdhui }"><div><b>{{ x.name }}</b> <Pastille v-if="x.from <= aujourdhui && aujourdhui <= x.to" ton="good">En cours</Pastille><p class="small no-margin">{{ dates(x) }}<template v-if="x.estimated"> · dates estimées</template></p><p class="small no-margin">{{ calDescribe(x.week) }}</p></div>
         <div class="rang"><Bouton ico="edit" :aria-label="`Modifier ${x.name}`" @click="ouvrir('periode', { id: x.id })">Modifier</Bouton><BoutonConfirme question="Confirmer" :occupe="occupe === x.id" :aria-label="`Retirer ${x.name}`" @confirme="retirer(x)">Retirer</BoutonConfirme></div></div></div>
       <p v-else class="empty">Aucune période particulière.</p>
-      <div class="rang"><Bouton v-if="ramadan" ico="calendar" @click="ajouterRamadan">Ramadan {{ annee }} (du {{ calDate(ramadan.from, false) }} au {{ calDate(ramadan.to, false) }}, dates estimées)</Bouton><Bouton ico="plus" @click="ouvrir('periode')">Ajouter une période</Bouton></div>
+      <p v-if="ramadan" class="small">Ramadan {{ annee }} : du {{ calDate(ramadan.from, false) }} au {{ calDate(ramadan.to, false) }}, dates estimées.</p>
+      <div class="rang"><Bouton v-if="ramadan" ico="calendar" @click="ajouterRamadan">Ajouter Ramadan {{ annee }}</Bouton><Bouton ico="plus" @click="ouvrir('periode')">Ajouter une période</Bouton></div>
     </template>
   </Panneau>
 </template>

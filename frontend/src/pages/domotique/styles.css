@@ -2,13 +2,19 @@
 #modal .dom-note{display:flex;gap:9px;align-items:flex-start;margin:10px 0;color:var(--text)}
 .dom-note svg{flex:none;margin-top:2px}
 #modal .dom-note.warn{color:#b46f0d}#modal .dom-note.bad{color:#c2410c}
+/* Un nom d'espace long ne pousse pas les filtres, un libellé long passe à la ligne, les boutons repliés restent alignés */
+.dom-filtres select{max-width:200px}
+.dom-rang .btn{white-space:normal;max-width:100%}
+#modal .rang .btn+.btn,#modal .dom-reglage .btn+.btn{margin-left:0}
 .dom-choix{margin-bottom:12px}
 .dom-reglage input[type=range]{width:170px;accent-color:#16a6a0}
 .dom-suite{display:block;margin-top:4px}
 td.dom-piece{padding-left:26px}
 .dom-nom{min-width:0;overflow-wrap:anywhere}
+.dom-nom+b{white-space:nowrap}
 .dom-heure{align-items:center;flex-wrap:wrap}
 .dom-heure input[type=radio]{margin:0}
+#modal .dom-heure input[type=time]{width:130px;height:auto;flex:none;margin:0}
 #modal .dom-gauche{margin-right:auto}
 .dom-actions{list-style:none;margin:0;padding:0 6px 0 0;max-height:220px}
 .dom-actions li{display:grid;grid-template-columns:150px 80px minmax(0,1fr);gap:4px 12px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px}

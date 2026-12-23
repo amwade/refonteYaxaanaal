@@ -39,7 +39,7 @@ const retirer = (h) => faire(h.date, async () => { const v = await del(avecSite(
         <div class="rang"><Bouton v-if="h.estimated" @click="ouvrir('jour-ferie', { ferie: h })">Corriger la date</Bouton><BoutonConfirme question="Confirmer" :occupe="occupe === h.date" :aria-label="`Retirer ${h.name}`" @confirme="retirer(h)">Retirer</BoutonConfirme></div></div></div>
       <p v-else class="empty">Aucun jour férié saisi pour {{ annee }}.</p>
       <p class="small">{{ conseil }}</p>
-      <div class="rang"><Bouton v-if="manquants.length" ico="calendar" primaire :occupe="occupe === 'sn'" @click="senegal">Ajouter les jours fériés du Sénégal {{ annee }}</Bouton><Bouton ico="plus" @click="ouvrir('jour-ferie')">Ajouter un jour férié</Bouton></div>
+      <div class="rang dom-rang"><Bouton v-if="manquants.length" ico="calendar" primaire :occupe="occupe === 'sn'" @click="senegal">Ajouter les jours fériés du Sénégal {{ annee }}</Bouton><Bouton ico="plus" @click="ouvrir('jour-ferie')">Ajouter un jour férié</Bouton></div>
       <p class="small">Fêtes musulmanes (Korité, Tabaski, Tamkharit, Grand Magal, Maouloud) : dates calculées d'avance, à un jour près ; corrigez-les à l'annonce officielle.</p>
     </template>
   </Panneau>
