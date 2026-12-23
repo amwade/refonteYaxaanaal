@@ -16,6 +16,7 @@ const AVG_MS = 60000; // alerte : moyenne d'une minute, pour ignorer les appels 
 const STALE_MS = 2 * 60000;
 const KEEP_DAYS = 400;
 const HYST_PCT = 3;
+const PAUSE_MS = 5 * 60000; // mot de passe refusé ou module saturé : même pause que pour les équipements (releves.js)
 const INFO_RETRY_MS = 5 * 60000; // modèle du module resté sans réponse : demandé de nouveau après ce délai
 const DEFAULTS = { subscribedKw: null, peakStart: '19:00', peakEnd: '23:00', peakPrice: null, offPrice: null, fixedPerKw: null, alertPct: 90, pfMin: null, imbalanceMaxPct: null };
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -158,7 +159,7 @@ class Meters {
     // src : composant dont viennent les énergies cumulées gardées (un état d'avant ce champ vient d'un compteur triphasé)
     const m = { cfg, client: this.client(cfg), windows, current: null, samples: [], lastTotal: s.total ?? null, lastTs: s.ts ?? null,
       lastRet: s.ret ?? null, src: s.src || (s.total == null ? null : 'em:0'), info: null, infoAt: 0,
-      online: false, lastError: null, lastSeen: null, power: null, phases: [], level: null, busy: false };
+      online: false, lastError: null, lastSeen: null, power: null, phases: [], level: null, busy: false, retry: null };
     this.live.set(cfg.id, m);
     return m;
   }
@@ -177,7 +178,7 @@ class Meters {
   }
 
   // Nouvelle adresse ou nouveau mot de passe : le client est refait, l'historique gardé
-  reconnect(id) { const m = this.get(id); m.client = this.client(m.cfg); m.online = false; m.lastError = null; this.forgetInfo(id); }
+  reconnect(id) { const m = this.get(id); m.client = this.client(m.cfg); m.online = false; m.lastError = null; m.retry = null; this.forgetInfo(id); }
   // Un autre module a peut-être pris la place : son modèle sera redemandé
   forgetInfo(id) { const m = this.get(id); m.info = null; m.infoAt = 0; }
 
@@ -208,13 +209,16 @@ class Meters {
   async poll(id, now = null) {
     const m = this.live.get(id);
     if (!m || m.busy) return;
+    // Après un refus, plus de demande pendant 5 min : le module bloquerait la plateforme. Un nouveau client (adresse ou mot de passe changé) est essayé tout de suite
+    if (m.retry && m.retry.client === m.client && (now ?? Date.now()) < m.retry.at) return;
     m.busy = true;
     try {
       const s = await m.client.call('Shelly.GetStatus');
       this.sample(m, s, now ?? Date.now());
-      m.online = true; m.lastError = null;
+      m.online = true; m.lastError = null; m.retry = null;
       await this.identify(m);
     } catch (e) {
+      m.retry = e.auth || e.busy ? { client: m.client, at: (now ?? Date.now()) + PAUSE_MS } : null;
       m.online = false; m.lastError = e.message; m.samples = []; m.power = null;
     } finally { m.busy = false; }
   }

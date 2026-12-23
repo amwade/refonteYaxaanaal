@@ -138,6 +138,7 @@ exports.compteurs = async (app, ctx) => {
       if (target) { delete cfg.via; Object.assign(cfg, target); app.meters.reconnect(id); }
       app.saveConfig();
       app.logEvent(id, 'admin', `${name} : compteur modifié`, [target && 'adresse', rephased && (phases === 1 ? 'monophasé' : 'triphasé')].filter(Boolean).join(', ') || 'nom', actor);
+      if (rephased) app.meters.get(id).retry = null; // la mesure vient de répondre
       if (target || rephased) await app.meters.poll(id);
       return send(200, app.meterView(id, true));
     }

@@ -59,6 +59,7 @@ exports.solaire = async (app, ctx) => {
       if (target) { delete cfg.via; Object.assign(cfg, target); app.solar.reconnect(cfg.id); }
       app.saveConfig();
       app.logEvent(cfg.id, 'admin', `${name} : production solaire modifiée`, [target && 'adresse', rephased && (phases === 1 ? 'monophasé' : 'triphasé')].filter(Boolean).join(', '), actor);
+      if (rephased) app.solar.get(cfg.id).retry = null; // la mesure vient de répondre
       if (target || rephased) await app.solar.poll(cfg.id);
       return send(200, app.solarView(site, true));
     }
