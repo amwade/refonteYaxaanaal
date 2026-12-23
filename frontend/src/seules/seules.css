@@ -1,0 +1,36 @@
+/* Pages sans menu (connexion, certificat) : mêmes variables et mêmes composants que la maquette, logo en haut, une colonne. */
+.shell.seule,.shell.home.seule,.shell.business.seule{grid-template-columns:minmax(0,1fr)}
+.shell.seule .area{display:flex;flex-direction:column;min-height:100vh}
+.shell.seule .main{width:100%;flex:1}
+.seule-col{max-width:480px;margin:0 auto}
+.seule-col.large{max-width:760px}
+.seule .panel{padding:22px}
+.seule h1{font-size:24px;margin:0 0 6px}
+.seule h2{font-size:16px;margin:0 0 6px}
+.seule-form,.seule-pile{display:grid;gap:12px;min-width:0}
+.seule-pile+.seule-pile{margin-top:12px}
+.seule-form .field{margin:0}
+.seule-form .aide,.seule-pile .aide{margin:0}
+.seule-titre p{margin:0;font-size:13px;line-height:1.5;color:var(--muted)}
+.seule .text-btn{white-space:normal;text-align:left;justify-self:start;padding:4px 0}
+.seule-note{margin:0 0 14px;font-size:13px;line-height:1.5;color:var(--muted)}
+.seule-qr{justify-self:center;width:216px;max-width:100%;padding:8px;background:#fff;color:#000;border-radius:10px}
+.seule-qr:empty{display:none}
+.seule-qr svg{display:block;width:100%;height:auto}
+.seule code{overflow-wrap:anywhere}
+.seule-codes{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0;padding:0;list-style:none;font-family:ui-monospace,Menlo,monospace;font-size:15px;font-variant-numeric:tabular-nums}
+.seule-codes li{padding:8px;text-align:center;background:var(--panel2);border:1px solid var(--border);border-radius:8px}
+.seule-kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 14px;margin:0;font-size:13px}
+.seule-kv dt{color:var(--muted)}
+.seule-kv dd{margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.seule details{padding:11px 0;border-top:1px solid var(--border)}
+.seule summary{cursor:pointer;font-weight:650;min-height:28px}
+.seule ol{margin:8px 0 0;padding-left:20px;font-size:14px;line-height:1.55}
+.seule a.btn{justify-content:center}
+.seule .seule-retour svg{transform:rotate(180deg)}
+.seule .court{display:none}
+@media(max-width:760px){.shell.seule{padding-bottom:0;display:grid}}
+@media(max-width:560px){.seule .long{display:none}.seule .court{display:inline}.seule .panel{padding:16px}.seule-codes{grid-template-columns:1fr}}
+
+/* Sections repliées qui se suivent : serrées */
+.seule-form>details+details{margin-top:-12px}

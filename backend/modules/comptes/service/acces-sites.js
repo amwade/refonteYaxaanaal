@@ -79,7 +79,8 @@ app.siteGuard = async function siteGuard({ req, res, url, parts, M, sess }) {
     } else return block();
   } else if (root === 'alerts' || root === 'events') {
     if (M === 'GET') res.yaxFilter = filters(scope)[root];
-    else if (root === 'alerts' && M === 'POST' && ['ack', 'unack', 'snooze'].includes(id) && !parts[3]) { /* l'alerte est contrôlée par la route */ } else return block();
+    else if (root === 'alerts' && M === 'POST' && ['ack', 'unack', 'snooze'].includes(id) && !parts[3]) { /* l'alerte est contrôlée par la route */ }
+    else if (root === 'events' && M === 'POST' && id === 'read' && !parts[3]) { /* heure de lecture du compte lui-même, rien d'un autre site */ } else return block();
   } else if (root === 'local-sites') {
     if (M === 'GET' && !id) res.yaxFilter = filters(scope)['local-sites'];
     else if (id && parts[3] === 'attach' && M === 'POST') { if (!inScope(scope, id)) return block(); }

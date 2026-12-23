@@ -19,14 +19,14 @@ defineExpose({
 </script>
 
 <template>
-  <form id="f-login" ref="form" :hidden="etat.vue !== 'login'" @submit.prevent="valider">
-    <div><h1>Connexion</h1><p class="muted small">Ajouts, réglages, commandes et gestion des personnes se font ici.</p></div>
-    <label>Identifiant<input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="32"></label>
-    <label>Mot de passe<input name="password" :type="voir ? 'text' : 'password'" autocomplete="current-password" autocapitalize="none" spellcheck="false" required maxlength="200"></label>
-    <label class="check"><input id="show-pw" type="checkbox" v-model="voir"> Afficher le mot de passe</label>
-    <p class="form-err" role="alert" :hidden="!erreur">{{ erreur }}</p>
-    <button class="btn-primary" :disabled="occupe">{{ occupe ? 'Vérification…' : 'Se connecter' }}</button>
-    <button type="button" class="login-alt" id="to-forgot" :hidden="!etat.me?.reset" @click="emit('oubli')">Mot de passe oublié ?</button>
-    <p class="hint" id="forgot-hint" :hidden="Boolean(etat.me?.reset)">Mot de passe oublié : demandez à un autre administrateur de le réinitialiser (back-office, page Comptes).</p>
+  <form id="f-login" ref="form" class="seule-form" :hidden="etat.vue !== 'login'" @submit.prevent="valider">
+    <div class="seule-titre"><h1>Connexion</h1><p>Ajouts, réglages, commandes et gestion des personnes se font ici.</p></div>
+    <div class="field"><label for="login-username">Identifiant</label><input id="login-username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="32"></div>
+    <div class="field"><label for="login-password">Mot de passe</label><input id="login-password" name="password" :type="voir ? 'text' : 'password'" autocomplete="current-password" autocapitalize="none" spellcheck="false" required maxlength="200"></div>
+    <label class="coche"><input id="show-pw" type="checkbox" v-model="voir"> <span>Afficher le mot de passe</span></label>
+    <p class="form-erreur" role="alert" :hidden="!erreur">{{ erreur }}</p>
+    <button class="btn primary" :disabled="occupe">{{ occupe ? 'Vérification…' : 'Se connecter' }}</button>
+    <button type="button" class="text-btn" id="to-forgot" :hidden="!etat.me?.reset" @click="emit('oubli')">Mot de passe oublié ?</button>
+    <p class="aide" id="forgot-hint" :hidden="Boolean(etat.me?.reset)">Mot de passe oublié : demandez à un autre administrateur de le réinitialiser (espace client, Administration, Utilisateurs et rôles).</p>
   </form>
 </template>

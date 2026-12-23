@@ -1,14 +1,19 @@
 <!-- Écran de hall ou de poste de garde : chiffres du site lus de loin, aucune commande, aucun nom de personne. -->
 <script setup>
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
-import { lireSupervision } from '../commun/api.js';
-import { cap1, hhmm } from '../commun/format.js';
+import { computed, onMounted, onUnmounted, ref, watch, watchEffect } from 'vue';
+import { cap1, hhmm } from '../commun/outils.js';
+import { stocke } from '../etat/magasin.js';
+import { lire } from './outils.js';
 import Chiffres from './Chiffres.vue';
 import HorsHoraires from './HorsHoraires.vue';
 import ProfilJour from './ProfilJour.vue';
 
 // /mural?site=<identifiant> : un seul site de la passerelle (sans paramètre, comme avant)
 const SITE = new URLSearchParams(location.search).get('site') || '';
+// Apparence : ?ui=home|nexus|business, sinon le choix de ce poste, sinon celui de la passerelle, sinon Nexus (sombre, pour un écran de salle)
+const INTERFACES = ['home', 'nexus', 'business'];
+const choix = new URLSearchParams(location.search).get('ui') || stocke('yax.ui');
+const ui = computed(() => (INTERFACES.includes(choix) ? choix : INTERFACES.includes(brut.value.ui) ? brut.value.ui : 'nexus'));
 const brut = ref({}), tous = ref([]);
 const cfg = computed(() => {
   const s = SITE && (brut.value.sites || []).find((x) => x.id === SITE);
@@ -25,21 +30,25 @@ const date = computed(() => cap1(now.value.toLocaleDateString('fr-FR', { weekday
 const ready = computed(() => loaded.value || siteLoaded.value);
 const hours = computed(() => [cfg.value.calendar?.weekText && `Horaires : ${cfg.value.calendar.weekText}`, cfg.value.today?.text].filter(Boolean).join(' · '));
 
+watchEffect(() => {
+  document.documentElement.dataset.ui = ui.value;
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', ui.value === 'nexus' ? '#152239' : '#ffffff');
+});
 // Passerelle muette : bandeau, dernières valeurs en gris, nouvel essai au prochain passage (10 s)
 watch(downSince, (v) => document.documentElement.classList.toggle('is-stale', Boolean(v)));
 
 async function loadDevices() {
-  try { tous.value = await lireSupervision('devices'); loaded.value = true; downSince.value = null; }
+  try { tous.value = await lire('devices'); loaded.value = true; downSince.value = null; }
   catch { downSince.value ||= Date.now(); }
 }
 const q = SITE ? `?site=${encodeURIComponent(SITE)}` : '';
 async function loadSlow() {
-  const [e, s] = await Promise.all([lireSupervision(`energy/today${q}`).catch(() => null), lireSupervision(`savings/summary${q}`).catch(() => null)]);
+  const [e, s] = await Promise.all([lire(`energy/today${q}`).catch(() => null), lire(`savings/summary${q}`).catch(() => null)]);
   if (e) energy.value = e;
   if (s) savings.value = s;
 }
 async function loadSite() {
-  try { brut.value = await lireSupervision('config'); siteLoaded.value = true; } catch { /* gardé : dernier réglage connu */ }
+  try { brut.value = await lire('config'); siteLoaded.value = true; } catch { /* gardé : dernier réglage connu */ }
 }
 
 const timers = [];
@@ -54,23 +63,22 @@ onUnmounted(() => timers.forEach(clearInterval));
 </script>
 
 <template>
-  <main class="wall">
-    <header class="wall-h">
-      <img src="/img/mark-120.png" width="56" height="56" alt="Yaxaanaal">
-      <h1 id="w-site">{{ cfg.siteName || 'Yaxaanaal' }}</h1>
-      <span class="wall-date" id="w-date">{{ date }}</span>
-      <span class="wall-time num" id="w-time">{{ hhmm(now) }}</span>
-    </header>
-    <p class="wall-down" id="w-down" role="status" :hidden="!downSince">{{ downSince ? `Passerelle injoignable depuis ${hhmm(downSince)} : dernières valeurs affichées.` : '' }}</p>
-
-    <p class="wall-down" id="w-unknown" role="alert" :hidden="!inconnu">Site inconnu : vérifiez l'adresse de cet affichage.</p>
-    <Chiffres :devices="devices" :ready="ready" :cfg="cfg" :savings="savings" />
-
-    <div class="wall-m">
-      <ProfilJour :energy="energy" />
-      <HorsHoraires :devices="devices" :ready="ready" />
+  <div class="shell seule mural" :class="ui">
+    <div class="area">
+      <header class="topbar">
+        <div class="logo"><img src="/img/logo-160.png" srcset="/img/logo-320.png 2x" width="56" height="56" alt="Yaxaanaal"><h1 id="w-site">{{ cfg.siteName || 'Yaxaanaal' }}</h1></div>
+        <div class="top-right"><span class="mural-l" id="w-date">{{ date }}</span><span class="mural-heure" id="w-time">{{ hhmm(now) }}</span></div>
+      </header>
+      <main class="main">
+        <div class="offline-banner" id="w-down" role="status" :hidden="!downSince">{{ downSince ? `Passerelle injoignable depuis ${hhmm(downSince)} : dernières valeurs affichées.` : '' }}</div>
+        <div class="offline-banner" id="w-unknown" role="alert" :hidden="!inconnu">Site inconnu : vérifiez l'adresse de cet affichage.</div>
+        <Chiffres :devices="devices" :ready="ready" :cfg="cfg" :savings="savings" />
+        <div class="dash-grid">
+          <ProfilJour :energy="energy" />
+          <HorsHoraires :devices="devices" :ready="ready" />
+        </div>
+        <p class="notice"><span id="w-hours">{{ hours }}</span><span>Actualisé toutes les 10 s</span></p>
+      </main>
     </div>
-
-    <footer class="wall-f"><span id="w-hours">{{ hours }}</span><span>Actualisé toutes les 10 s</span></footer>
-  </main>
+  </div>
 </template>
