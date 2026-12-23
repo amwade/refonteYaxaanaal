@@ -355,4 +355,56 @@ await partie('users', async () => {
   e = await ouvrir({ page: 'users', role: 'manager' }); check('utilisateurs : fermée à un gestionnaire', !e.appels.some((a) => a.chemin === '/auth/accounts')); e.fermer();
 });
 
+// ===== Système et sauvegardes =====
+await partie('system', async () => {
+  const sans = releve('/backup'), avec = { ...sans, key: { keyId: 'A1B2', createdAt: Date.now() - 86400000 }, auto: { ...sans.auto, enabled: true, next: Date.now() + 86400000 }, lastOk: Date.now() - 3600000, lastAuto: { ok: true, at: Date.now() - 3600000, size: 2097152, sent: { recipients: 2, sent: 1, tooBig: 1 } }, files: [{ name: 'yaxaanaal-auto-1.yaxsave', at: Date.now() - 3600000, size: 2097152, auto: true }], recipients: 2 };
+  let copie = sans, envoye = null, rep = null;
+  const ecrire = (r) => ({ corps }) => { envoye = corps; return rep || (typeof r === 'function' ? r(corps) : r); }, fichier = () => new Response('chiffré', { headers: { 'Content-Disposition': 'attachment; filename="essai.yaxsave"' } });
+  const lisible = (e) => (...a) => { const r = fichier(...a); return new e.win.Response(r.body, { status: 200, headers: r.headers }); };
+  let ecran = null; const doc = () => lisible(ecran)();
+  const api = { 'GET /backup': () => copie, 'GET /auth/me': () => ({ ...releve('/auth/me'), user: parti ? null : compte('admin') }), 'POST /health/settings': ecrire((c) => ({ ...releve('/health'), settings: c })), 'POST /backup/key': ecrire(() => (copie = avec)), 'POST /backup/key/check': ecrire({ ok: true }), 'POST /backup/auto': ecrire((c) => ({ ...avec, auto: { ...avec.auto, ...c } })),
+    'POST /backup/run': ecrire({ ...avec, result: { file: 'yaxaanaal-1.yaxsave', sent: null } }), 'POST /backup/download': doc, 'GET /backup/files/:nom': doc, 'POST /backup/restore': ecrire({ supervised: true }),
+    'POST /backup/inspect': ecrire({ token: 'jeton-depot', summary: { createdAt: Date.now() - 1e8, reason: 'auto', site: 'École', devices: 4, cameras: 1, alarms: 0, terminals: 2, people: 12, accounts: 3, scenarios: 1, recipients: 2, https: true, files: 20, bytes: 3e6, keyId: 'A1B2' } }) };
+  let parti = false;
+  let e = ecran = await ouvrir({ page: 'system', role: 'admin', api }); await e.jusqua(() => e.$('#sauvegardes') && e.$('#etat-passerelle'));
+  check('système : panneau de la maquette en premier, quatre lignes', e.texte('.head').startsWith('Système et sauvegardes') && pareil(e.$$('.main .panel')[0].querySelectorAll('.setting-row b').length, 4) && e.$$('.main .panel')[0].textContent.startsWith('InfrastructurePasserelle'), e.$$('.main .panel')[0].textContent);
+  check('système : sauvegarde à configurer, dite partout', ligne(e, 'Aucune phrase de sauvegarde choisie').textContent.includes('À configurer') && !bouton(e, 'Télécharger une sauvegarde') && e.$('#sauvegardes .switch').disabled && bouton(e, 'Sauvegarder maintenant').disabled);
+  check('état : disque, certificat, démarrages à surveiller', e.texte('#etat-passerelle').includes('65,3 % libre') && ligne(e, 'Démarrages en 24 h').textContent.includes('À surveiller') && e.texte('#etat-passerelle').includes('Aucun destinataire'));
+  e.remplir('[name=diskWarnPct]', '5'); e.remplir('[name=diskCritPct]', '10'); await attendre(10); e.soumettre('#etat-passerelle form'); await attendre(20); check('seuils inversés refusés sur place', envoye === null && e.texte('#etat-passerelle').includes('Seuils de 1 à 50 %'));
+  e.remplir('[name=diskWarnPct]', '20'); await attendre(10); e.soumettre('#etat-passerelle form'); await e.jusqua(() => envoye); check('seuils : corps exact', pareil(envoye, { diskWarnPct: 20, diskCritPct: 10 }), envoye);
+
+  // Phrase
+  e.cliquer('texte:Choisir la phrase'); await attendre(30); envoye = null;
+  const dire = async (t) => { e.soumettre(); await attendre(20); return fenetre(e).includes(t) && envoye === null; };
+  e.remplir('#modal [name=phrase]', 'court'); check('phrase : trop courte', await dire('12 caractères au moins'));
+  e.cliquer('texte:Proposer une phrase'); await attendre(20); const phrase = e.$('#modal [name=phrase]').value;
+  check('phrase proposée : six mots, affichée', phrase.split(' ').length === 6 && e.$('#modal [name=phrase]').type === 'text'); echap(e); aCote(e); await attendre(20); check('phrase proposée : ni Échap ni clic à côté', ouverte(e));
+  check('phrase : à confirmer', await dire('ne sont pas identiques')); e.remplir('#modal [name=phrase2]', phrase); check('phrase : à noter', await dire('cochez la case'));
+  e.remplir('#modal [name=noted]', true); e.soumettre(); await e.jusqua(() => !ouverte(e)); check('phrase : corps exact', pareil(envoye, { passphrase: phrase, replace: false }));
+  check('phrase : ni à l\'écran, ni dans le stockage', !e.doc.body.innerHTML.includes(phrase) && !stocke(e).includes(phrase) && !e.texte('#toast').includes(phrase));
+  await e.jusqua(() => bouton(e, 'Vérifier la phrase')); check('phrase choisie : état à jour', e.texte('#sauvegardes').includes('clé n° A1B2') && ligne(e, 'Dernière sauvegarde le').textContent.includes('Automatique'));
+  rep = refus(403, 'Phrase incorrecte'); e.cliquer('texte:Vérifier la phrase'); await attendre(30); e.remplir('#modal [name=phrase]', 'fausse phrase'); e.soumettre(); await e.jusqua(() => fenetre(e).includes('Phrase incorrecte')); check('phrase fausse : dite', pareil(envoye, { passphrase: 'fausse phrase' })); rep = null; e.soumettre(); await e.jusqua(() => !ouverte(e)); check('phrase juste : dite', e.texte('#toast').includes('Phrase correcte'));
+  e.cliquer('texte:Changer la phrase'); await attendre(30); check('changer : l\'ancienne phrase reste à garder', fenetre(e).includes("gardent l'ancienne phrase")); e.cliquer('texte:Annuler'); await attendre(20);
+
+  // Automatiques, fichiers
+  check('automatiques : dernier envoi, trop volumineux dit', e.texte('#sauvegardes').includes('envoyée à 1 destinataire sur 2, 1 trop volumineuse'));
+  e.remplir('[name=frequency]', 'daily'); e.remplir('[name=hour]', '2'); e.remplir('[name=keep]', '99'); await attendre(10); envoye = null; e.soumettre('#sauvegardes form'); await attendre(20); check('automatiques : nombre gardé vérifié', envoye === null && e.texte('#sauvegardes').includes('de 1 à 60'));
+  e.remplir('[name=keep]', '10'); e.remplir('[name=dir]', ' /mnt/usb '); await attendre(10); e.soumettre('#sauvegardes form'); await e.jusqua(() => envoye); check('automatiques : corps exact', pareil(envoye, { enabled: true, frequency: 'daily', hour: 2, keep: 10, dir: '/mnt/usb' }), envoye); await attendre(30);
+  envoye = null; e.cliquer('#sauvegardes .switch'); await e.jusqua(() => envoye); check('automatiques : arrêt', envoye.enabled === false); await attendre(20);
+  rep = refus(500, 'Dossier illisible'); e.cliquer('texte:Sauvegarder maintenant'); await e.jusqua(() => e.texte('#sauvegardes').includes('Dossier illisible')); check('sauvegarde en échec : raison affichée', true); rep = null; await attendre(20);
+  e.cliquer('texte:Sauvegarder maintenant'); await e.jusqua(() => e.texte('#toast').includes('Sauvegarde faite')); check('sauvegarde faite', e.texte('#toast').includes('yaxaanaal-1.yaxsave'));
+  e.cliquer('texte:Télécharger une sauvegarde'); await e.jusqua(() => e.texte('#toast').includes('Rangez-la')); check('téléchargement : demandé en POST', pareil(e.appel('POST /backup/download')?.corps, {}));
+  e.cliquer(ligne(e, 'yaxaanaal-auto-1', '#sauvegardes .site-row').querySelector('.btn')); await e.jusqua(() => e.appel('GET /backup/files/:nom')); check('fichier du dossier : le bon', e.appel('GET /backup/files/:nom')?.chemin === '/backup/files/yaxaanaal-auto-1.yaxsave'); await attendre(30);
+
+  // Restauration
+  e.cliquer('texte:Restaurer'); await attendre(30); check('restauration : fichier demandé', await (async () => { envoye = null; return dire('Choisissez le fichier'); })());
+  Object.defineProperty(e.$('#modal [type=file]'), 'files', { value: [new e.win.File(['x'], 'a.yaxsave')] }); e.remplir('#modal [name=phrase]', 'phrase été'); const f0 = e.win.fetch; let entetes = null; e.win.fetch = (u, o) => { if (String(u).includes('inspect')) entetes = o.headers; return f0(u, o); };
+  rep = refus(403, 'Phrase incorrecte'); e.soumettre(); await e.jusqua(() => fenetre(e).includes('Phrase incorrecte')); check('restauration : phrase fausse dite', entetes['X-Yax-Phrase'] === encodeURIComponent('phrase été')); rep = null;
+  e.soumettre(); await e.jusqua(() => fenetre(e).includes('Restaurer cette sauvegarde')); check('restauration : résumé avant de confirmer, rien de lancé', fenetre(e).includes('12 personnes') && fenetre(e).includes('École') && !e.appel('POST /backup/restore') && !e.doc.body.innerHTML.includes('phrase été'));
+  e.soumettre(); await e.jusqua(() => fenetre(e).includes('Sauvegarde déposée')); check('restauration : jeton du dépôt', pareil(envoye, { token: 'jeton-depot' })); echap(e); await attendre(20); check('restauration en cours : fenêtre gardée', ouverte(e));
+  check('système : aucune erreur', !e.erreurs.length, e.erreurs); e.fermer();
+  e = await ouvrir({ page: 'system', role: 'admin', api: { 'GET /backup': refus(500, 'Sauvegarde illisible'), 'GET /health': refus(500, 'Mesures illisibles') } }); await e.jusqua(() => e.$$('.etat-essai').length === 2); check('système en erreur : dit à chaque bloc', e.texte().includes('Sauvegarde illisible') && e.texte().includes('Mesures illisibles')); e.fermer();
+  e = await ouvrir({ page: 'system', role: 'manager' }); check('système : fermée à un gestionnaire', !e.appels.some((a) => a.chemin === '/backup')); e.fermer();
+});
+
 fin();

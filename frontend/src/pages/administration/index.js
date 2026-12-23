@@ -18,12 +18,17 @@ import FenCompteSites from './FenCompteSites.vue';
 import FenModifierCompte from './FenModifierCompte.vue';
 import FenNouveauCompte from './FenNouveauCompte.vue';
 import PageUtilisateurs from './PageUtilisateurs.vue';
+import FenPhrase from './FenPhrase.vue';
+import FenRestaurer from './FenRestaurer.vue';
+import FenVerifierPhrase from './FenVerifierPhrase.vue';
+import PageSysteme from './PageSysteme.vue';
 
-export const pages = { sites: PageSites, settings: PageIntegrations, users: PageUtilisateurs };
+export const pages = { sites: PageSites, settings: PageIntegrations, users: PageUtilisateurs, system: PageSysteme };
 export const fenetres = {
   'parametres-site': FenParametresSite, 'nouveau-site': FenNouveauSite, 'rattacher-appareils': FenRattacherAppareils,
   'site-distant': FenSiteDistant, 'cle-site': FenCleSite, 'renommer-site': FenRenommerSite,
   'rattacher-console': FenRattacherConsole, boitier: FenBoitier,
   'nouveau-compte': FenNouveauCompte, 'modifier-compte': FenModifierCompte, 'compte-role': FenCompteRole, 'compte-mot-de-passe': FenCompteMotDePasse,
-  'compte-sites': FenCompteSites, 'compte-internet': FenCompteInternet, 'acces-support': FenAccesSupport
+  'compte-sites': FenCompteSites, 'compte-internet': FenCompteInternet, 'acces-support': FenAccesSupport,
+  phrase: FenPhrase, 'verifier-phrase': FenVerifierPhrase, restaurer: FenRestaurer
 };
