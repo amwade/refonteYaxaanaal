@@ -31,6 +31,7 @@ const AJOUTS = {
   'GET /energy/chart': ({ params }) => graphique(params),
   'GET /scenes': { site: 'principal', scenes: [scene('arrival', 'Retour à la maison', 'Lumières et confort'), scene('night', 'Mode nuit', 'Éclairage réduit'), scene('away', 'Mode absence', 'Éteindre et armer'), scene('eco', 'Éco énergie', 'Réduire les usages')], options: { types: [{ id: 'light', label: 'Éclairage', count: 3 }], devices: [], alarms: [] } },
   'GET /solar': { configured: false }, 'GET /events/read': { at: null }, 'GET /diagnostic': { at: null, checks: [] },
+  'GET /subscription': { enabled: false, everyMin: 5, sent: { v: 1, version: '1.0.0', sites: 1, devices: 4, devicesOnline: 3 } },
   'GET /interventions': { list: [], statuses: [{ id: 'todo', label: 'À planifier' }, { id: 'planned', label: 'Planifiée' }, { id: 'doing', label: 'En cours' }, { id: 'done', label: 'Terminée' }, { id: 'cancelled', label: 'Annulée' }] }
 };
 const LUES = Object.keys(brut).filter((k) => k !== 'a').map((k) => k.replace(/^(complet|reduit) /, ''));
