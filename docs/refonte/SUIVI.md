@@ -68,6 +68,9 @@ lignes de journal déjà écrites gardent l'ancien texte.
   adresse, ni marque de module ou de caméra (la maquette montre les marques ; règle du projet).
 - « Solaire » et « Interventions » gardent le libellé « projet » de la maquette, avec un service limité (CONTRATS.md § 3 et 8).
 - Control Center : les grandes icônes de la vue d'ensemble de la sécurité sont masquées (elles couvraient le menu du compte).
+- Téléphone : la maquette met quatre pièces par ligne hors Connect Home et laisse la carte du compteur dépasser à 375 px. Ici, deux pièces
+  par ligne (sa règle de Connect Home) et une carte qui tient dans l'écran ; la recherche des équipements prend sa propre ligne quand la
+  liste « Regroupement » est là ; les rangées de menus défilent jusqu'à l'entrée affichée. Feuille `maquette.css` non modifiée.
 - Textes de démonstration de la maquette remplacés par des textes vrais ; une valeur non mesurée s'affiche « – ».
 - Console de l'éditeur : voir CONSOLE_SAAS.md.
 
@@ -80,6 +83,13 @@ combinaisons sous 4,5:1 : texte discret de Connect Home (4,04 à 4,48) et de Con
 Front : `npm test` (construit les écrans d'essai puis lance tout `frontend/tests/*.mjs`), `node tests/routes.mjs`,
 `npm run build`, `npm run build:console`. Serveur : `node backend/tests/lancer.mjs`. Kit :
 `node --test integration/compteur.test.mjs` dans `Yaxaanaal_V8/`.
+
+Passés le 23 décembre 2026 : suite complète du serveur (56 fichiers d'essai d'API, unitaires et syntaxe), essais d'écran (13 fichiers,
+240 routes sur 240), kit du compteur 5 sur 5. Une copie du dépôt **sans les anciens fichiers** se construit (espace client, supervision,
+console) et passe les essais d'écran et les essais unitaires : les retirer ne casse rien de ce qui est essayé.
+
+Captures : `captures/final/` (banc avec équipements simulés ; trois interfaces et supervision). Les 177 écrans capturés à 1440, 768 et
+375 px ne montrent aucun débordement. `captures/lot3/` montre un état antérieur.
 
 ## Retour arrière
 La branche `main` et le tag `v1.0.0-avant-refonte` contiennent la version précédente complète. Sur la branche de travail, chaque
