@@ -42,7 +42,7 @@ const filters = (scope) => ({
 });
 
 // Routes qui lisent un site d'après ?site= : absent, un compte limité reçoit son premier site permis (jamais l'ensemble de la passerelle)
-const SITE_QUERY = new Set(['calendar', 'energy', 'savings', 'power', 'recharges', 'site-logo']);
+const SITE_QUERY = new Set(['calendar', 'energy', 'savings', 'power', 'recharges', 'site-logo', 'solar']);
 const LISTS = new Set(['devices', 'cameras', 'alarms', 'sensors', 'meters']);
 // Routes qui portent l'identifiant d'un appareil dans parts[2]
 const ITEMS = { devices: true, cameras: true, alarms: true, sensors: true, meters: true };
@@ -85,6 +85,7 @@ app.siteGuard = async function siteGuard({ req, res, url, parts, M, sess }) {
     else if (id && parts[3] === 'attach' && M === 'POST') { if (!inScope(scope, id)) return block(); }
     else return block();
   } else if (SITE_QUERY.has(root) || root === 'settings') {
+    if (root === 'solar' && (M !== 'GET' || id)) return block(); // production solaire : lecture seule
     // ?site= obligatoire dans la liste permise
     const given = url.searchParams.get('site');
     if ((root === 'power' && id === 'restart') || (root === 'savings' && id === 'report' && parts[3] === 'send')) return block(); // plusieurs équipements ou tous les sites d'un coup // plusieurs équipements d'un coup : pas de contrôle par site possible

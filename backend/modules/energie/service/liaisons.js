@@ -70,16 +70,17 @@ app.liens = new LinkHub({
       if (group[0]) app.logEvent(group[0].cfg.id, 'admin', `${app.linkNames(id)} : module raccordé par Internet`, 'Première connexion du module avec cette adresse de raccordement');
     }
     for (const d of group) app.pollDevice(d).catch(() => {});
-    const meter = app.meterOfLink(id);
-    if (meter) {
+    // Compteur général ou source de production solaire raccordés par Internet
+    for (const [meters, meter] of [[app.meters, app.meterOfLink(id)], [app.solar, app.solarOfLink(id)]]) {
+      if (!meter) continue;
       if (first) {
-        app.meters.forgetInfo(meter.id);
+        meters.forgetInfo(meter.id);
         app.logEvent(meter.id, 'admin', `${meter.name} : module raccordé par Internet`, 'Première connexion du module avec cette adresse de raccordement');
       }
-      app.meters.poll(meter.id).catch(() => {});
+      meters.poll(meter.id).catch(() => {});
     }
   },
-  onDown: (id, code) => { app.traceLien(id, 'fermée, code', code); for (const d of app.linkGroup(id)) app.pollDevice(d).catch(() => {}); const m = app.meterOfLink(id); if (m) app.meters.poll(m.id).catch(() => {}); },
+  onDown: (id, code) => { app.traceLien(id, 'fermée, code', code); for (const d of app.linkGroup(id)) app.pollDevice(d).catch(() => {}); const m = app.meterOfLink(id); if (m) app.meters.poll(m.id).catch(() => {}); const s = app.solarOfLink(id); if (s) app.solar.poll(s.id).catch(() => {}); },
   onRefused: (id) => {
     const group = app.linkGroup(id), last = app.linkRefusedLog.get(id) || 0;
     if (!group[0] || Date.now() - last < 10 * 60000) return;

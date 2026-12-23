@@ -66,6 +66,9 @@ exports.equipements = async (app, ctx) => {
         if (!fresh.length) {
           return app.send(res, 409, { error: `Ce module est déjà enregistré${chans.length > 1 ? ', avec tous ses relais' : ''} : ${app.sameShelly(b.host, chans[0], via).cfg.name}` });
         }
+        // Un module de mesure peut déjà servir de compteur général ou de source solaire : son énergie serait comptée deux fois
+        const metered = [...app.meters.list(), ...app.solar.list()].find((c) => c.host === b.host && (c.via || '') === via);
+        if (metered) return app.send(res, 409, { error: `Ce module est déjà enregistré comme compteur : ${metered.name}` });
         const added = app.addShellyChannels({ host: b.host, password: b.password || '', type: b.type, room: b.room, building: b.building, site, meterOnly: !relays.length, via },
           String(b.name || info.name || info.id).trim(), fresh, chans.length, actor);
         await Promise.all(added.map((x) => app.pollDevice(app.devices.get(x))));

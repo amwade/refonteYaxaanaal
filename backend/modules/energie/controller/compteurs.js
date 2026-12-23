@@ -25,7 +25,7 @@ async function readTarget(app, body, self = null, phases = 3) {
   if (via) app.checkVia(via, 'Compteur');
   else if (app.HOSTED) throw app.httpError(409, "Sur un serveur en ligne, le compteur s'ajoute par Internet ou à travers un boîtier de site");
   const same = (c) => c.host === host && (c.via || null) === via && c.id !== self;
-  const used = [...app.devices.values()].map((d) => d.cfg).find(same) || app.meters.list().find(same);
+  const used = [...app.devices.values()].map((d) => d.cfg).find(same) || app.meters.list().find(same) || app.solar.list().find(same);
   if (used) throw app.httpError(409, `Ce module est déjà enregistré : ${used.name}`);
   const password = body.password ? String(body.password) : '';
   await checkMeasure(app, app.meterClient({ host, password, via }), phases);
