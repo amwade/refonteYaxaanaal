@@ -1,3 +1,4 @@
 /* Énergie : ce que les pages du groupe ajoutent à la maquette */
 .jauge-seuil{position:relative}
 .jauge-seuil>i{position:absolute;top:0;bottom:0;width:2px;background:var(--text)}
+.conseils{margin:8px 0 0;padding-left:18px;display:grid;gap:4px;line-height:1.45}

@@ -7,6 +7,7 @@ const partie = async (nom, faire) => { if (!seulement || seulement === nom) awai
 const compteurs = (plus = {}, contrat = {}) => { const m = releve('/meters')[0]; return [{ ...m, brand: 'Shelly', modelLabel: 'Pro 3EM', protocol: 'HTTP', phaseCount: 3, ...plus, contract: { ...m.contract, ...contrat } }]; };
 const EN_LIGNE = { online: true, state: 'ok', lastSeen: Date.now() };
 const panneau = (e, titre) => e.$$('.panel').find((x) => x.querySelector('h2')?.textContent.trim() === titre);
+// \s prend aussi les espaces fines des nombres : « 12 400 » se compare avec une espace simple
 const lire = (el) => (el?.textContent || '').replace(/\s+/g, ' ').trim();
 const champ = (e, libelle) => { const l = e.$$('#modal label').find((x) => x.textContent.trim().startsWith(libelle)); return l && e.doc.getElementById(l.getAttribute('for')); };
 const titres = (e) => e.$$('.main .panel h2, .main .section-head h2').map((h) => h.textContent.trim()).join(' | ');
@@ -29,8 +30,8 @@ await partie('compteur', async () => {
   const hp = lire(panneau(e, 'Heures de pointe'));
   check('pointe : créneau, énergies et part non suivie', hp.includes('pointe de 19 h à 23 h') && hp.includes('25,00 kWh · 25 %') && hp.includes('75,00 kWh · 75 %') && hp.includes('40,00 kWh · 40 %'), hp);
   const mo = lire(panneau(e, 'Mois en cours'));
-  check('mois : montant avec prime fixe, pointe, maximum, dépassements', mo.includes('≈ 86 248 FCFA'.replace(' ', ' ')) || /86.248 FCFA/.test(mo), mo);
-  check('mois : prime fixe, dépassements et couverture', /prime fixe 48.000 FCFA/.test(mo) && mo.includes('Dépassements2') && mo.includes('92 % du temps écoulé') && mo.includes('fait foi'), mo);
+  check('mois : montant avec prime fixe, pointe, maximum, dépassements', mo.includes('≈ 86 248 FCFA'), mo);
+  check('mois : prime fixe, dépassements et couverture', mo.includes('dont prime fixe 48 000 FCFA') && mo.includes('Dépassements2') && mo.includes('92 % du temps écoulé') && mo.includes('fait foi'), mo);
   const q = lire(panneau(e, 'Qualité des mesures'));
   check('qualité : jugements des seuils réglés', q.includes('218,4 V') && q.includes('0,92Sous le minimum réglé') && q.includes('14 %Au-dessus du maximum réglé') && q.includes('131,58 A') && !q.includes('réinjectée'), q);
   check('courbe : 24 heures lues, bande de pointe', e.appels.some((a) => a.chemin.endsWith('/curve') && a.recherche === '?hours=24'));
@@ -117,6 +118,46 @@ await partie('compteur', async () => {
   e.fermer();
   e = await ouvrir({ app: 'supervision', page: 'energy-meter' });
   check('supervision : lecture, sans montant ni bouton de réglage', titres(e).includes('Puissance souscrite') && !titres(e).includes('Mois en cours') && !e.$$('.main button').some((b) => /Configurer|bonnement|Ajouter/.test(b.textContent)) && !/Shelly|127\.0/.test(e.texte()), titres(e));
+  check('supervision : aucune erreur', !e.erreurs.length, e.erreurs);
+  e.fermer();
+});
+
+await partie('vue', async () => {
+  const kpis = (e) => e.$$('.kpi').map(lire);
+  const M = compteurs({ ...EN_LIGNE, powerKw: 12.4, today: { ...releve('/meters')[0].today, kwh: 42.518 } });
+  let e = await ouvrir({ page: 'energy', api: { 'GET /meters': M } });
+  await e.jusqua(() => kpis(e)[3]?.includes('FCFA'));
+  check('vue : quatre chiffres de la maquette', kpis(e).length === 4 && kpis(e)[0] === 'Puissance totale12 400 WCompteur principal · Triphasé' && kpis(e)[1] === 'Énergie aujourd’hui42,52 kWhCompteur principal', kpis(e));
+  check('vue : pas de production inventée, coût de la passerelle', kpis(e)[2] === 'Production solaire–Aucun compteur de production' && kpis(e)[3].startsWith('Coût estimé1 850 FCFA'), kpis(e));
+  check('vue : blocs dans l\'ordre de la maquette', titres(e) === 'Compteur principal | Consommation électrique | Accès rapides | Scènes rapides' && e.texte('.meter-overview').includes('Détails du compteur'), titres(e));
+  check('vue : quatre accès rapides', e.$$('.quick-link').map(lire).join('|') === 'Senelec et Woyofal|Consommations|Qualité électrique|Économies d’énergie', e.$$('.quick-link').map(lire));
+  check('vue : rien de prépayé hors Woyofal', !e.texte().includes('prépayé'));
+  e.cliquer('texte:Consommations'); await attendre(20);
+  check('accès rapide : ouvre la page', e.win.location.hash === '#energy-consumption');
+  check('vue : aucune erreur', !e.erreurs.length, e.erreurs);
+  e.fermer();
+  e = await ouvrir({ page: 'energy', role: 'operator', api: { 'GET /meters': [], 'GET /energy/chart': { ...{ period: 'day', source: 'devices', name: 'Équipements suivis', from: 0, to: 0, bars: [], kwh: 0, coverage: 0, since: null, previous: null, cmpPct: null }, cost: null, currency: 'FCFA' }, 'GET /solar': { configured: true, name: 'Production solaire', online: true, state: 'ok', powerKw: 0.84, todayKwh: 3.21, monthKwh: 61.4 } } });
+  await e.jusqua(() => kpis(e)[2]?.includes('3,21'));
+  check('opérateur, sans compteur : équipements suivis, tarif absent dit, solaire lu', kpis(e)[0].includes('Équipements suivis') && kpis(e)[3] === 'Coût estimé–Tarif du site non renseigné' && kpis(e)[2].startsWith('Production solaire3,21 kWh'), kpis(e));
+  check('opérateur : deux accès, ni scènes ni ajout', e.$$('.quick-link').length === 2 && !e.$('.scene') && !e.texte().includes('Ajouter'), e.$$('.quick-link').map(lire));
+  e.fermer();
+  const resume = (o) => ({ active: true, site: 'principal', category: { code: 'DPP', name: 'Domestique petite puissance', limits: [150, 250] }, currency: 'FCFA', low: false, credit: { kwh: 31.3, days: 7.6, readAt: Date.now() - 86400000, readKwh: 40 }, reading: { kwh: 40, at: Date.now() - 86400000 },
+    month: { ym: new Date().toISOString().slice(0, 7), cumKwh: 120.5, tranche: 1, spent: 10000, nextPerKwh: 84.05, roomKwh: 29.5, first: true, redevance: 429 }, next: { by: Date.now() + 5 * 86400000, inDays: 5, urgent: false }, tips: ['Il reste 29,5 kWh à acheter avant la tranche 2.'],
+    forecast: { daysLeft: 12.4, dailyKwh: 4.1, useKwh: 50.8, source: 'equipements', balanceKwh: 31.3, needKwh: 58, amount: 6200, marginDays: 2, cumAfter: 178.5, tranche: 2 }, ...o });
+  e = await ouvrir({ page: 'energy', api: { 'GET /recharges/summary': resume() } });
+  await e.jusqua(() => panneau(e, 'Compteur prépayé'));
+  let t = lire(panneau(e, 'Compteur prépayé')), a = lire(panneau(e, 'Achats du mois'));
+  check('prépayé : crédit, date, tranche, conseil', t.includes('31,3 kWh') && t.includes('environ 7,6 jours de crédit') && t.includes('dans environ 5 jours') && t.includes('tranche 1 sur 3') && t.includes('Il reste 29,5 kWh'), t);
+  check('prépayé : achats, prix, redevance, prévision', a.includes('seuils 150 et 250 kWh') && a.includes('84,05 FCFA') && a.includes('429 FCFA au prochain achat') && a.includes('58,0 kWh, environ') && a.includes('sous-estime le compteur') && a.includes('tranche 2 sur 3'), a);
+  e.cliquer('texte:Noter une recharge'); await attendre(20);
+  check('prépayé : recharge notée dans Senelec et Woyofal', e.win.location.hash === '#energy-tariffs');
+  e.fermer();
+  e = await ouvrir({ page: 'energy', role: 'operator', api: { 'GET /recharges/summary': resume({ credit: null, reading: null, next: { by: Date.now(), inDays: 0, urgent: true }, forecast: null, tips: [] }) } });
+  await e.jusqua(() => panneau(e, 'Compteur prépayé')); t = lire(panneau(e, 'Compteur prépayé')); a = lire(panneau(e, 'Achats du mois'));
+  check('prépayé sans lecture ni mesure : dit, rien d\'estimé', t.includes('Crédit restant–Aucune lecture notée') && t.includes('code 801') && t.includes('Maintenant') && a.includes('Prévision impossible') && !t.includes('Noter'), t);
+  e.fermer();
+  e = await ouvrir({ app: 'supervision', page: 'energy' });
+  check('supervision : « Énergie », lecture seule, compteur puis consommation', e.texte('.head') === 'ÉnergieLecture seule' && titres(e) === 'Compteur principal | Consommation électrique' && !e.$('.kpi') && !e.appels.some((x) => x.chemin === '/solar'), titres(e));
   check('supervision : aucune erreur', !e.erreurs.length, e.erreurs);
   e.fermer();
 });
