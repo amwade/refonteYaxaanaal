@@ -47,3 +47,17 @@ export function courantDe(r) {
   return [`${COURANT[p.state] || p.state}${p.since ? ` depuis ${hhmm(p.since)}` : ''}`, 'warn'];
 }
 export const economieDe = (r) => (!r?.savings ? '–' : r.savings.savedCost != null ? `${nf(r.savings.savedCost, 0)} ${r.currency || 'FCFA'}` : enKwh(r.savings.savedWh));
+
+// « Synchronisation Cloud » de la maquette : la liaison avec la console centrale, seule à recevoir l'état de cette passerelle
+export function cloud(v) {
+  if (!v) return { ton: '', etat: '–', texte: 'Lecture en cours…' };
+  const l = v.link;
+  if (l?.linked) {
+    if (l.revoked) return { ton: 'bad', etat: 'Retiré', texte: `La console « ${l.console.name} » a retiré ce site : plus rien n'est envoyé` };
+    return !l.lastOk || Date.now() - l.lastOk > 3 * 60000 ? { ton: 'warn', etat: 'Hors ligne', texte: `En attente de reconnexion à « ${l.console.name} » · dernier envoi réussi : ${ilYA(l.lastOk)}` }
+      : { ton: 'good', etat: 'Actif', texte: `Synchronisé avec « ${l.console.name} » · dernier envoi ${ilYA(l.lastOk)}` };
+  }
+  const n = v.sites?.length || 0;
+  return n ? { ton: 'good', etat: 'Actif', texte: `Cette passerelle est la console centrale · ${n} ${n > 1 ? 'passerelles suivies' : 'passerelle suivie'}` }
+    : { ton: '', etat: 'Non rattaché', texte: 'Aucune console centrale : la passerelle fonctionne seule' };
+}
