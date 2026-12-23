@@ -33,6 +33,11 @@ exports.alertes = async (app, ctx) => {
 
 exports.journal = async (app, ctx) => {
   const { res, url, parts, sess, ip, M, full, deny, can } = ctx;
+  // Dernière lecture du journal par ce compte : GET /api/events/read · POST /api/events/read (lu jusqu'à maintenant)
+  if (parts[1] === 'events' && parts[2] === 'read' && !parts[3] && (M === 'GET' || M === 'POST')) {
+    if (!sess) return deny();
+    return app.send(res, 200, { at: M === 'POST' ? app.eventReads.mark(sess.username) : app.eventReads.at(sess.username) }, 'application/json', app.NO_STORE);
+  }
   if (parts[1] === 'events' && M === 'GET') {
       if (!sess) return deny();
       const mine = app.internetEvents(sess, ip, can('admin') ? app.events : app.events.filter((e) => e.kind !== 'login' && e.kind !== 'account'));

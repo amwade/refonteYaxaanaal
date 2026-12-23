@@ -1,45 +1,43 @@
-/* Page de l'outil de raccordement (tools/raccordement.js) : mêmes variables et mêmes composants que le back-office
-   (public/style.css), aucune couleur en dur. Échelles : texte 12, 14, 16, 20 px ; espacements par pas de 4 px. */
-html[data-app="raccordement"] body { min-height: 100vh; min-height: 100dvh; }
-.rc-top { display: flex; align-items: center; gap: 12px; padding: 12px 24px; background: var(--side); border-bottom: 1px solid var(--line); }
-.rc-top h1 { font-size: 20px; }
-.rc-main { max-width: 960px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; gap: 16px; }
-.rc-intro { margin: 0; max-width: 76ch; color: var(--muted); font-size: 14px; }
-.rc-intro b { color: var(--text); font-weight: 600; }
-.rc-lost { margin: 0; color: var(--bad); border-color: var(--bad-line); background: var(--bad-bg); }
-.rc-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.rc-head h2 { flex: 1; }
-.rc-st { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
-.rc-st.bad { color: var(--bad); }
-.rc-list { list-style: none; margin: 12px 0 0; padding: 0; }
-.rc-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
-.rc-name { font-weight: 600; }
-.rc-addr { margin-left: 8px; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
-.rc-state { display: block; margin-top: 4px; color: var(--muted); font-size: 14px; }
-.rc-state.ok { color: var(--ok); }
-.rc-state.warn { color: var(--warn); }
-.rc-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-.rc-add { display: flex; align-items: flex-end; gap: 8px; margin-top: 4px; padding-top: 16px; border-top: 1px solid var(--line); }
-.rc-add label { flex: 1; margin: 0; }
-.rc-fields { display: flex; flex-direction: column; gap: 12px; }
-.rc-fields[hidden], [data-auth][hidden] { display: none; }
-.rc-fields p { margin: 0; }
-.rc-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
-.rc-steps li { display: flex; align-items: center; gap: 8px; color: var(--faint); }
-.rc-steps svg { width: 16px; height: 16px; flex-shrink: 0; }
-.rc-steps li[data-st="fait"] { color: var(--text); }
-.rc-steps li[data-st="fait"] svg { color: var(--ok); }
-.rc-steps li[data-st="encours"] { color: var(--text); font-weight: 600; }
-.rc-steps li[data-st="encours"] svg { color: var(--accent); }
-.rc-steps li[data-st="echec"] { color: var(--bad); }
-.rc-done { margin: 0; color: var(--ok); font-weight: 600; }
-.rc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-@media (max-width: 640px) {
-  .rc-top { padding: 12px 16px; }
-  .rc-main { padding: 16px; }
-  .rc-head h2 { flex-basis: 100%; }
-  .rc-row { grid-template-columns: minmax(0, 1fr); }
-  .rc-acts { justify-content: flex-start; }
-  .rc-add { flex-direction: column; align-items: stretch; }
-  .rc-addr { display: block; margin: 2px 0 0; }
+/* Page de l'outil de raccordement : composants et variables de la maquette (maquette.css, interface Control Center), sans menu. */
+[hidden]{display:none!important}
+.shell.business.rc{grid-template-columns:minmax(0,1fr)}
+.shell.rc .main{width:100%;max-width:960px}
+.shell.rc h2{margin:0;font-size:17px}
+.rc .head p{max-width:76ch}
+.rc-head{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.rc-head h2{flex:1}
+.rc-st{margin:8px 0 0;font-size:13px;color:var(--muted)}
+.rc-st.bad{color:#c02626}
+.rc-list{margin:12px 0 0;padding:0;list-style:none}
+.rc-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--border)}
+.rc-name{font-weight:650}
+.rc-addr{margin-left:8px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rc-state{display:block;margin-top:4px;font-size:13px;color:var(--muted)}
+.rc-state.ok{color:var(--accent)}
+.rc-state.warn{color:#b46f0d}
+.rc-acts{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.rc-add{display:flex;align-items:flex-end;gap:8px;margin-top:4px;padding-top:4px;border-top:1px solid var(--border)}
+.rc-add .field{flex:1}
+.rc-add .btn{margin-bottom:13px}
+.rc-fields{display:flex;flex-direction:column;gap:2px}
+.rc-fields p{margin:6px 0 0}
+dialog .rc-fields textarea{width:100%;resize:vertical;border:1px solid #dce3ed;border-radius:9px;background:#f6f8fa;color:#19304c;padding:10px 12px;font:13px/1.45 ui-monospace,Menlo,monospace}
+.rc-steps{display:flex;flex-direction:column;gap:8px;margin:12px 0 0;padding:0;list-style:none;font-size:13px}
+.rc-steps li{display:flex;align-items:center;gap:8px;color:#61778e}
+.rc-steps svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rc-steps li[data-st="fait"]{color:#19304c}
+.rc-steps li[data-st="fait"] svg{color:#087f80}
+.rc-steps li[data-st="encours"]{color:#19304c;font-weight:650}
+.rc-steps li[data-st="encours"] svg{color:#087f80}
+.rc-steps li[data-st="echec"]{color:#c02626}
+.rc-done{color:#087f80!important;font-weight:650}
+.rc-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media(max-width:760px){.shell.business.rc{padding-bottom:0}}
+@media(max-width:640px){
+  .rc-head h2{flex-basis:100%}
+  .rc-row{grid-template-columns:minmax(0,1fr)}
+  .rc-acts{justify-content:flex-start}
+  .rc-add{flex-direction:column;align-items:stretch}
+  .rc-add .btn{margin-bottom:0}
+  .rc-addr{display:block;margin:2px 0 0}
 }

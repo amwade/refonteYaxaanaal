@@ -1,5 +1,5 @@
-import { comparer, page } from './ecrans.mjs';
-
+// Parcours des pages de connexion et du certificat, rejoués sur la page construite et comparés au relevé fait sur l'ancienne page
+// (seules-attendu.json) : mêmes demandes, mêmes redirections, mêmes étapes, mêmes champs.
 const me = (o = {}) => [200, { configured: true, reset: true, lan: true, user: null, ...o }];
 const ok = [200, { ok: true }];
 const erreur = (code, texte) => [code, { error: texte }];
@@ -7,13 +7,14 @@ const api = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Arra
 const identite = ['saisir', '#f-login', { username: ' awa ', password: 'secret-essai' }];
 const compte = { name: ' Awa Ndiaye ', username: ' Awa.N ', password: 'motdepasse1', password2: 'motdepasse1', email: ' awa@exemple.sn ' };
 
-const scenarios = {
+export const CONNEXION = {
   'connexion réussie': { api: api({ 'api/auth/me': me(), 'api/auth/login': [200, { user: {} }] }), gestes: [identite, ['envoyer', '#f-login']] },
   'retour à la supervision': { search: '?retour=supervision', api: api({ 'api/auth/me': me({ lan: false }), 'api/auth/login': [200, { user: {} }] }), gestes: [identite, ['envoyer', '#f-login']] },
   'mot de passe refusé': { api: api({ 'api/auth/me': me(), 'api/auth/login': erreur(401, 'Identifiant ou mot de passe incorrect') }), gestes: [identite, ['envoyer', '#f-login']] },
   'sans messagerie, poste bloqué': { api: api({ 'api/auth/me': me({ reset: false, lockedUntil: 1797000000000 }) }) },
   'session expirée': { search: '?expire=1', api: api({ 'api/auth/me': me() }) },
-  'déconnecté': { search: '?sortie=1', api: api({ 'api/auth/me': me() }) },
+  déconnecté: { search: '?sortie=1', api: api({ 'api/auth/me': me() }) },
+  'sauvegarde restaurée': { search: '?restauree=1', api: api({ 'api/auth/me': me() }) },
   'déjà connecté': { api: api({ 'api/auth/me': me({ user: { name: 'A' } }) }) },
   'passerelle injoignable': { api: {} },
   'double authentification : code refusé puis accepté': { api: api({ 'api/auth/me': me(), 'api/auth/login': [200, { need2fa: true, ticket: 'T1' }], 'api/auth/login2': [erreur(403, 'Code incorrect'), [200, { user: {} }]] }),
@@ -43,8 +44,9 @@ const scenarios = {
   'restauration : revenir au nouveau compte': { api: api({ 'api/auth/me': me({ configured: false, firstRun: 'local' }) }), gestes: [['cliquer', '#to-restore'], ['cliquer', '#to-setup']] }
 };
 
-const { ancienne, nouvelle } = page('connexion');
-let echecs = 0;
-for (const [nom, scenario] of Object.entries(scenarios)) if (!(await comparer(nom, ancienne, nouvelle, scenario))) echecs += 1;
-console.log(`\n${Object.keys(scenarios).length - echecs} identiques, ${echecs} différent(s)`);
-process.exit(echecs ? 1 : 0);
+const info = (o) => ({ 'certificat/info.json': [[200, o]] });
+const autorite = { enabled: true, mode: 'local', port: 3443, ca: { name: 'Yaxaanaal - autorité locale', validTo: 2100000000000, fingerprint: 'AB:CD' } };
+export const CERTIFICAT = {
+  'autorité locale, en HTTP': { api: info(autorite) }, 'autorité locale, en HTTPS': { protocol: 'https:', api: info(autorite) },
+  'certificat fourni': { api: info({ enabled: true, mode: 'custom', port: 3443 }) }, 'HTTPS coupé': { api: info({ enabled: false }) }, 'passerelle injoignable': { api: {} }
+};

@@ -2,11 +2,13 @@
 // Paramètres du site
 const { checkWeek, fromOccupancy } = require('../../energie/service/calendrier');
 const tarifs = require('../../energie/service/tarifs');
-const { MAIN: MAIN_SITE, checkTariff, checkObjective } = require('./sites-locaux');
+const { MAIN: MAIN_SITE, SITE_KINDS, checkTariff, checkObjective } = require('./sites-locaux');
 const { loadImage } = require('../../../core/pdf');
 
 const LOGO_MAX = 500 * 1024;
-// Adresse et téléphone (facultatifs) : texte simple, vide pour effacer
+// Interfaces proposées à un poste qui n'a encore rien choisi (config.ui) ; null : celle de la page
+const UIS = ['home', 'nexus', 'business'];
+// Adresse, téléphone, ville et type (facultatifs) : texte simple, vide pour effacer
 function checkIdentity(b, httpError) {
   const out = {};
   if ('address' in b) {
@@ -18,6 +20,17 @@ function checkIdentity(b, httpError) {
     const v = String(b.phone || '').trim().replace(/\s+/g, ' ');
     if (v && !/^[0-9+().\s-]{6,24}$/.test(v)) throw httpError(400, 'Téléphone invalide (chiffres, espaces, + ( ) - . ; 6 à 24 signes)');
     out.phone = v;
+  }
+  if ('city' in b) {
+    if (b.city !== null && typeof b.city !== 'string') throw httpError(400, 'Ville invalide');
+    const v = String(b.city ?? '').trim().replace(/\s+/g, ' ');
+    if (v.length > 60) throw httpError(400, 'Ville trop longue (60 caractères au plus)');
+    out.city = v;
+  }
+  if ('kind' in b) {
+    const v = b.kind === '' ? null : b.kind;
+    if (v !== null && !(typeof v === 'string' && Object.hasOwn(SITE_KINDS, v))) throw httpError(400, 'Type de site inconnu : résidentiel, professionnel ou établissement public');
+    out.kind = v;
   }
   return out;
 }
@@ -37,7 +50,7 @@ app.siteConfig = function siteConfig() {
     tariffPerKwh: app.localSites.tariff(MAIN_SITE), manualTariff: app.config.tariffPerKwh ?? null,
     tariffPlan: app.config.tariffPlan || null, tariffInfo: app.localSites.tariffInfo(MAIN_SITE), tariffCatalog: tarifs.CATALOG, objectiveKwh: app.config.objectiveKwh ?? null, currency: app.config.currency || 'FCFA', occupancy: app.config.occupancy,
     siteName: app.config.siteName || 'Site principal', power: app.power ? app.power.limits() : null, calendar: app.calendar.publicView(), today: app.calendar.today(),
-    sites: app.localSites.publicView(), hosted: app.HOSTED };
+    sites: app.localSites.publicView(), hosted: app.HOSTED, ui: UIS.includes(app.config.ui) ? app.config.ui : null };
 };
 ;
 // Horaires d'occupation dans l'ancienne forme { start, end, days } → semaine type
@@ -72,6 +85,8 @@ app.checkLocalSite = function checkLocalSite(id, b) {
     if (objective !== undefined && (st.objectiveKwh ?? null) !== objective) { st.objectiveKwh = objective; changed.push('objectif du mois'); }
     if (ident.address !== undefined && (st.address || '') !== ident.address) { st.address = ident.address; changed.push('adresse'); }
     if (ident.phone !== undefined && (st.phone || '') !== ident.phone) { st.phone = ident.phone; changed.push('téléphone'); }
+    if (ident.city !== undefined && (st.city || '') !== ident.city) { st.city = ident.city; changed.push('ville'); }
+    if (ident.kind !== undefined && (st.kind || null) !== ident.kind) { st.kind = ident.kind; changed.push('type du site'); }
     return changed;
   } };
 };
@@ -81,7 +96,7 @@ app.applySiteSettings = function applySiteSettings(b, by) {
   if (target && !app.localSites.raw(target)) throw app.httpError(400, 'Site inconnu');
   if (target) {
     const own = {}, rest = {};
-    for (const [k, v] of Object.entries(b)) if (k !== 'site') (['siteName', 'occupancy', 'week', 'tariffPerKwh', 'tariffPlan', 'objectiveKwh', 'address', 'phone'].includes(k) ? own : rest)[k] = v;
+    for (const [k, v] of Object.entries(b)) if (k !== 'site') (['siteName', 'occupancy', 'week', 'tariffPerKwh', 'tariffPlan', 'objectiveKwh', 'address', 'phone', 'city', 'kind'].includes(k) ? own : rest)[k] = v;
     const chk = app.checkLocalSite(target, own); // erreur ici : rien n'est écrit
     if (Object.keys(rest).length) app.applySiteSettings(rest, by); // monnaie, courant : réglages de la passerelle
     const changed = chk.apply();
@@ -105,6 +120,12 @@ app.applySiteSettings = function applySiteSettings(b, by) {
   const ident = checkIdentity(b, app.httpError);
   if (ident.address !== undefined) next.siteAddress = ident.address;
   if (ident.phone !== undefined) next.sitePhone = ident.phone;
+  if (ident.city !== undefined) next.siteCity = ident.city;
+  if (ident.kind !== undefined) next.siteKind = ident.kind;
+  if ('ui' in b) { // interface par défaut : toute la passerelle, réservée à l'administrateur (vérifié par la route)
+    if (b.ui !== null && !UIS.includes(b.ui)) throw app.httpError(400, 'Interface inconnue (home, nexus ou business)');
+    next.ui = b.ui;
+  }
   if ('currency' in b) {
     const c = String(b.currency || '').trim();
     if (!c || c.length > 8) throw app.httpError(400, 'Monnaie requise (8 caractères au plus)');
@@ -124,8 +145,8 @@ app.applySiteSettings = function applySiteSettings(b, by) {
     if (JSON.stringify(app.calendar.cal.week) !== JSON.stringify(next.week)) { app.calendar.setWeek(next.week); changed.push("horaires d'ouverture"); }
     delete next.week;
   }
-  const LABEL = { siteAddress: 'adresse', sitePhone: 'téléphone', siteName: 'nom du site', occupancy: "horaires d'occupation", tariffPerKwh: 'tarif du kWh', objectiveKwh: 'objectif du mois', tariffPlan: 'abonnement Senelec', currency: 'monnaie', power: 'courant électrique' };
-  for (const [k, v] of Object.entries(next)) if (JSON.stringify(app.config[k] ?? (k === 'siteAddress' || k === 'sitePhone' ? '' : null)) !== JSON.stringify(v)) { app.config[k] = v; changed.push(LABEL[k]); }
+  const LABEL = { siteAddress: 'adresse', sitePhone: 'téléphone', siteName: 'nom du site', occupancy: "horaires d'occupation", tariffPerKwh: 'tarif du kWh', objectiveKwh: 'objectif du mois', tariffPlan: 'abonnement Senelec', currency: 'monnaie', power: 'courant électrique', siteCity: 'ville', siteKind: 'type du site', ui: 'interface par défaut' };
+  for (const [k, v] of Object.entries(next)) if (JSON.stringify(app.config[k] ?? (k === 'siteAddress' || k === 'sitePhone' || k === 'siteCity' ? '' : null)) !== JSON.stringify(v)) { app.config[k] = v; changed.push(LABEL[k]); }
   if (!changed.length) return;
   app.saveConfig();
   app.objectiveChanged();

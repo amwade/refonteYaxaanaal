@@ -17,7 +17,12 @@ exports.reglages = async (app, ctx) => {
   const { req, res, url, parts, actor, M, can, refuse } = ctx;
   if (parts[1] === 'settings' && M === 'POST') {
       if (!can('manage')) return refuse('manage');
-      try { app.applySiteSettings(await app.readJson(req), actor); } catch (e) { return app.send(res, e.status || 500, { error: e.message }); }
+      try {
+        const b = await app.readJson(req);
+        // Interface par défaut de tous les postes : administrateur ; refusée avant toute écriture, même mêlée à d'autres réglages
+        if (b && typeof b === 'object' && 'ui' in b && !can('admin')) return refuse('admin');
+        app.applySiteSettings(b, actor);
+      } catch (e) { return app.send(res, e.status || 500, { error: e.message }); }
       return app.send(res, 200, app.siteConfig());
     }
   // Logo du site (en-tête des rapports) : image JPEG ou PNG de 500 Ko au plus, envoyée telle quelle
