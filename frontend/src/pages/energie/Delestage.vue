@@ -70,7 +70,7 @@ const duDelestage = (e) => e.kind === 'shed' || (e.kind === 'settings' && e.devi
   <template v-else>
     <Panneau titre="Mode de délestage" class="mode-delestage">
       <LigneReglage titre="Mode" :texte="AIDE[d.mode]"><select id="load-mode" class="module-select" aria-label="Mode de délestage" :value="d.mode" :disabled="occupe === 'mode'" @change="changerMode"><option v-for="[k, t] in MODES" :key="k" :value="k">{{ t }}</option></select></LigneReglage>
-      <LigneReglage titre="Simulation" :texte="simulation"><Pastille :ton="d.mode === 'sim' ? 'good' : ''" point>{{ d.mode === 'sim' ? 'En cours' : 'Arrêtée' }}</Pastille></LigneReglage>
+      <LigneReglage titre="Simulation" :texte="simulation"><Pastille :ton="d.mode === 'sim' ? 'good' : ''" :point="d.mode === 'sim'">{{ d.mode === 'sim' ? 'En cours' : 'Arrêtée' }}</Pastille></LigneReglage>
       <LigneReglage v-if="!d.subscribedKw" titre="Puissance souscrite" texte="Non renseignée : sans elle, le délestage ne décide jamais."><Bouton primaire @click="ouvrir('abonnement-compteur', { id })">Renseigner l'abonnement</Bouton></LigneReglage>
       <LigneReglage v-if="d.mode === 'on' && coupes.length" :titre="`${coupes.length} ${plural(coupes.length, 'équipement')} ${plural(coupes.length, 'coupé')} en ce moment`" :texte="coupes.join(', ')"><Pastille ton="warn">Délestage en cours</Pastille></LigneReglage>
       <p v-if="echec" class="error form-erreur" role="alert">{{ echec }}</p>
