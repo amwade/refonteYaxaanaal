@@ -223,4 +223,42 @@ await partie('channels', async () => {
   const n = await ouvrir({ page: 'channels' }); await n.jusqua(() => n.$('table')); check('rien de réglé : par quoi commencer', n.texte().includes("Connectez d'abord un bot Telegram") && n.texte().includes('Non connecté')); n.fermer();
 });
 
+await partie('reports', async () => {
+  const cfg = releve('/config'), sites = [cfg.sites[0], { ...cfg.sites[0], id: 'annexe', name: 'Annexe', main: false }], fichier = { fichier: true };
+  const routes = Object.fromEntries(['GET /export.pdf', 'GET /export.xlsx', 'GET /export.csv', 'GET /meters/:id/report.pdf', 'GET /meters/:id/report.xlsx', 'GET /meters/:id/export.csv', 'GET /power/report.pdf', 'GET /power/report.xlsx', 'GET /savings/report.pdf', 'GET /savings/report.xlsx', 'POST /access/export.pdf', 'POST /access/export.xlsx', 'POST /access/attendance/export.xlsx'].map((k) => [k, fichier]));
+  let e = await ouvrir({ page: 'reports', role: 'manager', api: routes });
+  await e.jusqua(() => e.$('.report-card'));
+  check('six cartes de la maquette, mêmes boutons', lignes(e, '.report-card').map((t) => t.replace(/\s/g, '')).join('|') === ['Rapport énergétiqueMesures, puissance et consommationPDFExcelCSV', 'Compteur principalMesures par phasePDFExcelCSV', 'Qualité électriqueTensions et fréquencePDFExcel', 'Contrôle d’accèsPassages anonymisésPDFExcel', 'PointagePrésences par serviceExcel', 'ÉconomiesÉnergie évitée et estimationPDFExcel'].join('|').replace(/\s/g, ''), lignes(e, '.report-card'));
+  const d = new Date(), ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, dernier = () => e.appels.filter((a) => /export|report/.test(a.chemin) && a.chemin !== '/export/info').at(-1);
+  const prendre = async (carte, format) => { const n = e.appels.length; e.cliquer([...e.$$('.report-card')[carte].querySelectorAll('.btn')].find((b) => b.textContent === format)); await e.jusqua(() => e.appels.slice(n).some((a) => /export|report/.test(a.chemin))); await attendre(20); return dernier(); };
+  let a = await prendre(0, 'PDF'), q = new URLSearchParams(a.recherche);
+  check('énergie : marche du premier coup, 7 jours par heure', a.chemin === '/export.pdf' && q.get('step') === '60' && q.get('slot') === 'all' && !q.has('devices') && Math.round((q.get('to') - q.get('from')) / 86400000) === 7, a);
+  for (const [c, x, chemin] of [[0, 'Excel', '/export.xlsx'], [0, 'CSV', '/export.csv'], [1, 'PDF', '/meters/compteur-compteur-principal/report.pdf'], [1, 'Excel', '/meters/compteur-compteur-principal/report.xlsx'], [2, 'PDF', '/power/report.pdf'], [2, 'Excel', '/power/report.xlsx'], [5, 'PDF', '/savings/report.pdf'], [5, 'Excel', '/savings/report.xlsx']]) {
+    a = await prendre(c, x); check(`${chemin}`, a.chemin === chemin && (c === 0 || a.recherche === `?month=${ym}`), a);
+  }
+  a = await prendre(1, 'CSV'); q = new URLSearchParams(a.recherche); check('compteur en CSV : 30 jours entiers', a.chemin.endsWith('/export.csv') && Math.round((q.get('to') - q.get('from')) / 86400000) === 30 && new Date(Number(q.get('from'))).getHours() === 0, a);
+  a = await prendre(3, 'PDF'); check('accès en PDF : 30 jours, en POST', a.methode === 'POST' && a.chemin === '/access/export.pdf' && pareil(a.corps, { days: 30 }));
+  e.remplir('select[name=jours]', '90'); await attendre(10); a = await prendre(3, 'Excel'); check('accès en Excel : 90 jours', a.chemin === '/access/export.xlsx' && pareil(a.corps, { days: 90 }), a);
+  const avant = e.$('select[name=mois]').options[1].value; e.remplir('select[name=mois]', avant); await attendre(10);
+  a = await prendre(4, 'Excel'); check('pointage : mois choisi', a.chemin === '/access/attendance/export.xlsx' && pareil(a.corps, { ym: avant }), a);
+  check('anonymat dit tel qu\'il est', e.texte().includes('Le PDF ne contient aucun nom. Le classeur Excel est le journal complet, avec les personnes.'));
+  e.cliquer('texte:Mois dernier'); e.remplir('select[name=slot]', 'custom'); await attendre(20); e.remplir('input[name=equipement][value=lampe-hall]', false); for (const x of e.$$('input[name=jour]')) { e.remplir(x, x.value === '1'); await attendre(5); } e.remplir('input[name=slotStart]', '22:00'); e.remplir('input[name=slotEnd]', '06:00'); await attendre(20);
+  a = await prendre(0, 'CSV'); q = new URLSearchParams(a.recherche);
+  check('mesures : période, plage, jour et équipements choisis', q.get('step') === 'day' && q.get('slotStart') === '22:00' && q.get('slotEnd') === '06:00' && q.get('days') === '1' && !q.get('devices').includes('lampe-hall') && q.get('devices').includes('clim-salle-1'), a.recherche);
+  const n = e.appels.length; e.remplir('input[name=tous]', false); await attendre(20); e.cliquer(e.$('.report-card .btn')); await attendre(40);
+  check('sans équipement : refusé sur place', e.texte().includes('Choisissez au moins un équipement') && !e.appels.slice(n).some((x) => x.chemin.startsWith('/export.')));
+  check('aucune erreur', !e.erreurs.length, e.erreurs);
+  e.fermer();
+
+  e = await ouvrir({ page: 'reports', api: { ...routes, 'GET /config': { ...cfg, sites }, 'GET /meters': [], 'GET /power/report.pdf': { statut: 400, corps: { error: 'Mois invalide' } } } });
+  await e.jusqua(() => e.$('.report-card'));
+  check('sans compteur : dit, boutons inactifs', e.$$('.report-card')[1].textContent.includes('Aucun compteur principal') && [...e.$$('.report-card')[1].querySelectorAll('.btn')].every((b) => b.disabled));
+  e.cliquer(e.$$('.report-card')[2].querySelector('.btn')); await e.jusqua(() => e.doc.body.textContent.includes('Mois invalide'));
+  check('plusieurs sites : site affiché ; refus dit', e.appel('GET /power/report.pdf').recherche.endsWith('&site=principal') && e.doc.body.textContent.includes('Mois invalide'));
+  e.fermer();
+  e = await ouvrir({ page: 'reports', moi: compte('manager', { sites: ['local:principal'] }), api: routes }); await e.jusqua(() => e.$('.report-card'));
+  check('compte limité : accès et pointage fermés, dit', [3, 4].every((i) => [...e.$$('.report-card')[i].querySelectorAll('.btn')].every((b) => b.disabled)) && e.texte().includes('Fermé à un compte limité'));
+  e.fermer();
+});
+
 fin();
