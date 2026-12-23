@@ -2,19 +2,13 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import Ico from '../ui/Ico.vue';
+import { montrerDansLaRangee } from './defiler.js';
 import { MENUS, SOUS_MENUS, aller, page, parent, titrePage, visible } from './navigation.js';
 
 const menu = computed(() => MENUS.find(([id]) => id === parent(page.value)));
 const sections = computed(() => (SOUS_MENUS[parent(page.value)] || []).filter(([id]) => visible(id)));
-// Sur téléphone la rangée défile : la section affichée doit s'y voir
 const rangee = ref(null);
-watch([page, rangee], () => {
-  const r = rangee.value, b = r?.querySelector('.selected');
-  if (!b) return;
-  const gauche = b.offsetLeft - r.offsetLeft, droite = gauche + b.offsetWidth;
-  if (gauche < r.scrollLeft) r.scrollLeft = gauche;
-  else if (droite > r.scrollLeft + r.clientWidth) r.scrollLeft = droite - r.clientWidth;
-}, { flush: 'post', immediate: true });
+watch([page, rangee], () => montrerDansLaRangee(rangee.value?.querySelector('.selected')), { flush: 'post', immediate: true });
 </script>
 
 <template>

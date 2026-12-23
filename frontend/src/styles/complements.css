@@ -171,3 +171,12 @@ summary{cursor:pointer;font-weight:650;font-size:13px}
 #modal .recherche h3{margin:0}
 @media(max-width:760px){.recherche .panel-head,.recherche .site-row{flex-wrap:wrap}.recherche .cell-flex{flex:1 1 100%}}
 @media(max-width:760px){.semaine-jour{grid-template-columns:1fr}}
+
+/* Téléphone, 375 px. La maquette met quatre pièces par ligne hors Connect Home et laisse la carte du compteur dépasser : sa règle à
+   deux colonnes de Connect Home vaut pour les trois. La liste « Regroupement », absente de la maquette, serrait les filtres. */
+@media(max-width:760px){
+  .rooms{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .devices-grid>.device{grid-template-columns:minmax(0,1fr);min-width:0}
+  .devices-grid>.device .btn{white-space:normal}
+  .filterbar.dom-filtres:has(select:nth-of-type(3)) input{flex-basis:100%}
+}
