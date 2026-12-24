@@ -2,11 +2,23 @@
 
 Dépôt : github.com/amwade/refonteYaxaanaal. Branches : `main` (version avant refonte, tag `v1.0.0-avant-refonte`), `develop`,
 `refonte/frontend-v8` (travaux). La branche est fusionnée dans `develop` (accord du 24 décembre 2026). Rien n'est fusionné dans
-`main`, rien n'est déployé : ces étapes attendent l'accord de l'utilisateur.
+`main` : cette étape attend l'accord de l'utilisateur.
 
 Références : `Yaxaanaal_V8/reference/index.html` (espace client et supervision) et `console.html` (console de l'éditeur),
 `PROMPT_CLAUDE_CODE-2.md`. Écrire un écran : [GUIDE.md](GUIDE.md). Fonctions serveur ajoutées : [CONTRATS.md](CONTRATS.md).
 Console de l'éditeur : [CONSOLE_SAAS.md](CONSOLE_SAAS.md). Fonctions conservées, adaptées et en attente : [MATRICE.md](MATRICE.md).
+
+## Mise en service du 24 décembre 2026
+
+À la demande de l'utilisateur, la version 2 en conteneurs de son serveur (code du 20 décembre, `4fe1378` de l'ancien dépôt) est
+remplacée par la refonte (`3d98b2e`) avec `docker/remplacer.sh`, lancé par lui : 29 731 enregistrements avant, aucune table
+n'en a perdu ; certificat inchangé ; page de connexion servie et données refusées sans session. La version 1 du même serveur
+n'est pas touchée. Sauvegarde sur le serveur : `/root/yaxaanaal-sauvegardes/20261224100331` (à effacer à la main plus tard).
+Retour : `bash docker/remplacer.sh <adresse> --retour`.
+
+**Ne plus lancer `docker/envoyer.sh` depuis l'ancien dossier** : il remplacerait la refonte par l'ancien code, sans sauvegarde.
+
+Non vérifié sur le serveur : reconnexion des modules, boîtiers, caméras et terminal, commandes réelles, écrans après connexion.
 
 ## État au 23 décembre 2026
 
