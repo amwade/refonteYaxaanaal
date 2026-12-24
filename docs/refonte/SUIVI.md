@@ -6,7 +6,7 @@ l'accord de l'utilisateur.
 
 Références : `Yaxaanaal_V8/reference/index.html` (espace client et supervision) et `console.html` (console de l'éditeur),
 `PROMPT_CLAUDE_CODE-2.md`. Écrire un écran : [GUIDE.md](GUIDE.md). Fonctions serveur ajoutées : [CONTRATS.md](CONTRATS.md).
-Console de l'éditeur : [CONSOLE_SAAS.md](CONSOLE_SAAS.md).
+Console de l'éditeur : [CONSOLE_SAAS.md](CONSOLE_SAAS.md). Fonctions conservées, adaptées et en attente : [MATRICE.md](MATRICE.md).
 
 ## État au 23 décembre 2026
 
@@ -71,10 +71,13 @@ Front : `npm test` (construit les écrans d'essai puis lance tout `frontend/test
 `npm run build`, `npm run build:console`. Serveur : `node backend/tests/lancer.mjs`. Kit :
 `node --test integration/compteur.test.mjs` dans `Yaxaanaal_V8/`.
 
-Passés le 23 décembre 2026, avant le retrait de l'ancien code : suite complète du serveur (56 fichiers d'essai d'API, unitaires et
-syntaxe). Repassés après le retrait, sur le dépôt : essais d'écran (13 fichiers, 240 routes sur 240), constructions de l'espace client, de la
-supervision et de la console, syntaxe et essais unitaires du serveur, kit du compteur 5 sur 5. La suite d'API du serveur n'a pas été
-relancée après le retrait, qui ne touche aucun fichier du serveur.
+Passés les 23 et 24 décembre 2026, après le retrait de l'ancien code : suite complète du serveur sur un banc neuf (syntaxe, unitaires,
+55 fichiers d'essai d'API et le contrat), essais d'écran (13 fichiers, 240 routes sur 240), constructions de l'espace client, de la
+supervision et de la console, kit du compteur 5 sur 5. Exports ouverts depuis le banc : cinq PDF relus à l'image, les classeurs Excel
+(structure, feuilles et graphiques vérifiés, pas ouverts dans Excel) et les deux CSV.
+
+Sur un Mac sur batterie, lancer la suite avec `caffeinate -i` : une mise en veille pendant les essais fait expirer les sessions et
+remplit le résultat de faux écarts.
 
 Captures : `captures/final/` (banc avec équipements simulés ; trois interfaces et supervision). Les 177 écrans capturés à 1440, 768 et
 375 px ne montrent aucun débordement. `captures/lot3/` montre un état antérieur.
