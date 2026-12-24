@@ -22,6 +22,9 @@ principal() {
   git archive --format=tar.gz HEAD -- .dockerignore backend frontend docker | "${ssh[@]}" "$sudo tar -xzf - -C $nouveau"
   "${ssh[@]}" "$sudo bash $nouveau/docker/console-serveur.sh installer $NOM"
   echo
+  # Depuis l'extérieur : un pare-feu de l'hébergeur ne se voit pas depuis le serveur
+  curl -fs -o /dev/null --max-time 15 "https://$NOM:9443/connexion" \
+    || echo "ATTENTION : la console ne répond pas depuis ce Mac. Ouvrez le port 9443 chez l'hébergeur du serveur, s'il a son propre pare-feu."
   echo "Premier compte : gardez ouvert le tunnel  ssh -L 4000:127.0.0.1:4000 root@$ADRESSE  puis ouvrez http://127.0.0.1:4000"
   echo "Ensuite, la console : https://$NOM:9443/"
 }
