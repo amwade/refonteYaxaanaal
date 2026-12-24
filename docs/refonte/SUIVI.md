@@ -1,8 +1,8 @@
 # Refonte V8 : suivi
 
 Dépôt : github.com/amwade/refonteYaxaanaal. Branches : `main` (version avant refonte, tag `v1.0.0-avant-refonte`), `develop`,
-`refonte/frontend-v8` (travaux). Rien n'est fusionné dans `main` ni dans `develop`, rien n'est déployé : ces étapes attendent
-l'accord de l'utilisateur.
+`refonte/frontend-v8` (travaux). La branche est fusionnée dans `develop` (accord du 24 décembre 2026). Rien n'est fusionné dans
+`main`, rien n'est déployé : ces étapes attendent l'accord de l'utilisateur.
 
 Références : `Yaxaanaal_V8/reference/index.html` (espace client et supervision) et `console.html` (console de l'éditeur),
 `PROMPT_CLAUDE_CODE-2.md`. Écrire un écran : [GUIDE.md](GUIDE.md). Fonctions serveur ajoutées : [CONTRATS.md](CONTRATS.md).
