@@ -1945,10 +1945,21 @@ du nouveau logo change.
 **8443**. Données dans les volumes Docker `yaxaanaal-v2_*`, mots de passe tirés au hasard dans `/opt/yaxaanaal-v2-secrets`.
 La version 1 (ports 80 et 443, `/opt/yaxaanaal`, `/var/lib/yaxaanaal`) n'est pas touchée.
 
-Installer ou mettre à jour, depuis le dossier du projet sur le Mac :
+Première installation, depuis le dossier du projet sur le Mac :
 ```bash
 bash docker/envoyer.sh <adresse du serveur>
 ```
+
+Remplacer une version 2 déjà en service, en gardant ses données (seul le dernier enregistrement git part) :
+```bash
+bash docker/remplacer.sh <adresse du serveur>             # remplacer
+bash docker/remplacer.sh <adresse du serveur> --retour    # revenir à la version d'avant
+```
+Le script vérifie que le code en service est celui attendu (sinon il ne change rien), construit la nouvelle image pendant
+que l'ancienne tourne, arrête, copie les trois volumes et les secrets dans `/root/yaxaanaal-sauvegardes/<date>/`, démarre
+la nouvelle version et remet l'ancienne d'elle-même si elle ne répond pas. Les volumes restent les mêmes. Ces copies ne
+s'effacent pas seules. Journal sur le Mac : `~/yaxaanaal-deploiement.log`. `envoyer.sh` ne garde rien : ne pas s'en servir
+pour remplacer une version dont on veut pouvoir revenir.
 Sur le serveur : `docker compose -f /opt/yaxaanaal-v2/docker/compose.yml ps` (état), `logs -f passerelle` (journal),
 `down` (arrêter ; les données restent, `down -v` les efface). La version 2 ne se met pas à jour seule. Sur la même adresse,
 un navigateur partage le cookie de session entre les deux versions : se connecter à l'une déconnecte l'autre.
