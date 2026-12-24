@@ -30,7 +30,7 @@ echo "== Construction et démarrage (quelques minutes la première fois)"
 docker compose -f "$ICI/compose.yml" up -d --build
 
 echo "== Contrôle"
-for _ in $(seq 1 60); do curl -fs -o /dev/null --max-time 3 "http://127.0.0.1:$PORT_HTTP/api/config" && ok=1 && break; sleep 2; done
+for _ in $(seq 1 60); do curl -fs -o /dev/null --max-time 3 "http://127.0.0.1:$PORT_HTTP/api/auth/me" && ok=1 && break; sleep 2; done
 if [ -z "${ok:-}" ]; then
   echo "La version 2 ne répond pas. Journal :"; docker compose -f "$ICI/compose.yml" logs --tail 40; exit 1
 fi

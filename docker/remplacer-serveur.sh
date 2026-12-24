@@ -18,14 +18,15 @@ dc() { docker compose -f "$CODE/docker/compose.yml" "$@"; }
 reglage() { sed -n "s/^$1=//p" "$CODE/docker/.env" 2>/dev/null | tail -1; }
 volume() { docker volume inspect -f '{{.Mountpoint}}' "${IMAGE}_$1"; }
 
+# Adresses ouvertes sans session quels que soient les réglages : /api/config répond 401 quand la supervision exige une connexion
 en_service() {
   local http https
   http=$(reglage PORT_HTTP); https=$(reglage PORT_HTTPS)
   for _ in $(seq 1 60); do
-    if curl -fs -o /dev/null --max-time 3 "http://127.0.0.1:${http:-8080}/api/config" \
+    if curl -fs -o /dev/null --max-time 3 "http://127.0.0.1:${http:-8080}/api/auth/me" \
       && curl -fsk -o /dev/null --max-time 3 "https://127.0.0.1:${https:-8443}/connexion"; then
       sleep 20 # une passerelle qui tombe juste après avoir répondu est relancée par Docker : on revérifie
-      curl -fs -o /dev/null --max-time 5 "http://127.0.0.1:${http:-8080}/api/config" && return 0
+      curl -fs -o /dev/null --max-time 5 "http://127.0.0.1:${http:-8080}/api/auth/me" && return 0
     fi
     sleep 2
   done
