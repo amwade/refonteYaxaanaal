@@ -2,7 +2,8 @@
 // affichage (mural-attendu.json) : le nouveau doit montrer les mêmes valeurs.
 import { JSDOM } from 'jsdom';
 
-const t = Date.now() - 3600000;
+// Une heure plus tôt, sans remonter à la veille : l'écran dirait « depuis hier » aux essais lancés juste après minuit
+const t = Math.max(Date.now() - 3600000, new Date().setHours(0, 0, 0, 0));
 const equipement = (id, name, apower, extra = {}) => ({ id, name, online: true, todayWh: 1234, offHoursNow: false, status: { output: true, apower }, ...extra });
 const heures = (f) => Array.from({ length: 24 }, (_, h) => ({ h, ...f(h) }));
 const base = {

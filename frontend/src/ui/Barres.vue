@@ -15,12 +15,12 @@ const haut = computed(() => {
 const dec = computed(() => p.dec ?? (haut.value >= 40 ? 0 : haut.value >= 4 ? 1 : 2));
 const graduations = computed(() => [1, 0.75, 0.5, 0.25].map((k) => nf(haut.value * k, dec.value)));
 const saut = computed(() => Math.max(1, Math.ceil(p.barres.length / p.etiquettes)));
-const hauteur = (v) => `${Math.min(100, ((v || 0) / haut.value) * 100)}%`;
+const hauteur = (v) => (haut.value ? `${Math.min(100, ((v || 0) / haut.value) * 100)}%` : '0%');
 </script>
 
 <template>
   <div class="chart" role="img" :aria-label="resume">
     <div class="axis"><span v-for="(g, i) in graduations" :key="i">{{ haut ? g : '' }}</span><span>0</span></div>
-    <div class="bars"><div v-for="(b, i) in barres" :key="b.cle ?? i" class="bar-slot"><div v-if="b.v != null && haut" class="bar" :class="{ vide: !b.v }" :style="{ height: hauteur(b.v) }" :data-val="b.titre"><div v-if="b.hors > 0" class="bar-hors" :style="{ height: `${Math.min(100, (b.hors / b.v) * 100)}%` }"></div></div><span v-if="i % saut === 0" class="bar-label">{{ b.label }}</span></div></div>
+    <div class="bars"><div v-for="(b, i) in barres" :key="b.cle ?? i" class="bar-slot"><div v-if="b.v != null" class="bar" :class="{ vide: !b.v }" :style="{ height: hauteur(b.v) }" :data-val="b.titre"><div v-if="b.hors > 0" class="bar-hors" :style="{ height: `${Math.min(100, (b.hors / b.v) * 100)}%` }"></div></div><span v-if="i % saut === 0" class="bar-label">{{ b.label }}</span></div></div>
   </div>
 </template>

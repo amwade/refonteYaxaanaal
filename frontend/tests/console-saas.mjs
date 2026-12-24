@@ -44,19 +44,25 @@ async function page(nom, cookie = { v: '' }, adresse = '/') {
   vc.on('error', (...a) => journal.push(a.join(' '))); vc.on('warn', (...a) => journal.push(a.join(' ')));
   const dom = new JSDOM('<!doctype html><html lang="fr"><body><div id="root"></div></body></html>', { url: BASE + adresse, runScripts: 'outside-only', pretendToBeVisual: true, virtualConsole: vc }), w = dom.window;
   completer(w);
+  let enCours = 0;
   w.fetch = async (u, o = {}) => {
-    const r = await fetch(BASE + u, { ...o, redirect: 'manual', headers: { ...o.headers, Origin: BASE, ...(cookie.v && { Cookie: cookie.v }) } });
-    const c = r.headers.get('set-cookie'); if (c) cookie.v = c.split(';')[0];
-    return r;
+    enCours += 1;
+    try {
+      const r = await fetch(BASE + u, { ...o, redirect: 'manual', headers: { ...o.headers, Origin: BASE, ...(cookie.v && { Cookie: cookie.v }) } });
+      const c = r.headers.get('set-cookie'); if (c) cookie.v = c.split(';')[0];
+      return r;
+    } finally { enCours -= 1; }
   };
+  // Attendre la fin des requêtes puis le temps d'affichage : une machine lente met plus de 200 ms à vérifier un mot de passe
+  const calme = async (ms) => { do { await attendre(ms); } while (enCours > 0); };
   w.eval(JS[nom]);
   fenetres.push(w);
-  await attendre(120);
+  await calme(120);
   const $ = (s) => w.document.querySelector(s), $$ = (s) => [...w.document.querySelectorAll(s)];
-  const clic = async (cible, texte) => { const b = typeof cible === 'string' ? $$(cible).find((x) => !texte || x.textContent.trim() === texte) : cible; if (!b) throw new Error(`introuvable : ${cible} ${texte || ''}`); b.click(); await attendre(70); };
+  const clic = async (cible, texte) => { const b = typeof cible === 'string' ? $$(cible).find((x) => !texte || x.textContent.trim() === texte) : cible; if (!b) throw new Error(`introuvable : ${cible} ${texte || ''}`); b.click(); await calme(70); };
   const saisir = (valeurs) => { for (const [k, v] of Object.entries(valeurs)) { const i = $(`[name="${k}"]`); if (i.tagName === 'SELECT' && ![...i.options].some((x) => x.value === v)) i.value = [...i.options].find((x) => x.textContent.startsWith(v)).value; else i.value = v; i.dispatchEvent(new w.Event(i.tagName === 'SELECT' ? 'change' : 'input')); } };
-  const envoyer = async () => { $('form').dispatchEvent(new w.Event('submit', { cancelable: true })); await attendre(200); };
-  return { w, $, $$, clic, saisir, envoyer, cookie, journal, navigations, aller: (i) => clic($$('nav .nav-btn')[i]), texte: (s) => $(s)?.textContent.replace(/\s+/g, ' ').trim() ?? null };
+  const envoyer = async () => { $('form').dispatchEvent(new w.Event('submit', { cancelable: true })); await calme(200); };
+  return { w, $, $$, clic, saisir, envoyer, calme, cookie, journal, navigations, aller: (i) => clic($$('nav .nav-btn')[i]), texte: (s) => $(s)?.textContent.replace(/\s+/g, ' ').trim() ?? null };
 }
 const connecter = async () => { const c = { v: '' }, r = await fetch(`${BASE}/api/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: BASE }, body: JSON.stringify({ username: 'essai', password: MOT }) }); c.v = r.headers.get('set-cookie').split(';')[0]; return c; };
 
@@ -186,7 +192,7 @@ try {
   await p.clic('#dialog .primary');
   check('retour à la fiche, clé disparue de la page', p.texte('#dialog h2') === 'Client Neuf' && p.texte('.passerelle .pill') === 'En attente' && !p.w.document.documentElement.outerHTML.includes(cle));
   let r = await fetch(`${BASE}/api/usage`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cle}` }, body: JSON.stringify({ v: 1, version: '3.0.0', sites: 1, devices: 20, devicesOnline: 18 }) });
-  p.$('#dialog').close(); p.w.document.dispatchEvent(new p.w.Event('visibilitychange')); await attendre(120);
+  p.$('#dialog').close(); p.w.document.dispatchEvent(new p.w.Event('visibilitychange')); await p.calme(120);
   check('relevé reçu : la page le montre', r.status === 200 && p.texte('#rows tbody tr') === 'Client Neuf1 / 12080 %En ligne', p.texte('#rows tbody tr'));
   await p.clic('#rows .link', 'Client Neuf'); await p.clic('.passerelle .link', 'Retirer');
   check('retrait : confirmation demandée', /sa clé sera refusée/.test(p.texte('#dialog p')));
@@ -209,7 +215,7 @@ try {
   check('second compte créé', p.texte('#toast') === 'Compte de la console créé · Second', p.texte('#err') || '');
   await p.clic('.sidebar-bottom .nav-btn'); await attendre(80);
   check('déconnexion : session fermée et page de connexion', p.navigations.length === 1 && c.app.comptes.sessions.size === 0);
-  await p.aller(0); p.w.document.dispatchEvent(new p.w.Event('visibilitychange')); await attendre(120);
+  await p.aller(0); p.w.document.dispatchEvent(new p.w.Event('visibilitychange')); await p.calme(120);
   check('session finie : retour à la connexion', p.navigations.length === 2);
   check('aucune erreur ni avertissement pendant le parcours', p.journal.length === 0, p.journal);
   x = await page('connexion', { v: '' }, '/connexion'); x.saisir({ username: 'essai', password: MOT }); await x.envoyer();
@@ -218,7 +224,7 @@ try {
   check('code de secours accepté', x.navigations.length === 1, x.texte('#err') || '');
   p = await page('saas', x.cookie);
   await c.fermer();
-  p.w.document.dispatchEvent(new p.w.Event('visibilitychange')); await attendre(150);
+  p.w.document.dispatchEvent(new p.w.Event('visibilitychange')); await p.calme(150);
   check('console arrêtée : bandeau, dernières valeurs gardées', /Console injoignable/.test(p.texte('.offline-banner')) && p.texte('.metric b') === '1');
   p = await page('saas', x.cookie);
   check('premier chargement impossible : erreur et nouvel essai', /Console injoignable/.test(p.texte('#rows .empty')) && p.texte('#rows .btn') === 'Réessayer');
