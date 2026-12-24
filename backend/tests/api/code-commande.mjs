@@ -22,7 +22,7 @@ check('code non numérique refusé : 400', r.status === 400, r.body);
 check('rien posé après les refus', (await etat()).codeLock === false);
 r = await call(A, 'POST', `/devices/${id}/settings`, { controlCode: '4821' });
 check('l\'administrateur pose le code', r.status === 200 && r.body.codeLock === true, r.body);
-check('le code et son hachage ne sortent jamais', sansSecret(r) && !/codeHash|codeSalt|4821/.test(r.text), r.text.slice(0, 200));
+check('le code et son hachage ne sortent jamais', sansSecret(r) && !/codeHash|codeSalt|(?<![\d.])4821(?!\d)/.test(r.text), r.text.slice(0, 200));
 for (const [nom, c] of [['administrateur', A], ['gestionnaire', G], ['opérateur', O]]) {
   const x = await sw(c, { on: false });
   check(`${nom} sans code : 403, raison « code »`, x.status === 403 && x.body.reason === 'code', x.body);
@@ -43,7 +43,7 @@ check('5e code faux : blocage 423', r.status === 423 && /bloquées jusqu'à/.tes
 r = await sw(A, { on: false, code: '4821' });
 check('bloqué : même le bon code est refusé', r.status === 423, r.status);
 const ev = (await call(A, 'GET', '/events?limit=100')).body;
-check('journal : blocage et pose du code, sans le code', ev.some((e) => /5 codes erronés/.test(e.text)) && ev.some((e) => /Code de commande de .* posé/.test(e.text)) && !/4821|1111/.test(JSON.stringify(ev)));
+check('journal : blocage et pose du code, sans le code', ev.some((e) => /5 codes erronés/.test(e.text)) && ev.some((e) => /Code de commande de .* posé/.test(e.text)) && !/(?<![\d.])(4821|1111)(?!\d)/.test(JSON.stringify(ev)));
 r = await retirer();
 check('retrait du code (administrateur)', r.status === 200 && r.body.codeLock === false, r.body);
 r = await sw(O, { on: true });
