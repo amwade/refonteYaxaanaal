@@ -73,11 +73,11 @@ remplacer() {
   done
   ecarts=$(printf '%s' "$ecarts" | sed '/^$/d')
   if [ -n "$ecarts" ]; then
-    echo "Le code en service diffère de celui dont la nouvelle version est partie :"
+    echo "Le code en service diffère de celui attendu :"
     printf '%s\n' "$ecarts" | head -30
     [ "$force" = --quand-meme ] || { echo "Rien n'est changé."; exit 3; }
   else
-    echo "   le code en service est bien celui d'avant la refonte"
+    echo "   le code en service est bien celui attendu"
   fi
   besoin=$(du -sbc "$(volume base)" "$(volume fichiers)" "$(volume donnees)" | tail -1 | cut -f1)
   libre=$(df -B1 --output=avail /opt | tail -1 | tr -d ' ')

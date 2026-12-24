@@ -1955,7 +1955,8 @@ Remplacer une version 2 déjà en service, en gardant ses données (seul le dern
 bash docker/remplacer.sh <adresse du serveur>             # remplacer
 bash docker/remplacer.sh <adresse du serveur> --retour    # revenir à la version d'avant
 ```
-Le script vérifie que le code en service est celui attendu (sinon il ne change rien), construit la nouvelle image pendant
+Le script vérifie que le code en service est celui attendu (celui d'avant la refonte, ou `YAX_REFERENCE=<commit>` lu dans
+`YAX_REFERENCE_DEPOT=<dossier>` ; sinon il ne change rien), construit la nouvelle image pendant
 que l'ancienne tourne, arrête, copie les trois volumes et les secrets dans `/root/yaxaanaal-sauvegardes/<date>/`, démarre
 la nouvelle version et remet l'ancienne d'elle-même si elle ne répond pas. Les volumes restent les mêmes. Ces copies ne
 s'effacent pas seules. Journal sur le Mac : `~/yaxaanaal-deploiement.log`. `envoyer.sh` ne garde rien : ne pas s'en servir
