@@ -35,7 +35,7 @@ check('em1 avant pm1 et switch', readStatus({ 'switch:0': { apower: 5 }, 'pm1:0'
 check('puissance null : pas une mesure de 0 W', readStatus({ 'em1:0': { act_power: null } }, 1) === null);
 check('triphasé : em:0 seulement', readStatus(em1, 3) === null && readStatus({ 'pm1:0': { apower: 1 } }, 3) === null && readStatus({}, 3) === null && readStatus(null, 1) === null);
 r = readStatus({ 'em:0': { a_voltage: 230, a_act_power: 500, total_act_power: 500 } }, 3);
-check('une phase présente sur trois : reste triphasé', r.phases.length === 3 && r.phases[1].v === null, r.phases);
+check('une phase présente sur trois : reste triphasé', r.phases.length === 3 && r.phases[1].v === null && r.phases[1].kw === null, r.phases);
 
 // ---------- Tranches ----------
 const dir = mkdtempSync(join(tmpdir(), 'yax-mono-'));
@@ -57,6 +57,14 @@ const p = meters.period(m, at(0), at(23, 59), at(19, 30));
 check('énergie, pointe, maximum et dépassement', Math.abs(p.kwh - 4.33) < 0.05 && Math.abs(p.peakKwh - 2.33) < 0.05 && p.maxKw === 6 && p.exceed === 1, p);
 check('coût d\'après les prix du compteur', Math.abs(p.cost - 667) < 12, p);
 check('facteur de puissance moyen, pas de déséquilibre', Math.abs(p.pf - 0.9) < 0.02 && p.imbMax === null && p.imbAvg === null, p);
+check('détail de la phase gardé dans chaque tranche', m.windows.every((w) => w.ph.length === 1 && w.ph[0][1] === 230 && w.ph[0][2] === 18) && m.windows[0].ph[0][0] === 4, m.windows[0]);
+const courbe = meters.curve(m, at(18), at(19, 31), at(19, 30)), mesuree = courbe.find((x) => x.ts === at(19));
+check('courbe monophasée : une phase, trou sans mesure', mesuree.phases.length === 1 && mesuree.phases[0].kw === 6 && mesuree.phases[0].v === 230 && courbe[0].phases === null && courbe[0].avgKw === null, courbe.slice(0, 2));
+const st = meters.phaseStats(m, at(0), at(23, 59), at(19, 30));
+check('chiffres de la phase', st.rows.length === 1 && st.rows[0].name === 'L' && st.rows[0].maxKw === 6 && st.rows[0].vMin === 230 && st.rows[0].maxA === 18 && st.rows[0].hours[3] === null, st);
+m.cfg.phases = 3;
+check('type changé : l\'ancien détail n\'est plus montré, le total reste', meters.curve(m, at(18), at(19, 31), at(19, 30)).every((x) => x.phases === null) && meters.phaseStats(m, at(0), at(23, 59)) === null && meters.curve(m, at(19), at(19, 10), at(19, 30))[0].avgKw === 6);
+m.cfg.phases = 1;
 check('énergie réinjectée gardée dans les tranches', m.windows.length === 6 && m.windows.every((w) => w.ret > 0) && !m.windows.some((w) => 'imb' in w), m.windows[0]);
 m.online = true;
 let v = meters.view('compteur-a', at(19, 30));

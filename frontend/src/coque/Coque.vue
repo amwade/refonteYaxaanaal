@@ -23,7 +23,7 @@ const Page = computed(() => p.pages[page.value] || null);
 suivreLiaison();
 onMounted(async () => { suivreActivite(); await demarrer(); demarrerNavigation(); });
 
-const contexte = computed(() => (!SUPERVISION ? `Espace client · ${NIVEAUX[niveau.value].toLowerCase()}` : niveau.value ? 'Supervision · commandes autorisées' : 'Supervision · lecture seule'));
+const contexte = computed(() => (!SUPERVISION ? `Espace client · ${NIVEAUX[niveau.value].toLowerCase()}` : 'Supervision · lecture seule'));
 const pret = computed(() => page.value && (S.lu || compteDistant.value));
 const releve = computed(() => (S.gw === 'down' ? '' : S.recuA ? `Dernier relevé à ${hhmm(S.recuA)}, actualisé toutes les ${S.cfg.pollIntervalSeconds || 10} s.` : ''));
 </script>

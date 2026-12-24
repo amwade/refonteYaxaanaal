@@ -3,7 +3,21 @@ export const PERIODES = [['today', "Aujourd'hui"], ['yesterday', 'Hier'], ['7d',
 export const PAS = [['5', '5 min (toutes les mesures)'], ['15', '15 min'], ['30', '30 min'], ['60', '1 heure'], ['day', '1 jour'], ['week', '1 semaine'], ['month', '1 mois']];
 export const UNITE = { 5: '5 min', 15: '15 min', 30: '30 min', 60: 'heure', day: 'jour', week: 'semaine', month: 'mois' };
 export const PLAGES = { all: 'Toute la journée', occ: "Heures d'occupation (calendrier du site)", off: "Hors heures d'occupation", custom: 'Plage personnalisée…' };
+// Pas des données du compteur, écrit comme le serveur l'attend : minutes (« 15 ») ou jours (« 7d »)
+export const PAS_COMPTEUR = [['5', '5 min'], ['10', '10 min'], ['15', '15 min'], ['60', '1 heure'], ['1d', '1 jour'], ['libre', 'À définir…']];
+export const UNITES_PAS = { min: { nom: 'minutes', min: 5, max: 1440, aide: 'multiple de 5 minutes, de 5 à 1 440' }, h: { nom: 'heures', min: 1, max: 24, aide: 'nombre entier d\'heures, de 1 à 24' }, j: { nom: 'jours', min: 1, max: 31, aide: 'nombre entier de jours, de 1 à 31' } };
+export function pasLibre(nombre, unite) {
+  const n = Number(nombre), u = UNITES_PAS[unite];
+  if (!Number.isInteger(n) || n < u.min || n > u.max || n % u.min) return '';
+  return unite === 'j' ? `${n}d` : String(unite === 'h' ? n * 60 : n);
+}
 const JOUR = 86400000, p2 = (n) => String(n).padStart(2, '0');
+export const minuit = (j, plus = 0) => { const d = new Date(`${j}T00:00:00`); d.setDate(d.getDate() + plus); return d.getTime(); };
+// Lignes au plus de [a, b[ : les minutes repartent de minuit chaque jour, comme sur le serveur
+export function lignesCompteur(a, b, pas) {
+  const jours = Math.max(0, (b - a) / JOUR);
+  return pas.endsWith('d') ? Math.ceil(jours / parseInt(pas, 10)) : Math.floor(jours) * Math.ceil(1440 / pas) + Math.ceil(((jours % 1) * 1440) / pas);
+}
 
 export const jourIso = (ts) => { const d = new Date(ts); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; };
 export const instantLocal = (ts) => { const d = new Date(ts); return `${jourIso(ts)}T${p2(d.getHours())}:${p2(d.getMinutes())}`; };

@@ -209,7 +209,7 @@ function buildWorkbook(sheets) {
   const extra = [], overrides = [], sheetRels = new Map();
   let nChart = 0, nDraw = 0, nImg = 0;
   sheets.forEach((s, i) => {
-    if (!s.charts?.length && !s.image) return;
+    if (!s.charts?.length && !s.images?.length) return;
     nDraw++;
     const rels = [];
     const anchors = [];
@@ -224,12 +224,12 @@ function buildWorkbook(sheets) {
       anchors.push(`<xdr:twoCellAnchor>${anchor(ch.from, ch.to)}<xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="${id + 1}" name="Graphique ${nChart}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="${NS_C}"><c:chart xmlns:c="${NS_C}" r:id="rId${id}"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor>`);
       id++;
     }
-    if (s.image) {
+    for (const im of s.images || []) {
       nImg++;
-      const ext = s.image.type === 'jpeg' ? 'jpeg' : 'png', { cx, cy } = { cx: Math.round(s.image.w * 9525), cy: Math.round(s.image.h * 9525) };
-      extra.push({ name: `xl/media/image${nImg}.${ext}`, data: s.image.buf });
+      const ext = im.type === 'jpeg' ? 'jpeg' : 'png', { cx, cy } = { cx: Math.round(im.w * 9525), cy: Math.round(im.h * 9525) };
+      extra.push({ name: `xl/media/image${nImg}.${ext}`, data: im.buf });
       rels.push(`<Relationship Id="rId${id}" Type="${NS_R}/image" Target="../media/image${nImg}.${ext}"/>`);
-      anchors.push(`<xdr:oneCellAnchor><xdr:from><xdr:col>${s.image.from[0]}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${s.image.from[1]}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx="${cx}" cy="${cy}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${id + 1}" name="Logo"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId${id}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>`);
+      anchors.push(`<xdr:oneCellAnchor><xdr:from><xdr:col>${im.from[0]}</xdr:col><xdr:colOff>${Math.round((im.dx || 0) * 9525)}</xdr:colOff><xdr:row>${im.from[1]}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx="${cx}" cy="${cy}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${id + 1}" name="${esc(im.name || 'Logo')}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId${id}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="${Math.round((im.x || 0) * 9525)}" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>`);
       id++;
     }
     extra.push({ name: `xl/drawings/drawing${nDraw}.xml`, data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>

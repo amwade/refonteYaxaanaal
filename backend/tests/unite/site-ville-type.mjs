@@ -33,6 +33,6 @@ check('après les refus, rien n\'a changé', ecritures === n && lieu()[0] === 'T
 check('ville null ou vide : effacée ; type vide : retiré', regler({ city: null, kind: '' }) === 200 && JSON.stringify(lieu()) === '["",null,null]', lieu());
 config.ui = 'inconnue'; config.siteKind = 'inconnu';
 check('valeurs inconnues écrites à la main dans la configuration : comme non choisies', app.siteConfig().ui === null && lieu()[1] === null && lieu()[2] === null, [app.siteConfig().ui, lieu()]);
-check('l\'en-tête des rapports ne change pas', JSON.stringify(Object.keys(app.localSites.identity('maison'))) === '["address","phone","logo"]');
+check('l\'en-tête des rapports : ID client, adresse, téléphone et logo, sans la ville', JSON.stringify(Object.keys(app.localSites.identity('maison'))) === '["clientId","address","phone","logo"]');
 console.log(`\n${ok} OK, ${ko} échec(s)`);
 process.exitCode = ko ? 1 : 0;

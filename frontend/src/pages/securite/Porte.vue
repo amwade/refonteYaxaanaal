@@ -12,7 +12,7 @@ import { ouvrable, portes } from './acces.js';
 
 const p = defineProps({ t: { type: Object, required: true } });
 const lignes = computed(() => portes(p.t));
-const tenues = computed(() => (droits.operer && !p.t.restricted ? portesTenues(p.t) : []));
+const tenues = computed(() => (p.t.restricted ? [] : portesTenues(p.t)));
 </script>
 
 <template>

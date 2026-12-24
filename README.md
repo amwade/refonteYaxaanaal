@@ -52,11 +52,15 @@ L'interface a deux parties :
 
 | | Adresse | Accès | Contenu |
 |---|---|---|---|
-| **Supervision** | `http://<PC>:3000/` | libre sur le réseau local ; connexion exigée depuis l'extérieur (et partout si l'option est cochée, § 17) | Consultation seule, en direct : énergie et courbes, vidéo, état des alarmes et des zones, état des portes et pointage **sans le nom des personnes**. Alertes, interrupteurs des relais et liens de téléchargement seulement si le poste a une session ouverte (voir ci-dessous) |
+| **Supervision** | `http://<PC>:3000/` | libre sur le réseau local ; connexion exigée depuis l'extérieur (et partout si l'option est cochée, § 17) | Consultation seule, en direct : énergie et courbes, vidéo, état des alarmes et des zones, état des portes et pointage **sans le nom des personnes**. Les interrupteurs montrent la position des relais, sans commande possible. Alertes et journal seulement si le poste a une session ouverte (voir ci-dessous) |
 | **Espace client** | `http://<PC>:3000/admin/` | après connexion sur `/connexion`, selon le **rôle** du compte | Toutes les commandes et la gestion : allumer, éteindre, programmer l'arrêt, armer et désarmer, ouvrir une porte ; ajouter, modifier ou retirer modules, caméras, centrales, terminaux et personnes ; rapports et exports ; réglages des sites ; comptes |
 
-**Trois présentations** : l'espace client s'affiche en **Connect Home** (maison), **Nexus** (menu latéral) ou **Control
-Center** (menu en haut, sombre). Elles se choisissent dans le menu du profil ; le choix est gardé sur chaque poste, et
+**Guides d'utilisation** : un par profil (supervision, opérateur, gestionnaire de site, administrateur, super administrateur
+de la console), en pages web et en PDF, dans `docs/guides/` (ouvrir `index.html`). Textes dans `contenu/`, assemblés par
+`node docs/guides/generer.mjs`.
+
+**Trois présentations** : l'espace client s'affiche en **Connect Home** (clair, menu en haut), **Nexus** (sombre, menu à
+gauche) ou **Control Center** (clair, menu à gauche). Elles se choisissent dans le bandeau noir du haut ; le choix est gardé sur chaque poste, et
 l'administrateur règle celle proposée d'office (*Administration → Passerelles et intégrations*). Connect Home ne montre pas
 *Administration*.
 
@@ -102,10 +106,9 @@ Chaque module qui dispose d'un relais a son interrupteur :
 | **Caméra** | une par sortie d'alarme ONVIF, toutes marques | Une sortie « impulsion » (monostable) revient seule au repos après sa durée. ONVIF ne permet pas de lire l'état : la plateforme affiche celui de la dernière commande |
 | **Terminal d'accès** | « Porte maintenue ouverte » par porte (Hikvision, Dahua, ZKTeco) | Confirmation demandée. Tant que la porte est maintenue ouverte, une alerte reste dans *À traiter* |
 
-Les interrupteurs sont toujours dans l'espace client. Sur la **supervision**, ils n'apparaissent que si le poste a une
-session de l'espace client ouverte (encart « Connecté · commandes et alertes ici » en bas du menu, avec « Se déconnecter de ce
-poste »), comme *À traiter*, *Activité* et la cloche des alertes. Sans session, la supervision montre seulement l'état de
-chaque relais, par un témoin, et n'affiche ni alerte ni journal (l'API les refuse aussi : 401). Même connectée, la
+Les commandes sont dans l'espace client seulement. La **supervision** montre tous les équipements avec leur interrupteur et
+leur état, mais aucun ne se manœuvre depuis cet écran, avec ou sans session (demande de l'utilisateur, 24 déc. 2026). Une
+session ouverte ajoute la cloche, *À traiter* et le journal ; sans session, l'API les refuse (401). Même connectée, la
 supervision n'affiche ni nom de personne ni auteur des actions. Chaque commande est inscrite au journal avec son auteur.
 
 **Objectif de consommation du mois** (*Sites et espaces → Sites et bâtiments*, gestionnaire ou administrateur) : un nombre de kWh
@@ -321,7 +324,7 @@ même les lectures libres exigent une session (401), sauf `/api/auth/*` et `/cer
 | GET · POST | `/api/https` `{ force, frontLogin }` | Accès à distance (administrateur) : certificat, adresses, réglages. `force: true` seulement depuis une page en HTTPS (409 sinon) |
 | GET | `/certificat` · `/certificat/info.json` · `/certificat/yaxaanaal-autorite.crt` | Libres, en HTTP comme en HTTPS : page d'installation, empreinte, certificat de l'autorité locale (DER) |
 | DELETE · POST | `/api/auth/accounts/:u` · `/api/auth/accounts/:u/password` `{ password }` | Supprimer un compte · réinitialiser son mot de passe |
-| POST | `/api/settings` `{ site, siteName, address, phone, week, tariffPerKwh, objectiveKwh, currency, power }` | Paramètres du site (`site` : un autre site de la passerelle, § 21 ; nom, semaine et tarif vont alors à ce site, monnaie et courant restent communs) ; `week` : 7 listes de plages `[["08:00", "17:30"]]`, index 0 = dimanche (l'ancienne forme `occupancy` est encore acceptée) ; `power` : `lowV` (150 à 229 V), `highV` (231 à 290 V), `restartDelaySec` (0 à 1 800), `restartStepSec` (5 à 600) |
+| POST | `/api/settings` `{ site, siteName, clientId, address, phone, week, tariffPerKwh, objectiveKwh, currency, power }` | Paramètres du site (`site` : un autre site de la passerelle, § 21 ; nom, semaine et tarif vont alors à ce site, monnaie et courant restent communs) ; `week` : 7 listes de plages `[["08:00", "17:30"]]`, index 0 = dimanche (l'ancienne forme `occupancy` est encore acceptée) ; `power` : `lowV` (150 à 229 V), `highV` (231 à 290 V), `restartDelaySec` (0 à 1 800), `restartStepSec` (5 à 600) |
 | GET | `/api/calendar` | Calendrier du site (libre ; `?site=` sur toutes les routes du calendrier : autre site de la passerelle, 400 s'il est inconnu) : `week`, `weekText`, `holidays`, `periods`, `today` (jour férié ou période en cours, `text` pour le bandeau) |
 | GET | `/api/calendar/suggest?year=2027` | Jours fériés du Sénégal de l'année (`present`, `missing`) et ramadan estimé (session) |
 | POST · DELETE | `/api/calendar/holidays` `{ date, name }` · `/api/calendar/holidays/:date` | Ajouter (remplace la même date) · retirer un jour férié (404 s'il n'existe pas) |
@@ -480,7 +483,7 @@ Déclencheur `time` : `when: { kind: 'time', … }` part une fois par jour chois
 | GET | `/api/solar?site=` | Production solaire d'un site (libre, réduite sans session) : `configured`, `powerKw`, `todayKwh`, `monthKwh`, `peakKwp`, `selfUse` et `injectedKwh` (du jour, `null` si le compteur général ne mesure pas l'énergie réinjectée). Jamais comptée comme une consommation |
 | POST | `/api/solar` `{ site, name?, host \| internet, password?, via?, phases, peakKwp? }` · `/api/solar/:site/settings` | Ajout (connexion essayée) et réglages (administrateur) ; une source par site (409) |
 | DELETE | `/api/solar/:site` | Retire la source et ses mesures (administrateur) |
-| GET | `/api/meters/:id/curve?hours=24\|168` · `profile?days=7\|30` | Courbe de puissance par tranche de 10 min et profil par heure du compteur général (libres, réduits pour la supervision) |
+| GET | `/api/meters/:id/curve?hours=24\|168` · `profile?days=7\|30` | Courbe par tranche de 10 min (puissance, et `phases` : puissance, tension et courant de chaque phase, `null` avant que ce détail soit enregistré) et profil par heure du compteur général (libres, réduits pour la supervision) |
 | GET | `/api/anomalies?site=&status=open\|ignored\|resolved` · `count` · `:id/series` | Anomalies de consommation : liste et réglages, nombre d'anomalies ouvertes, courbe d'une fiche (session) |
 | POST | `/api/anomalies/run` · `settings` · `:id/ignore {days: 7\|30\|90, reason}` · `:id/reopen` | Recalculer, régler les règles (`config.anomalies`), ignorer ou rouvrir une anomalie (gestionnaire) |
 | GET | `/api/meters/:id/shed` | Délestage du compteur : réglages, équipements délestables avec priorité et état, dernières décisions (gestionnaire) |
@@ -494,8 +497,8 @@ Déclencheur `time` : `when: { kind: 'time', … }` part une fois par jour chois
 | GET | `/api/meters/:id/invoices` | Factures Senelec saisies pour ce compteur, chacune comparée au compteur général sur les mêmes dates : écarts d'énergie, de pointe, de puissance maximale et de montant, énergie non suivie ; « comparaison impossible » sous 80 % de mesures ou période non terminée (gestionnaire) |
 | POST | `/api/meters/:id/invoices {from, to, kwh, peakKwh, offKwh, maxKw, subscribedKw, fixed, penalty, taxes, total}` | Saisit une facture (dates `AAAA-MM-JJ`, 130 jours au plus, au moins l'énergie, la puissance maximale ou le montant) ; 36 par compteur (gestionnaire) |
 | DELETE | `/api/meters/:id/invoices/:factureId` | Retire une facture (gestionnaire) |
-| GET | `/api/meters/:id/export.csv?from=&to=` | Mesures par tranche de 10 min en CSV, période libre de 400 jours au plus (gestionnaire) |
-| GET | `/api/meters/:id/report.pdf\|report.xlsx?month=AAAA-MM` | Rapport mensuel du compteur général : énergie, pointe, puissance maximale, dépassements (gestionnaire) |
+| GET | `/api/meters/:id/export.csv\|export.xlsx?from=&to=&step=` | Données du compteur, une ligne par pas, période libre de 400 jours au plus. `step` : minutes (`5`, `15`, `60`, tout multiple de 5 jusqu'à 1 440) ou jours (`1d` à `31d`) ; CSV sans `step` : tranches de 10 min. Les pas qui ne sont pas multiples de 10 min partent des tranches de 5 min, gardées depuis le 24 déc. 2026 : 409 si la période n'en a aucune (gestionnaire) |
+| GET | `/api/meters/:id/report.pdf\|report.xlsx?month=AAAA-MM[&step=]` | Rapport mensuel du compteur général : énergie, pointe, puissance maximale, dépassements ; avec `step`, le classeur a une feuille *Mesures* à ce pas (gestionnaire) |
 | GET | `/api/power/report.pdf\|report.xlsx?month=AAAA-MM[&site=]` | Rapport mensuel de la qualité du courant : coupures, tensions anormales, pannes du réseau, redémarrages (gestionnaire) |
 | POST | `/api/access/export.pdf {days}` | Rapport chiffré du contrôle d'accès (passages, refus, portes, heures) sans nom ni donnée biométrique ; `export.xlsx` s'ouvre désormais sur une feuille *Synthèse* (gestionnaire) |
 | GET · POST · DELETE | `/api/site-logo[?site=]` | Logo du site (gestionnaire) : POST = image JPEG ou PNG de 500 Ko au plus envoyée telle quelle |
@@ -1137,7 +1140,7 @@ La plateforme chiffre ce que ses propres coupures ont fait économiser, pour le 
 | Scénario (§ 13) | à toute heure |
 | Arrêt programmé : planning de la semaine (§ 16) ou arrêt quotidien (« Éteindre chaque jour à … ») | à toute heure |
 | Minuterie posée depuis la plateforme (« Programmer l'arrêt ») | à toute heure |
-| Extinction à distance (espace client, interrupteur de la supervision d'un poste connecté) | seulement hors horaires d'occupation |
+| Extinction à distance (espace client) | seulement hors horaires d'occupation |
 | Interrupteur mural, application du fabricant, programmation faite dans le module | jamais |
 
 **Calcul (estimation prudente)** : énergie évitée = puissance mesurée avant la coupure × temps passé éteint **hors
@@ -1185,10 +1188,10 @@ horaires**, jusqu'au premier de ces moments : rallumage, reprise des horaires d'
   la raison de la fin), *Courant* (coupures de courant, tensions anormales et climatiseurs rallumés du mois, § 15), *Méthode*
   (les règles ci-dessus, pour le lecteur du rapport). Le message reprend aussi les coupures de courant du mois.
 
-**Rapports professionnels (16 déc. 2026, lot 1 : le bilan mensuel)** : en tête, le nom du site centré, son adresse et son
-téléphone, le logo, la période et la date d'édition, puis des repères : horaires d'ouverture, abonnement Senelec, prix du kWh,
-nombre d'équipements, de caméras, de centrales et de terminaux (un repère sans valeur n'est pas affiché). Adresse, téléphone
-et logo se règlent dans *Sites et espaces → Sites et bâtiments* (un jeu par site) ; le logo (PNG ou JPEG, 500 Ko au plus) est envoyé aussitôt,
+**Rapports professionnels (16 déc. 2026, lot 1 : le bilan mensuel)** : en tête, le logo du client à gauche, celui de Yaxaanaal
+à droite, au centre le nom du site, l'ID client, l'adresse et le téléphone (24 déc. 2026), puis la période et la date d'édition, puis des repères : horaires d'ouverture, abonnement Senelec, prix du kWh,
+nombre d'équipements, de caméras, de centrales et de terminaux (un repère sans valeur n'est pas affiché). ID client, adresse,
+téléphone et logo se règlent dans *Sites et espaces → Sites et bâtiments* (un jeu par site) ; le logo (PNG ou JPEG, 500 Ko au plus) est envoyé aussitôt,
 et n'est jamais dans la vue réduite de la supervision. Le PDF (`core/pdf.js`, sans dépendance : texte Helvetica avec accents,
 traits, images) donne les indicateurs, l'**interprétation**, la consommation par jour (dont hors horaires), le cumul du mois
 face au mois précédent, l'énergie évitée par jour, la répartition par équipement, les tableaux et la méthode. Le classeur
@@ -2007,6 +2010,11 @@ La supervision montre la puissance de la dernière minute face à la puissance s
 part à 90 % de la souscription (réglable), une autre au dépassement. Le bilan mensuel donne l'énergie et le montant en
 pointe et hors pointe, la puissance maximale (moyenne sur 10 minutes) et le nombre de dépassements. Ce sont des
 estimations : le compteur Senelec fait foi pour la facture. Pas encore de coupure automatique des équipements.
+
+*Rapports → Données du compteur principal* : une ligne par 5 min, 10 min, 15 min, 1 heure, 1 jour ou un pas à définir (multiple de 5 minutes, heures ou jours), en
+Excel ou en CSV. Énergie en somme, puissance, tension et courant en moyenne, maximum = plus forte valeur relevée, part de la tranche réellement
+mesurée. Les minutes se comptent depuis minuit, les jours depuis le début de la période. Fichiers : `data/compteurs/<id>.jsonl` (10 min) et
+`<id>.5min.jsonl` (5 min, environ 25 Mo par compteur triphasé pour 400 jours).
 
 ### Certificat Let's Encrypt (sous-domaine DuckDNS)
 

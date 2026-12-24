@@ -36,7 +36,7 @@ const occupe = computed(() => enCours.has(cleRelais('dev', d.value.id, d.value.c
 const niveau = ref(d.value?.level ?? 0);
 watch(() => d.value?.level, (v) => { niveau.value = v ?? 0; });
 const regler = (v) => reglerNiveau(d.value, v).finally(() => { niveau.value = d.value?.level ?? 0; });
-const reglable = computed(() => droits.operer && d.value.online && d.value.control);
+const reglable = computed(() => droits.commander && d.value.online && d.value.control);
 const curseur = computed(() => d.value.level != null && (!estVolet(d.value) || d.value.cover?.canPosition));
 
 // Mesures du moment et du jour ; une valeur que le module ne donne pas reste un tiret
@@ -88,7 +88,7 @@ async function ajouterRelais() {
   <Fenetre v-if="!d" titre="Équipement introuvable" texte="Il n'est plus sur la plateforme, ou votre compte n'y a pas accès."><template #actions><Bouton @click="fermer">Fermer</Bouton></template></Fenetre>
   <Fenetre v-else large :titre="d.name" :texte="sous">
     <LigneReglage titre="État" :texte="etatLong(d)">
-      <Interrupteur v-if="d.relay && droits.operer" :actif="enMarche(d)" :libelle="d.name" :disabled="!d.online" :occupe="occupe" @basculer="basculer({ kind: 'dev', id: d.id, sub: d.channel, on: enMarche(d), label: d.name })" />
+      <Interrupteur v-if="d.relay" :actif="enMarche(d)" :libelle="d.name" :disabled="!d.online" :occupe="occupe" @basculer="basculer({ kind: 'dev', id: d.id, sub: d.channel, on: enMarche(d), label: d.name })" />
       <Pastille v-else :ton="etatCourt(d).ton">{{ etatCourt(d).texte }}</Pastille>
     </LigneReglage>
     <LigneReglage v-if="d.control" :titre="estVolet(d) ? 'Ouverture' : 'Luminosité'" :texte="d.level == null ? (estVolet(d) ? 'Position inconnue : volet pas encore calibré.' : 'Intensité inconnue.') : `${nf(niveau)} %`">

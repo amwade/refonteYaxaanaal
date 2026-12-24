@@ -52,7 +52,7 @@ async function chercherSorties() {
     <LigneReglage titre="État" :texte="etatCamera(c).texte"><Segments v-if="deuxModes" v-model="mode" :options="AFFICHAGES" libelle="Affichage de la caméra" /><Pastille v-else :ton="etatCamera(c).ton">{{ etatCamera(c).texte }}</Pastille></LigneReglage>
     <NotesCamera :c="c" />
     <template v-if="relais.length"><h3>Sorties relais</h3>
-      <LigneReglage v-for="r in relais" :key="r.sub" :titre="r.nom" :texte="r.etat"><Interrupteur v-if="droits.operer" :actif="r.on" :libelle="r.label" :disabled="r.disabled" :occupe="enCours.has(cleRelais('cam', r.id, r.sub))" @basculer="basculer(r)" /></LigneReglage></template>
+      <LigneReglage v-for="r in relais" :key="r.sub" :titre="r.nom" :texte="r.etat"><Interrupteur :actif="r.on" :libelle="r.label" :disabled="r.disabled" :occupe="enCours.has(cleRelais('cam', r.id, r.sub))" @basculer="basculer(r)" /></LigneReglage></template>
     <template v-if="client"><h3>Connexion</h3>
       <LigneReglage :titre="fluxCamera(c)" :texte="connexion"><Bouton v-if="c.webUrl && droits.administrer" ico="external" :href="c.webUrl" target="_blank" rel="noopener noreferrer">Interface de la caméra</Bouton></LigneReglage>
       <LigneReglage v-if="c.method === 'onvif' && !relais.length && droits.administrer" titre="Sorties relais" texte="Aucune connue. La recherche les demande à la caméra."><Bouton ico="search" :occupe="cherche" @click="chercherSorties">{{ cherche ? 'Recherche…' : 'Rechercher les sorties relais' }}</Bouton></LigneReglage>

@@ -67,10 +67,10 @@ class LocalSites {
     const info = tarifs.effective(plan, this.measure(this.raw(id) ? id : MAIN));
     return info && { ...info, text: tarifs.describe(plan, info) };
   }
-  // Adresse, téléphone et logo du site (en-tête des rapports) : jamais d'invention, vide si non renseigné
+  // ID client, adresse, téléphone et logo du site (en-tête des rapports) : jamais d'invention, vide si non renseigné
   identity(id) {
     const s = this.raw(id), c = this.config;
-    return { address: (s ? s.address : c.siteAddress) || '', phone: (s ? s.phone : c.sitePhone) || '', logo: (s ? s.logo : c.siteLogo) || null };
+    return { clientId: (s ? s.clientId : c.clientId) || '', address: (s ? s.address : c.siteAddress) || '', phone: (s ? s.phone : c.sitePhone) || '', logo: (s ? s.logo : c.siteLogo) || null };
   }
   // Ville et type du site : à part de identity(), qui ne sert qu'à l'en-tête des rapports
   place(id) {
@@ -87,7 +87,7 @@ class LocalSites {
   publicView(now = Date.now()) {
     return this.list().map((s) => {
       const cal = this.calendar(s.id);
-      return { ...s, tariffPerKwh: this.tariff(s.id), manualTariff: this.manualTariff(s.id), tariffPlan: this.plan(s.id), tariffInfo: this.tariffInfo(s.id), objectiveKwh: this.objective(s.id), address: this.identity(s.id).address, phone: this.identity(s.id).phone, hasLogo: Boolean(this.identity(s.id).logo), ...this.place(s.id), calendar: cal.publicView(), today: cal.today(now) };
+      return { ...s, tariffPerKwh: this.tariff(s.id), manualTariff: this.manualTariff(s.id), tariffPlan: this.plan(s.id), tariffInfo: this.tariffInfo(s.id), objectiveKwh: this.objective(s.id), clientId: this.identity(s.id).clientId, address: this.identity(s.id).address, phone: this.identity(s.id).phone, hasLogo: Boolean(this.identity(s.id).logo), ...this.place(s.id), calendar: cal.publicView(), today: cal.today(now) };
     });
   }
 

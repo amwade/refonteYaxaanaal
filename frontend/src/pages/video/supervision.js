@@ -1,4 +1,4 @@
-// Vidéosurveillance (supervision) : vignettes et vue agrandie ; sorties commandables seulement avec une session
+// Vidéosurveillance (supervision) : vignettes et vue agrandie ; état des sorties, sans commande
 import './styles.css';
 import FenVue from './FenVue.vue';
 import PageCameras from './PageCameras.vue';

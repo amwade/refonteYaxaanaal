@@ -16,12 +16,13 @@ const check = (nom, cond, detail = '') => { if (cond) ok++; else ko++; console.l
 
 // ---------- Fichiers lus sans bibliothèque ----------
 // Texte des pages d'un PDF : flux décompressés, chaînes hexadécimales des Tj décodées en WinAnsi
-function pdfText(buf) {
+function pdfText(buf, brut = false) {
   const s = buf.toString('latin1'), out = [];
   for (const m of s.matchAll(/stream\n([\s\S]*?)\nendstream/g)) {
     let data = Buffer.from(m[1], 'latin1');
     try { data = zlib.inflateSync(data); } catch { continue; }
     const t = data.toString('latin1');
+    if (brut) { if (/ cm \//.test(t)) out.push(t); continue; }
     for (const h of t.matchAll(/<([0-9a-f]+)> Tj/g)) out.push(Buffer.from(h[1], 'hex').toString('latin1'));
   }
   return out.join('\n');
@@ -82,7 +83,7 @@ const devices = new Map([
   ['clim', { cfg: { id: 'clim', name: 'Climatiseur salle 1', type: 'ac', room: 'Salle 1' } }],
   ['lampe', { cfg: { id: 'lampe', name: 'Lampe couloir', type: 'light', room: 'Couloir' } }]
 ]);
-const identity = (site) => ({ name: 'Lycée Ibrahima Sarr', address: 'Rue 10, Dakar', phone: '+221 33 800 00 00', logo: { type: 'png', data: png(40, 20, 6, 4).toString('base64') },
+const identity = (site) => ({ name: 'Lycée Ibrahima Sarr', clientId: 'CL-0042', address: 'Rue 10, Dakar', phone: '+221 33 800 00 00', logo: { type: 'png', data: png(40, 20, 6, 4).toString('base64') },
   hours: 'lun.–ven. 08:00–17:00', plan: 'Domestique, tranche 2', price: '117 FCFA par kWh', counts: { devices: 2, cameras: 3, alarms: 1, terminals: 0 }, site });
 const mk = (opts = {}) => new Economies({ config: { currency: 'FCFA', tariffPerKwh: 100 }, file: join(mkdtempSync(join(tmpdir(), 'yax-rap-')), 'eco.json'), store: { history: () => [] },
   devices: () => devices, isOffHours: () => false, identity, ...opts });
@@ -119,7 +120,11 @@ check('PDF du bilan : nom du site, adresse et téléphone', pt.includes('Lycée 
 check('PDF du bilan : titre, période et repères', pt.includes('Bilan énergie · décembre 2026') && /du 1er au 16 décembre 2026 \(mois en cours\)/.test(pt) && pt.includes('Domestique, tranche 2') && pt.includes('3 caméras') && pt.includes('1 centrale'));
 check('PDF du bilan : terminaux à zéro non affichés', !pt.includes("Terminaux d'accès"));
 check('PDF du bilan : interprétation, courbes et détail', pt.includes('Interprétation') && pt.includes('Consommation par jour') && pt.includes('Consommation cumulée du mois') && pt.includes('Détail par équipement') && pt.includes('Courant électrique'), pt.slice(0, 200));
-check('PDF du bilan : logo inclus', /\/Subtype \/Image/.test(pdf.toString('latin1')));
+check('PDF du bilan : ID client', pt.includes('ID client : CL-0042'));
+{ // place des images : « w 0 0 h x y cm » de la première page
+  const poses = [...pdfText(pdf, true).matchAll(/([\d.]+) 0 0 ([\d.]+) ([\d.]+) ([\d.]+) cm/g)].map((x) => x.slice(1).map(Number)).sort((a, b) => a[2] - b[2]);
+  check('PDF du bilan : logo du client contre la marge gauche, logo Yaxaanaal contre la marge droite', poses.length === 2 && poses[0][2] === 42 && Math.abs(poses[1][2] + poses[1][0] - (595.28 - 42)) < 0.2, poses);
+}
 check('PDF du bilan : pied de page avec pagination', /Page 1 sur \d/.test(pt));
 check('PDF du bilan : aucune adresse IP', !/\d+\.\d+\.\d+\.\d+/.test(pt));
 
@@ -133,7 +138,7 @@ check('classeur : graphiques natifs (jour, cumul, équipements)', charts.length 
 const c1 = xl['xl/charts/chart1.xml'].toString();
 check('graphique : données liées à la feuille « Par jour » avec valeurs en cache', /Par jour'!\$B\$\d+:\$B\$\d+/.test(c1) && /<c:pt idx="0"><c:v>/.test(c1) && c1.includes('<c:barChart>'));
 check('graphique : courbe cumulée du mois précédent', xl['xl/charts/chart2.xml'].toString().includes('<c:lineChart>') && xl['xl/charts/chart2.xml'].toString().includes('Cumul du mois précédent'));
-check('classeur : logo, dessin et liens', Boolean(xl['xl/media/image1.png']) && Boolean(xl['xl/drawings/drawing1.xml']) && /drawing1\.xml/.test(xl['xl/worksheets/_rels/sheet1.xml.rels'].toString()) && sheet1.includes('<drawing r:id="rId1"/>'));
+check('classeur : logo, dessin et liens', Boolean(xl['xl/media/image1.png']) && Boolean(xl['xl/media/image2.png']) && Boolean(xl['xl/drawings/drawing1.xml']) && /drawing1\.xml/.test(xl['xl/worksheets/_rels/sheet1.xml.rels'].toString()) && sheet1.includes('<drawing r:id="rId1"/>'));
 check('classeur : feuilles de données gardées', ['Bilan', 'Équipements', 'Par jour', 'Méthode'].every((n) => xl['xl/workbook.xml'].toString().includes(`name="${n}"`)));
 check('classeur : cumul ajouté à « Par jour »', xl['xl/worksheets/sheet4.xml'] && /Cumul du mois \(kWh\)/.test(Object.values(xl).map((b) => b.toString('latin1')).join('')));
 const xmlOk = Object.entries(xl).filter(([n]) => n.endsWith('.xml') || n.endsWith('.rels')).every(([, b]) => { const s = b.toString(); return (s.match(/<[a-zA-Z]/g) || []).length > 0 && !/undefined|NaN|\[object/.test(s); });

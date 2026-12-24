@@ -142,6 +142,16 @@ silence), `cameras`, `alarme`, `acces`. `status` : `ok`, `warn`, `bad`. Résulta
 - Vue du compteur : `phaseCount` (1 ou 3), `phases` d'une ou trois lignes, déséquilibre `null` en monophasé. Vue complète seulement :
   `brand` (« Shelly »), `modelLabel` (« Pro 3EM »), `protocol` (« HTTP », « WebSocket par Internet », « HTTP par boîtier de site »).
 - Rapports, délestage, abonnement, factures et alertes marchent de même en monophasé. Simulateur : profils `em1` et `pm`.
+- Détail par phase (24 déc. 2026) : chaque tranche de 10 min garde `ph: [[kW, V, A], …]`, moyennes de la tranche, une ou trois entrées,
+  `null` pour une mesure absente. `GET /api/meters/:id/curve` : `points[].phases` = `[{ kw, v, a }, …]`, ou `null` pour une tranche plus
+  ancienne ou d'un autre type. Rien n'est reconstruit. L'export CSV du compteur ajoute ces colonnes à la fin ; le rapport du mois a une section
+  et une feuille par phase.
+- Écran : le type est à choisir à l'ajout, sans choix d'office.
+- Données au pas demandé (24 déc. 2026, `service/compteur-export.js`) : `GET /api/meters/:id/export.csv|export.xlsx?from=&to=&step=` et `report.xlsx?month=&step=`
+  (gestionnaire). `step` : minutes, multiple de 5 jusqu'à 1 440, ou `1d` à `31d` ; sinon 400. Sans `step`, `export.csv` et `report.xlsx` sont inchangés.
+  Multiple de 10 min ou jours : tranches de 10 min. Autres pas : tranches de 5 min (`data/compteurs/<id>.5min.jsonl`, 400 jours), gardées depuis cette version.
+  Aucune ligne pour une tranche non mesurée ; aucune mesure sur la période : 409 avec la raison. Colonnes ajoutées avec `step` : fin de la tranche et part mesurée.
+- Vue complète du compteur : `since` et `fineSince`, première tranche de 10 min et de 5 min gardées (`null` sans mesure). Jamais sur la supervision.
 
 ## 8. Production solaire
 
@@ -178,6 +188,8 @@ Modules avec `light:N` (variateur) ou `cover:N` (volet). Ajout par `POST /api/de
 
 ## 10. Site : ville et type ; interface par défaut
 
+- `POST /api/settings { site, clientId? }` (`manage`) : référence du client, 30 signes au plus (lettres, chiffres, espace et ponctuation simple, 400 sinon),
+  vide pour la retirer. Rendue par `GET /api/config` en vue complète seulement, jamais à la supervision ni sans session. En tête des rapports.
 - `POST /api/settings { site, city?, kind? }` (`manage`) : `city` de 60 caractères au plus ; `kind` : `residential` (« Résidentiel »),
   `professional` (« Professionnel »), `public` (« Établissement public ») ou `null`. `GET /api/config` : `sites[].city`, `sites[].kind`, `sites[].kindLabel`.
 - `POST /api/settings { ui }` (`admin`) : `home`, `nexus`, `business` ou `null`. `GET /api/config` : `ui`. C'est l'interface d'un poste qui n'a

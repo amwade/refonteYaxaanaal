@@ -8,9 +8,15 @@ const { loadImage } = require('../../../core/pdf');
 const LOGO_MAX = 500 * 1024;
 // Interfaces proposées à un poste qui n'a encore rien choisi (config.ui) ; null : celle de la page
 const UIS = ['home', 'nexus', 'business'];
-// Adresse, téléphone, ville et type (facultatifs) : texte simple, vide pour effacer
+// ID client, adresse, téléphone, ville et type (facultatifs) : texte simple, vide pour effacer
 function checkIdentity(b, httpError) {
   const out = {};
+  if ('clientId' in b) {
+    if (b.clientId !== null && typeof b.clientId !== 'string') throw httpError(400, 'ID client invalide');
+    const v = String(b.clientId ?? '').trim().replace(/\s+/g, ' ');
+    if (v && !/^[\p{L}\d][\p{L}\d ._/-]{0,29}$/u.test(v)) throw httpError(400, 'ID client invalide (lettres, chiffres, espaces, . _ / - ; 30 signes au plus)');
+    out.clientId = v;
+  }
   if ('address' in b) {
     const v = String(b.address || '').trim().replace(/\s+/g, ' ');
     if (v.length > 160) throw httpError(400, "Adresse trop longue (160 caractères au plus)");
@@ -83,6 +89,7 @@ app.checkLocalSite = function checkLocalSite(id, b) {
     if (tariff !== undefined && (st.tariffPerKwh ?? null) !== tariff) { st.tariffPerKwh = tariff; changed.push('tarif du kWh'); }
     if (plan !== undefined && JSON.stringify(st.tariffPlan ?? null) !== JSON.stringify(plan)) { st.tariffPlan = plan; changed.push('abonnement Senelec'); }
     if (objective !== undefined && (st.objectiveKwh ?? null) !== objective) { st.objectiveKwh = objective; changed.push('objectif du mois'); }
+    if (ident.clientId !== undefined && (st.clientId || '') !== ident.clientId) { st.clientId = ident.clientId; changed.push('ID client'); }
     if (ident.address !== undefined && (st.address || '') !== ident.address) { st.address = ident.address; changed.push('adresse'); }
     if (ident.phone !== undefined && (st.phone || '') !== ident.phone) { st.phone = ident.phone; changed.push('téléphone'); }
     if (ident.city !== undefined && (st.city || '') !== ident.city) { st.city = ident.city; changed.push('ville'); }
@@ -96,7 +103,7 @@ app.applySiteSettings = function applySiteSettings(b, by) {
   if (target && !app.localSites.raw(target)) throw app.httpError(400, 'Site inconnu');
   if (target) {
     const own = {}, rest = {};
-    for (const [k, v] of Object.entries(b)) if (k !== 'site') (['siteName', 'occupancy', 'week', 'tariffPerKwh', 'tariffPlan', 'objectiveKwh', 'address', 'phone', 'city', 'kind'].includes(k) ? own : rest)[k] = v;
+    for (const [k, v] of Object.entries(b)) if (k !== 'site') (['siteName', 'occupancy', 'week', 'tariffPerKwh', 'tariffPlan', 'objectiveKwh', 'clientId', 'address', 'phone', 'city', 'kind'].includes(k) ? own : rest)[k] = v;
     const chk = app.checkLocalSite(target, own); // erreur ici : rien n'est écrit
     if (Object.keys(rest).length) app.applySiteSettings(rest, by); // monnaie, courant : réglages de la passerelle
     const changed = chk.apply();
@@ -118,6 +125,7 @@ app.applySiteSettings = function applySiteSettings(b, by) {
   if ('objectiveKwh' in b) next.objectiveKwh = checkObjective(b.objectiveKwh);
   if ('tariffPlan' in b) next.tariffPlan = tarifs.checkPlan(b.tariffPlan);
   const ident = checkIdentity(b, app.httpError);
+  if (ident.clientId !== undefined) next.clientId = ident.clientId;
   if (ident.address !== undefined) next.siteAddress = ident.address;
   if (ident.phone !== undefined) next.sitePhone = ident.phone;
   if (ident.city !== undefined) next.siteCity = ident.city;
@@ -145,8 +153,8 @@ app.applySiteSettings = function applySiteSettings(b, by) {
     if (JSON.stringify(app.calendar.cal.week) !== JSON.stringify(next.week)) { app.calendar.setWeek(next.week); changed.push("horaires d'ouverture"); }
     delete next.week;
   }
-  const LABEL = { siteAddress: 'adresse', sitePhone: 'téléphone', siteName: 'nom du site', occupancy: "horaires d'occupation", tariffPerKwh: 'tarif du kWh', objectiveKwh: 'objectif du mois', tariffPlan: 'abonnement Senelec', currency: 'monnaie', power: 'courant électrique', siteCity: 'ville', siteKind: 'type du site', ui: 'interface par défaut' };
-  for (const [k, v] of Object.entries(next)) if (JSON.stringify(app.config[k] ?? (k === 'siteAddress' || k === 'sitePhone' || k === 'siteCity' ? '' : null)) !== JSON.stringify(v)) { app.config[k] = v; changed.push(LABEL[k]); }
+  const LABEL = { clientId: 'ID client', siteAddress: 'adresse', sitePhone: 'téléphone', siteName: 'nom du site', occupancy: "horaires d'occupation", tariffPerKwh: 'tarif du kWh', objectiveKwh: 'objectif du mois', tariffPlan: 'abonnement Senelec', currency: 'monnaie', power: 'courant électrique', siteCity: 'ville', siteKind: 'type du site', ui: 'interface par défaut' };
+  for (const [k, v] of Object.entries(next)) if (JSON.stringify(app.config[k] ?? (k === 'clientId' || k === 'siteAddress' || k === 'sitePhone' || k === 'siteCity' ? '' : null)) !== JSON.stringify(v)) { app.config[k] = v; changed.push(LABEL[k]); }
   if (!changed.length) return;
   app.saveConfig();
   app.objectiveChanged();
@@ -157,13 +165,16 @@ app.applySiteSettings = function applySiteSettings(b, by) {
 exports.demarrer = (app) => {
 ;
 // Objectif réglé : progression et alertes recalculées sans attendre
-// En-tête des rapports : identité et repères d'un site (site null avec plusieurs sites : ensemble, sans adresse ni logo)
+// En-tête des rapports : identité et repères d'un site (site null avec plusieurs sites : ensemble, sans adresse ; ID client et logo seulement si tous les sites ont le même)
 app.siteIdentity = function siteIdentity(site) {
   const ls = app.localSites, all = ls.list();
   const one = site || (all.length > 1 ? null : all[0].id);
   const count = (list) => (list || []).filter((cfg) => !one || ls.of(cfg) === one).length;
   const counts = { devices: count(app.config.devices), cameras: count(app.config.cameras), alarms: count(app.config.alarms), terminals: count(app.config.accessTerminals) };
-  if (!one) return { name: all.map((s) => s.name).join(' · '), address: '', phone: '', logo: null, hours: '', plan: '', price: '', counts };
+  if (!one) {
+    const ids = all.map((s) => ls.identity(s.id)), commun = (f) => (ids.every((x) => f(x) === f(ids[0])) ? ids[0] : null);
+    return { name: all.map((s) => s.name).join(' · '), clientId: commun((x) => x.clientId)?.clientId || '', address: '', phone: '', logo: commun((x) => x.logo?.data)?.logo || null, hours: '', plan: '', price: '', counts };
+  }
   const info = ls.tariffInfo(one), price = ls.tariff(one), cur = app.config.currency || 'FCFA';
   return { name: ls.name(one), ...ls.identity(one), hours: ls.calendar(one).publicView().weekText, plan: info ? info.text : '',
     price: price != null ? `${Number(price).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} ${cur} par kWh` : '', counts };

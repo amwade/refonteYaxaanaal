@@ -9,3 +9,7 @@
 td.nom-long{white-space:normal;min-width:150px}
 .choix-priorite{min-width:150px}
 .mode-delestage .setting-row{flex-wrap:nowrap}.mode-delestage .setting-row>div:first-child{flex:1 1 0}
+
+/* Courbes du compteur : mêmes couleurs de phase que les cartes du compteur principal */
+.courbes-compteur{--phase-0:#16a6a0;--phase-1:#528fe8;--phase-2:#a3bd56}
+.courbes-mesure{margin-bottom:12px}

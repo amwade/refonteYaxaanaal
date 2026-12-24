@@ -53,6 +53,7 @@ try {
   check('seuils retirés', r.status === 200 && r.body.contract.pfMin === null, r.text);
   r = await call(null, 'GET', `/meters/${id}/curve?hours=24&vue=supervision`);
   check('courbe : lecture libre, points par tranche de 10 min', r.status === 200 && r.body.hours === 24 && Array.isArray(r.body.points) && sansIp(r) && sansSecret(r), r.text.slice(0, 200));
+  check('courbe : chaque point a son détail par phase, ou null', r.body.points.length > 0 && r.body.points.every((x) => x.phases === null || (x.phases.length === 3 && ['kw', 'v', 'a'].every((k) => k in x.phases[0]))), r.body.points.at(-1));
   r = await call(null, 'GET', `/meters/${id}/profile?days=30`);
   check('profil par heure : 24 heures', r.status === 200 && r.body.hours.length === 24, r.text.slice(0, 200));
   r = await call(null, 'GET', `/meters/${id}/export.csv`);
@@ -60,9 +61,22 @@ try {
   r = await call(oper, 'GET', `/meters/${id}/export.csv`);
   check('CSV opérateur : 403', r.status === 403, r.status);
   r = await call(gest, 'GET', `/meters/${id}/export.csv?from=${Date.now() - 86400000}&to=${Date.now()}`);
-  check('CSV gestionnaire : en-tête français et séparateur « ; »', r.status === 200 && /Début de la tranche;Puissance moyenne \(kW\)/.test(r.text), r.text.slice(0, 120));
+  check('CSV gestionnaire : en-tête français et séparateur « ; »', r.status === 200 && /Début de la tranche;Puissance moyenne \(kW\)/.test(r.text) && r.text.includes(';Puissance L1 (kW);Tension L1 (V);Courant L1 (A);Puissance L2 (kW)'), r.text.slice(0, 120));
   r = await call(gest, 'GET', `/meters/${id}/export.csv?from=0&to=${Date.now()}`);
   check('CSV : période de plus de 400 jours refusée', r.status === 400, r.status);
+  // Données au pas demandé. Un banc neuf n'a pas encore de tranche fermée : fichier, ou refus qui dit pourquoi
+  const periode = `from=${Date.now() - 86400000}&to=${Date.now()}`, servi = (x) => x.status === 200 || (x.status === 409 && /mesure/.test(x.body?.error || ''));
+  for (const [nom, sess, attendu] of [['sans session', null, 401], ['opérateur', oper, 403]]) { r = await call(sess, 'GET', `/meters/${id}/export.xlsx?${periode}&step=15`); check(`Excel des données ${nom} : ${attendu}`, r.status === attendu, r.status); }
+  for (const pas of ['5', '15', '60', '1d', '120', '3d']) { r = await call(gest, 'GET', `/meters/${id}/export.csv?${periode}&step=${pas}`); check(`CSV au pas « ${pas} » : accepté`, servi(r), r.text.slice(0, 160)); }
+  for (const pas of ['7', '2000', '40d', 'abc']) { r = await call(gest, 'GET', `/meters/${id}/export.csv?${periode}&step=${pas}`); check(`pas « ${pas} » refusé (400)`, r.status === 400 && /multiple de 5 minutes/.test(r.body.error), r.text.slice(0, 160)); }
+  r = await call(gest, 'GET', `/meters/${id}/export.xlsx?${periode}&step=60`);
+  check('Excel des données : accepté', servi(r), r.status);
+  r = await call(gest, 'GET', `/meters/${id}/report.xlsx?step=15`);
+  check('classeur du mois avec sa feuille au pas demandé', r.status === 200 && r.text.startsWith('PK') && r.text.includes('xl/worksheets/sheet5.xml'), r.status);
+  r = await call(gest, 'GET', '/meters');
+  check('gestionnaire : depuis quand les mesures existent', r.body.every((x) => 'since' in x && 'fineSince' in x), r.text.slice(0, 200));
+  r = await call(null, 'GET', '/meters');
+  check('supervision : sans ces dates', r.body.every((x) => !('since' in x) && !('fineSince' in x)), r.text.slice(0, 200));
   r = await call(admin, 'POST', '/meters', { host: '127.0.0.1:8295' });
   check('un seul compteur général par site (409)', r.status === 409 && /déjà un compteur/.test(r.body.error), r.text);
   r = await call(admin, 'POST', '/devices', { host: '127.0.0.1:8294', name: 'x', type: 'other' });

@@ -6,8 +6,8 @@ exports.config = async (app, ctx) => {
   const { res, parts, M, full } = ctx;
   if (parts[1] === 'config' && M === 'GET') {
     const cfg = app.siteConfig();
-    // Adresse, téléphone et logo ne servent qu'au back-office (en-tête des rapports) : jamais dans la vue réduite
-    if (!full) cfg.sites = cfg.sites.map(({ address, phone, hasLogo, ...rest }) => rest);
+    // ID client, adresse, téléphone et logo ne servent qu'au back-office (en-tête des rapports) : jamais dans la vue réduite
+    if (!full) cfg.sites = cfg.sites.map(({ clientId, address, phone, hasLogo, ...rest }) => rest);
     return app.send(res, 200, cfg);
   }
   return SUIVANT;

@@ -3,6 +3,7 @@
 const { MAIN: MAIN_SITE } = require('../../sites/service/sites-locaux');
 const { SUIVANT } = require('../../../core/controller/suivant');
 const { checkPhases, phasesOf, readStatus } = require('../service/compteurs');
+const { parseStep } = require('../service/compteur-export');
 
 // Relevé d'essai : la mesure doit correspondre au nombre de phases choisi, sinon 422 et rien n'est changé
 async function checkMeasure(app, client, phases) {
@@ -78,17 +79,18 @@ exports.compteurs = async (app, ctx) => {
     }
     if (!id || !app.meters.has(id)) return send(404, { error: 'Compteur inconnu' });
     const cfg = app.meters.cfg(id);
-    if (action === 'export.csv' && !parts[4] && M === 'GET') {
+    const step = url.searchParams.get('step');
+    if ((action === 'export.csv' || action === 'export.xlsx') && !parts[4] && M === 'GET') {
       if (!can('manage')) return refuse('manage');
       const par = (k) => (url.searchParams.has(k) && Number.isFinite(Number(url.searchParams.get(k))) ? Number(url.searchParams.get(k)) : null);
       const to = par('to') ?? Date.now(), from = par('from') ?? to - 30 * 86400000;
       if (!(from < to) || to - from > 400 * 86400000) return send(400, { error: 'Période invalide (400 jours au plus)' });
-      const f = app.meterCsv(id, from, to);
+      const xlsx = action === 'export.xlsx', f = app.meterDataFile(id, { from, to, step: step || xlsx ? parseStep(step || '60') : null }, xlsx ? 'xlsx' : 'csv');
       return app.send(res, 200, f.buffer, f.type, { 'Content-Disposition': `attachment; filename="${f.name}"`, ...app.NO_STORE });
     }
     if ((action === 'report.pdf' || action === 'report.xlsx') && !parts[4] && M === 'GET') {
       if (!can('manage')) return refuse('manage');
-      const f = app.meterReportFile(id, url.searchParams.get('month') || `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`, action === 'report.pdf' ? 'pdf' : 'xlsx');
+      const f = app.meterReportFile(id, url.searchParams.get('month') || `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`, action === 'report.pdf' ? 'pdf' : 'xlsx', Date.now(), step ? parseStep(step) : null);
       return app.send(res, 200, f.buffer, f.type, { 'Content-Disposition': `attachment; filename="${f.name}"`, ...app.NO_STORE });
     }
     if (action === 'invoices') {

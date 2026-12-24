@@ -26,8 +26,8 @@ function choisir(ev) {
 </script>
 
 <template>
-  <div class="field"><b class="adm-libelle">Logo</b>
-    <img v-if="site.hasLogo" :src="image" alt="Logo du site" class="adm-logo"><span v-else class="small">Aucun logo : l'en-tête des rapports n'en montre pas.</span>
+  <div class="field"><b class="adm-libelle">Logo du client</b>
+    <img v-if="site.hasLogo" :src="image" alt="Logo du site" class="adm-logo"><span v-else class="small">Aucun logo : la gauche de l'en-tête des rapports reste vide.</span>
     <div class="rang"><Bouton ico="upload" :occupe="occupe" @click="champ.click()">{{ site.hasLogo ? 'Remplacer le logo' : 'Ajouter un logo' }}</Bouton><Bouton v-if="site.hasLogo" ico="trash" :occupe="occupe" @click="faire(() => del(avecSite('/site-logo', site.id)), 'Logo retiré')">Retirer le logo</Bouton></div>
     <input ref="champ" type="file" accept="image/png,image/jpeg" hidden aria-label="Image du logo" @change="choisir">
     <small class="aide">PNG ou JPEG, 500 Ko au plus, de préférence sur fond transparent ou blanc. Enregistré tout de suite.</small>

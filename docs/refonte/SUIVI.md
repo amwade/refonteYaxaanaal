@@ -77,7 +77,7 @@ lignes de journal déjà écrites gardent l'ancien texte.
 ## Écarts à la maquette, justifiés
 - Les fonctions absentes de la maquette sont sous ses blocs, avec ses composants ; des tableaux ont des colonnes en plus.
 - Armement d'une alarme : la fenêtre demande le mode et le code (la maquette n'a qu'une confirmation).
-- Supervision : lecture seule, sauf relais, sorties de centrale et porte maintenue avec une session. Ni nom de personne, ni
+- Supervision : lecture seule, sans aucune commande, même avec une session (24 déc. 2026). Ni nom de personne, ni
   adresse, ni marque de module ou de caméra (la maquette montre les marques ; règle du projet).
 - « Solaire » et « Interventions » gardent le libellé « projet » de la maquette, avec un service limité (CONTRATS.md § 3 et 8).
 - Control Center : les grandes icônes de la vue d'ensemble de la sécurité sont masquées (elles couvraient le menu du compte).
@@ -133,7 +133,33 @@ Demande de l'utilisateur : exactement les pages du dossier `Login_Horizon/`, pou
 - Captures : `captures/connexion-*.png`. Essai : `frontend/tests/horizon.mjs` (49).
 - Retour arrière : revenir à `3c06295` pour `frontend/` ; aucune donnée à migrer.
 
+## Guides d'utilisation par profil (24 déc. 2026)
+Demande de l'utilisateur. `docs/guides/` : cinq guides (supervision, opérateur, gestionnaire de site, administrateur, super administrateur de la
+console) en HTML et PDF, `index.html` pour choisir. Textes dans `contenu/*.md` (parties communes écrites une fois ; lignes `@admin` et `@autres`),
+captures du banc dans `img/`, assemblage par `generer.mjs`. Chaque libellé cité a été retrouvé dans `frontend/src`. `docs/guide-utilisateur/` décrit
+l'ancienne interface : à ne plus remettre à un client.
+
+## Rapports, type de compteur, supervision et couleurs (24 déc. 2026)
+Quatre demandes de l'utilisateur.
+- **En-tête des rapports** (PDF et Excel) : logo du client à gauche, logo de Yaxaanaal à droite (`backend/core/logo-yaxaanaal.png`), au centre le nom du site,
+  l'ID client (nouveau champ de *Paramètres du site*), l'adresse et le téléphone. Un nom de site trop long est coupé dans le pied de page.
+- **Compteur principal** : type *Monophasé* ou *Triphasé* à choisir à l'ajout (obligatoire). Courbes de puissance, de puissance par phase, de tension et de courant sur
+  24 heures et 7 jours, tableau par phase, section et feuille par phase du rapport, colonnes de l'export CSV. Le détail par phase s'enregistre à partir de cette version :
+  les mesures plus anciennes n'en ont pas, et l'écran le dit.
+- **Supervision** : tous les équipements avec leur interrupteur et leur état, sans clic possible, avec ou sans session. Les commandes que la supervision
+  offrait à un poste connecté (interrupteurs, « Éteindre », intensité et volets, sorties de centrale et de caméra, porte maintenue) sont dans l'espace client seulement.
+  Les routes du serveur n'ont pas changé.
+- **Couleurs** : *Inactif* en gris, *Actif* et *En ligne* en vert, *Hors ligne* et *Actif hors horaires* en orange, dans les trois présentations.
+- Vu sur le banc (compteurs triphasé et monophasé simulés, 1440, 375 et 320 px). PDF relus en image ; classeur vu dans l'aperçu de macOS.
+- **Données du compteur au pas choisi** (même jour, cinquième demande) : bloc *Données du compteur principal* de *Rapports et exports*, 5 min, 10 min, 15 min, 1 heure, 1 jour
+  ou à définir, en Excel et en CSV ; le classeur du rapport du mois a une feuille *Mesures* au même pas. Les 5 et 15 min demandent un détail que la passerelle ne gardait pas :
+  il s'enregistre à partir de cette version, à côté des tranches de 10 min dont dépendent puissance maximale, dépassements et factures. CSV sans pas identique octet pour octet à
+  l'ancien sur l'historique du banc. 400 jours à 5 min : CSV en 0,5 s, Excel en 1 s sur ce Mac. Essais `backend/tests/unite/compteur-export.mjs`. Non vérifié : Excel lui-même,
+  un vrai compteur, la durée sur un petit boîtier.
+- Retour arrière : revenir à `c032bec` ; l'ancien code ignore `ph`, `clientId` et les fichiers `.5min.jsonl`.
+
 ## Non vérifié
+- Rapports : Excel lui-même, impression, vrai logo d'un client. Détail par phase : un vrai compteur, monophasé ou triphasé.
 - Pages de connexion : vrai téléphone et clavier virtuel, Safari, Firefox, envoi réel du code par e-mail.
 - Vrai matériel (modules, compteur, caméras, centrale, terminaux), vrai téléphone, Safari et Firefox, lecteur d'écran.
 - Envois réels par Telegram et par e-mail, HTTPS derrière un vrai relais, serveur en ligne, installation sous Linux (seuls les essais y ont tourné).

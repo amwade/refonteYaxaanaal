@@ -95,7 +95,7 @@ s'il est refusé, s'arrêter (`docs/verification-materiel.md`, *Avant de commenc
 | Module sur le réseau local | *Domotique et énergie → Ajouter un module* (recherche sur le réseau) | Puissance et état affichés ; allumer et éteindre un équipement avec l'accord du client |
 | Module par Internet | *Ajouter un module → Par Internet*, puis l'outil de raccordement (`node backend/tools/raccordement.js`, § 23) sur un PC du site | L'état « En attente de raccordement » disparaît quand le module se connecte ; commande reçue par la liaison ; arrêts copiés dans le module si le client le veut |
 | Capteurs Bluetooth | *Capteurs → Rechercher* après l'association dans l'interface du module | Valeurs et pile affichées |
-| Compteur général | *Compteur général* ; puissance souscrite et heures de pointe saisies d'après la facture | Mesures cohérentes avec le compteur du fournisseur. Les heures de pointe 19 h à 23 h proposées ne sont pas vérifiées |
+| Compteur principal | *Compteur principal* : type monophasé ou triphasé choisi d'après l'arrivée électrique ; puissance souscrite et heures de pointe saisies d'après la facture | Mesures cohérentes avec le compteur du fournisseur. Les heures de pointe 19 h à 23 h proposées ne sont pas vérifiées |
 | Caméra | *Vidéosurveillance → Ajouter une caméra* | Image fixe, puis vidéo en direct |
 | Centrale d'alarme | *Alarme → Ajouter une centrale* | État des partitions et des zones ; code de commande défini (4 à 8 chiffres) |
 | Terminal d'accès | *Contrôle d'accès → Ajouter un terminal* | Passage relevé dans le journal |
@@ -153,7 +153,7 @@ une fois par type d'installation (§ 18).
 - les identifiants de chaque compte, chacun à son titulaire ;
 - les 10 codes de secours de l'administrateur et la phrase de sauvegarde ;
 - l'adresse du back-office et de la supervision, et celle de l'installation de l'autorité ;
-- le guide utilisateur (`docs/guide-utilisateur`) ;
+- le guide de chaque profil (`docs/guides`, PDF : supervision, opérateur, gestionnaire de site, administrateur) ;
 - la fiche de l'annexe, remplie, **sans** mot de passe.
 
 À faire le jour même :

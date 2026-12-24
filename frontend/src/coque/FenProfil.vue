@@ -18,7 +18,7 @@ const partir = () => { fermer(); seDeconnecter(); };
       <button type="button" class="profile-option" @click="ouvrir('mon-compte')"><strong>Mes informations personnelles</strong><small>Nom, adresse e-mail, double authentification</small></button>
       <button v-if="!u.support" type="button" class="profile-option" @click="ouvrir('mon-compte', { etape: 'passe' })"><strong>Modifier mon mot de passe</strong><small>Vos autres sessions seront fermées</small></button>
     </template>
-    <a v-if="!u" class="profile-option" href="/connexion"><strong>Se connecter</strong><small>Commandes, alertes et réglages selon votre rôle</small></a>
+    <a v-if="!u" class="profile-option" href="/connexion"><strong>Se connecter</strong><small>Alertes ici, commandes et réglages dans l’espace client, selon votre rôle</small></a>
     <button v-else type="button" class="profile-option" @click="partir"><strong>Se déconnecter</strong><small>{{ u.username }}</small></button>
     <template #actions><Bouton @click="fermer">Fermer</Bouton></template>
   </Fenetre>

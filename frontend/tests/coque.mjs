@@ -41,11 +41,13 @@ e.fermer();
 
 e = await ouvrir({ app: 'supervision' });
 check('supervision sans session : cinq menus, lecture seule', menus(e) === 'Tableau de bord|Sites et espaces|Domotique|Énergie|Sécurité' && e.texte('.context-line').includes('Supervision · lecture seule'), menus(e));
-check('supervision sans session : ni cloche, ni interrupteur, ni alerte demandée', !e.$('.icon-btn') && !e.$('.switch') && !e.appels.some((a) => ['/alerts', '/events', '/scenes'].includes(a.chemin)));
+check('supervision sans session : tous les équipements avec leur interrupteur témoin', e.$$('.device').length === 4 && e.$$('.device .switch.temoin').length === 4 && !e.$('button.switch'), e.$$('.device').length);
+check('supervision sans session : ni cloche, ni alerte demandée', !e.$('.icon-btn') && !e.appels.some((a) => ['/alerts', '/events', '/scenes'].includes(a.chemin)));
 check('supervision : vue réduite demandée partout', e.appels.length > 5 && !e.erreurs.length, e.erreurs);
 e.fermer();
 
 e = await ouvrir({ app: 'supervision', role: 'admin' });
+check('supervision avec session : toujours en lecture seule', e.texte('.context-line').includes('Supervision · lecture seule') && e.$$('.device .switch.temoin').length === 4 && !e.$('button.switch') && !e.texte().includes('Commandes locales'), e.texte('.context-line'));
 check('supervision avec session d\'administrateur : le profil dit son rôle, les menus restent ceux de l\'opérateur', e.texte('.profile').includes('Administrateur') && !menus(e).includes('Administration'), [e.texte('.profile'), menus(e)]);
 e.fermer();
 

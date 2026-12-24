@@ -19,8 +19,8 @@ const appareils = computed(() => centrales.value.flatMap((a) => (a.devices || []
 </script>
 
 <template>
-  <template v-if="sorties.length"><SectionTitre titre="Sorties de la centrale"><span v-if="droits.operer" class="small">Le code de la centrale est demandé.</span></SectionTitre>
-    <Panneau><LigneReglage v-for="r in sorties" :key="cleRelais('alarm', r.id, r.sub)" :titre="r.label" :texte="cap1(r.texte)"><Interrupteur v-if="droits.operer" :actif="r.on === true" :libelle="`Sortie ${r.label}`" :disabled="r.bloque" :occupe="enCours.has(cleRelais('alarm', r.id, r.sub))" @basculer="basculer(r)" /></LigneReglage></Panneau></template>
+  <template v-if="sorties.length"><SectionTitre titre="Sorties de la centrale"><span v-if="droits.commander" class="small">Le code de la centrale est demandé.</span></SectionTitre>
+    <Panneau><LigneReglage v-for="r in sorties" :key="cleRelais('alarm', r.id, r.sub)" :titre="r.label" :texte="cap1(r.texte)"><Interrupteur :actif="r.on === true" :libelle="`Sortie ${r.label}`" :disabled="r.bloque" :occupe="enCours.has(cleRelais('alarm', r.id, r.sub))" @basculer="basculer(r)" /></LigneReglage></Panneau></template>
   <template v-if="appareils.length"><SectionTitre titre="Périphériques" />
     <Tableau titre="Périphériques de la centrale" :cols="['Périphérique', 'Type', 'État', { t: 'Pile', droite: true }]" :nombre="appareils.length"><tr v-for="({ d, a, etat }, i) in appareils" :key="i"><td class="sec-nom">{{ d.name }}<small v-if="plusieurs" class="small sec-sous">{{ a.name }}</small></td><td>{{ d.kind }}</td><td :class="{ warn: etat }">{{ etat || 'Normal' }}</td><td class="droite">{{ d.battery != null ? `${nf(d.battery)} %` : '–' }}</td></tr></Tableau></template>
 </template>

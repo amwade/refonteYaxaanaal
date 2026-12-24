@@ -1,18 +1,17 @@
-<!-- Équipements (fonctions devicesPage et lectureDevices) : filtres, liste (d'un bloc ou groupée par lieu) ; dessous, les totaux par espace -->
+<!-- Équipements (fonction devicesPage) : filtres, liste (d'un bloc ou groupée par lieu) ; dessous, les totaux par espace -->
 <script setup>
 import { computed, ref, watch } from 'vue';
 import Bouton from '../../ui/Bouton.vue';
 import Entete from '../../ui/Entete.vue';
 import Etat from '../../ui/Etat.vue';
 import SectionTitre from '../../ui/SectionTitre.vue';
-import Tableau from '../../ui/Tableau.vue';
 import { ouvrir } from '../../ui/fenetres.js';
-import { aller, parametre } from '../../coque/navigation.js';
+import { parametre } from '../../coque/navigation.js';
 import { SUPERVISION } from '../../etat/api.js';
 import { S, capteurs, compteur, equipements } from '../../etat/donnees.js';
 import { choix, garderChoix } from '../../etat/magasin.js';
-import { attendRaccordement, batimentChoisi, batimentDe, batiments, clePiece, consomme, dansBatiment, pieceDe, enMarche, etatCapteur, etatLong, horsHorairesMaintenant, lieu, lieuCourt, mesureCapteur, parLieu, pieces, plusieursBatiments, protocole } from '../../etat/equipements.js';
-import { droits, niveau } from '../../etat/session.js';
+import { attendRaccordement, batimentChoisi, batimentDe, batiments, clePiece, consomme, dansBatiment, pieceDe, enMarche, horsHorairesMaintenant, lieu, parLieu, pieces, plusieursBatiments, protocole } from '../../etat/equipements.js';
+import { droits } from '../../etat/session.js';
 import ListeAppareils from './ListeAppareils.vue';
 import TotauxEspaces from './TotauxEspaces.vue';
 
@@ -48,23 +47,16 @@ const groupes = computed(() => {
   if (compteurVu.value) l.push({ cle: 'compteur', titre: 'Compteur principal', equipements: [], capteurs: [], compteur: compteurVu.value });
   return l.length ? l : [{ cle: '', titre: '', equipements: [], capteurs: [], compteur: null }];
 });
-const taille = (g) => g.equipements.length + g.capteurs.length + (g.compteur ? 1 : 0);
 const vide = computed(() => (equipements.value.length || capteurs.value.length ? (etat.value === 'Tous' || recherche.value.trim() ? 'Aucun équipement correspondant.' : `Aucun équipement « ${etat.value} » ici.`) : droits.administrer ? 'Aucun équipement sur ce site. « Ajouter un appareil » cherche les modules du réseau.' : 'Aucun équipement sur ce site.'));
 </script>
 
 <template>
-  <Entete v-if="!niveau" titre="Équipements" sous="Lecture seule" />
+  <Entete v-if="SUPERVISION" titre="Équipements" sous="Lecture seule" />
   <Entete v-else titre="Équipements" sous="Contrôlez les appareils de différentes marques."><div v-if="droits.administrer" class="meter-actions"><Bouton ico="zap" @click="ouvrir('compteur', compteur ? { id: compteur.id } : null)">Compteur principal</Bouton><Bouton ico="plus" primaire @click="ouvrir('ajouter-equipement')">Ajouter un appareil</Bouton></div></Entete>
   <Etat v-if="!S.lu" :charge="S.gw !== 'down'" :erreur="S.gw === 'down' ? 'La passerelle ne répond pas. Nouvel essai automatique toutes les 5 secondes.' : ''" attente="Lecture des équipements…" />
   <template v-else>
-    <template v-if="!niveau"><template v-for="g in groupes" :key="g.cle"><SectionTitre v-if="g.titre" :titre="g.titre" />
-    <Tableau :cols="['Équipement', 'Pièce', 'État']" :nombre="taille(g)" :vide="vide" :titre="g.titre || 'Équipements'">
-      <tr v-for="d in g.equipements" :key="d.id"><td><button type="button" class="nom-lien" @click="ouvrir('equipement', { id: d.id })">{{ d.name }}</button></td><td>{{ lieuCourt(d) || '–' }}</td><td class="texte">{{ etatLong(d) }}</td></tr>
-      <tr v-for="s in g.capteurs" :key="s.id"><td><button type="button" class="nom-lien" @click="ouvrir('capteur', { id: s.id })">{{ s.name }}</button></td><td>{{ lieuCourt(s) || '–' }}</td><td class="texte">{{ joignable(s) ? mesureCapteur(s) : etatCapteur(s).texte }}</td></tr>
-      <tr v-if="g.compteur"><td><button type="button" class="nom-lien" @click="aller('energy-meter')">{{ g.compteur.name }}</button></td><td>–</td><td>{{ g.compteur.online ? 'En ligne' : 'Hors ligne' }}</td></tr>
-    </Tableau></template></template>
-    <div v-if="niveau || equipements.length || capteurs.length" class="filterbar dom-filtres" :class="{ 'espace-haut': !niveau }"><input v-model="recherche" :placeholder="SUPERVISION ? 'Rechercher un appareil…' : 'Rechercher un appareil ou une marque…'" aria-label="Recherche"><select v-model="espace" aria-label="Espace"><option value="">Toutes</option><option v-for="o in options" :key="o.cle" :value="o.cle">{{ o.nom }}</option></select><select v-model="etat" aria-label="État"><option v-for="e in ETATS" :key="e" :value="e">{{ e }} ({{ nombre(e) }})</option></select><select v-if="pieces.length > 1" v-model="groupement" aria-label="Regroupement"><option v-for="[g, t] in GROUPEMENTS" :key="g" :value="g">{{ t }}</option></select></div>
-    <template v-if="niveau"><template v-for="g in groupes" :key="g.cle"><SectionTitre v-if="g.titre" :titre="g.titre" /><ListeAppareils :equipements="g.equipements" :capteurs="g.capteurs" :compteur="g.compteur" :vide="vide" /></template></template>
+    <div class="filterbar dom-filtres"><input v-model="recherche" :placeholder="SUPERVISION ? 'Rechercher un appareil…' : 'Rechercher un appareil ou une marque…'" aria-label="Recherche"><select v-model="espace" aria-label="Espace"><option value="">Toutes</option><option v-for="o in options" :key="o.cle" :value="o.cle">{{ o.nom }}</option></select><select v-model="etat" aria-label="État"><option v-for="e in ETATS" :key="e" :value="e">{{ e }} ({{ nombre(e) }})</option></select><select v-if="pieces.length > 1" v-model="groupement" aria-label="Regroupement"><option v-for="[g, t] in GROUPEMENTS" :key="g" :value="g">{{ t }}</option></select></div>
+    <template v-for="g in groupes" :key="g.cle"><SectionTitre v-if="g.titre" :titre="g.titre" /><ListeAppareils :equipements="g.equipements" :capteurs="g.capteurs" :compteur="g.compteur" :vide="vide" /></template>
     <TotauxEspaces v-if="duLieu.length" :liste="duLieu" />
   </template>
 </template>

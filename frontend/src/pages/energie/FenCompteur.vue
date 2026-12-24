@@ -6,6 +6,7 @@ import Champ from '../../ui/Champ.vue';
 import FormFenetre from '../../ui/FormFenetre.vue';
 import LigneReglage from '../../ui/LigneReglage.vue';
 import ChampSite from '../../blocs/ChampSite.vue';
+import ChoixPhases from './ChoixPhases.vue';
 import { EN_LIGNE, del, enc, post } from '../../etat/api.js';
 import { S, rafraichir } from '../../etat/donnees.js';
 import { useLecture } from '../../etat/lecture.js';
@@ -16,7 +17,7 @@ import { toast } from '../../ui/message.js';
 
 const p = defineProps({ ctx: { type: Object, required: true } });
 const m = S.tous.meters.find((x) => x.id === p.ctx.id) || null;
-const f = reactive({ name: m?.name || 'Compteur principal', phases: String(m?.phaseCount ?? 3), site: siteId.value, ou: m ? m.via || '' : EN_LIGNE ? 'internet' : '', host: m?.host || '', password: '' });
+const f = reactive({ name: m?.name || 'Compteur principal', phases: m ? String(m.phaseCount ?? 3) : '', site: siteId.value, ou: m ? m.via || '' : EN_LIGNE ? 'internet' : '', host: m?.host || '', password: '' });
 const boites = useLecture('/boxes', 0);
 const boitiers = computed(() => (Array.isArray(boites.v) ? boites.v : []));
 const reseau = computed(() => !m?.internet && f.ou !== 'internet'); // joint par une adresse, donc adresse et mot de passe à saisir
@@ -25,6 +26,7 @@ const raccorder = (r) => ouvrir('raccordement', { nom: r.name || m?.name || f.na
 async function envoyer() {
   const name = f.name.trim(), phases = Number(f.phases);
   if (!name) throw new Error('Donnez un nom au compteur');
+  if (!phases) throw new Error('Choisissez le type de compteur : monophasé ou triphasé');
   if (reseau.value && !f.host.trim()) throw new Error("Saisissez l'adresse IP du compteur");
   const cible = reseau.value ? { host: f.host.trim(), password: f.password, via: f.ou } : {};
   if (m) {
@@ -46,7 +48,7 @@ async function retirer() { await del(`/meters/${enc(m.id)}`); await rafraichir()
     <template #default="{ envoi }">
       <Champ v-slot="{ id }" libelle="Nom"><input :id="id" v-model="f.name" maxlength="60" autocomplete="off" autofocus></Champ>
       <ChampSite v-if="!m" v-model="f.site" />
-      <Champ v-slot="{ id }" libelle="Type de compteur"><select :id="id" v-model="f.phases"><option value="1">Monophasé (L + N)</option><option value="3">Triphasé (L1, L2, L3)</option></select></Champ>
+      <ChoixPhases v-model="f.phases" :change="Boolean(m) && Number(f.phases) !== (m.phaseCount ?? 3)" />
       <template v-if="m">
         <Champ v-slot="{ id }" libelle="Modèle / référence" :aide="m.modelLabel ? '' : 'Lu sur le module au premier relevé.'"><input :id="id" :value="m.modelLabel || '–'" readonly></Champ>
         <Champ v-slot="{ id }" libelle="Protocole"><input :id="id" :value="m.protocol || '–'" readonly></Champ>

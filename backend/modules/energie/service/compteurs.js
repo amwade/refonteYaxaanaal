@@ -11,6 +11,7 @@ const path = require('path');
 const depot = require('../../../core/repository/stockage');
 
 const WINDOW_MS = 10 * 60000;
+const FINE_MS = 5 * 60000; // tranches gardées en plus, pour les données à 5 ou 15 min (compteur-export.js) ; les calculs restent sur 10 min
 const MIN_SPAN_MS = 5 * 60000; // une tranche à peine commencée ne fait pas un maximum
 const AVG_MS = 60000; // alerte : moyenne d'une minute, pour ignorer les appels de démarrage des moteurs
 const STALE_MS = 2 * 60000;
@@ -85,7 +86,7 @@ const kilo = (x, d) => (given(x) === null ? null : round(given(x) / 1000, d));
 function readThree(s) {
   const em = s?.['em:0'], data = s?.['emdata:0'];
   if (!em) return null;
-  const phases = ['a', 'b', 'c'].map((p) => ({ v: round(em[`${p}_voltage`]), a: round(em[`${p}_current`], 2), kw: round((em[`${p}_act_power`] || 0) / 1000, 2),
+  const phases = ['a', 'b', 'c'].map((p) => ({ v: round(em[`${p}_voltage`]), a: round(em[`${p}_current`], 2), kw: kilo(em[`${p}_act_power`], 2),
     kva: kilo(em[`${p}_aprt_power`], 2), pf: num(em[`${p}_pf`], 2), hz: num(em[`${p}_freq`], 2) }));
   const hzs = phases.map((f) => f.hz).filter((x) => x != null);
   return { src: 'em:0', power: Number(em.total_act_power) || 0, phases, va: given(em.total_aprt_power), total: given(data?.total_act), ret: given(data?.total_act_ret),
@@ -117,6 +118,9 @@ function readSingle(s) {
     { va: em.total_aprt_power, a: em.total_current, total: emd?.total_act, ret: emd?.total_act_ret }) : null;
 }
 
+const PHASE_KEYS = ['kw', 'v', 'a']; // valeurs gardées par phase et par tranche, dans cet ordre
+const phaseNames = (count) => (count === 1 ? ['L'] : ['L1', 'L2', 'L3']);
+
 // Mesure lue dans l'état d'un module, ou null s'il ne donne pas celle que demande le nombre de phases choisi :
 // { src (composant lu), power (W), phases (une ou trois lignes), extra, va (VA), total et ret (énergies cumulées, consommée et réinjectée, en Wh) }
 const readStatus = (s, phases = 3) => (phases === 1 ? readSingle(s) : readThree(s));
@@ -125,9 +129,10 @@ const missingMeasure = (phases) => `Ce module ne donne pas de mesure ${phases ==
 class Meters {
   // client(cfg) → objet avec call() ; linkState(cfg) → état d'une liaison par Internet, null sinon
   // key, folder, stateFile, prefix : clé de la configuration, dossier des tranches, fichier d'état et début des identifiants
+  // fine : garde aussi des tranches de 5 min, dans un fichier à part lu seulement pour un export
   constructor({ config, save, dataDir, client, linkState = () => null, logEvent = () => {}, currency = () => 'FCFA', subscription = () => ({}),
-    key = 'meters', folder = 'compteurs', stateFile = 'compteurs.json', prefix = 'compteur' }) {
-    Object.assign(this, { config, save, client, linkState, logEvent, currency, subscription, key, prefix });
+    key = 'meters', folder = 'compteurs', stateFile = 'compteurs.json', prefix = 'compteur', fine = false }) {
+    Object.assign(this, { config, save, client, linkState, logEvent, currency, subscription, key, prefix, fine });
     this.dir = path.join(dataDir, folder);
     this.stateFile = path.join(dataDir, stateFile);
     this.live = new Map();
@@ -144,24 +149,31 @@ class Meters {
   cfg(id) { return this.list().find((m) => m.id === id) || null; }
   get(id) { const m = this.live.get(id); if (!m) throw httpError(404, 'Compteur inconnu'); return m; }
   file(id) { return path.join(this.dir, `${id}.jsonl`); }
+  fineFile(id) { return path.join(this.dir, `${id}.5min.jsonl`); }
 
   open(cfg) {
-    const windows = [], f = this.file(cfg.id), limit = Date.now() - KEEP_DAYS * 86400000;
-    let dropped = false;
-    if (depot.existe(f)) {
-      for (const line of depot.lire(f, 'utf8').split('\n')) {
-        if (!line) continue;
-        try { const w = JSON.parse(line); if (w.ts >= limit) windows.push(w); else dropped = true; } catch { /* ligne coupée */ }
-      }
-      if (dropped) depot.ecrire(f, windows.map((w) => `${JSON.stringify(w)}\n`).join(''));
-    }
+    const windows = this.load(this.file(cfg.id));
     const s = this.saved[cfg.id] || {};
     // src : composant dont viennent les énergies cumulées gardées (un état d'avant ce champ vient d'un compteur triphasé)
-    const m = { cfg, client: this.client(cfg), windows, current: null, samples: [], lastTotal: s.total ?? null, lastTs: s.ts ?? null,
+    const m = { cfg, client: this.client(cfg), windows, current: null, fine: null, fineSince: this.fine ? this.load(this.fineFile(cfg.id))[0]?.ts ?? null : null, samples: [], lastTotal: s.total ?? null, lastTs: s.ts ?? null,
       lastRet: s.ret ?? null, src: s.src || (s.total == null ? null : 'em:0'), info: null, infoAt: 0,
       online: false, lastError: null, lastSeen: null, power: null, phases: [], level: null, busy: false, retry: null };
     this.live.set(cfg.id, m);
     return m;
+  }
+
+  // Tranches d'un fichier ; celles de plus de 400 jours en sont retirées
+  load(f) {
+    if (!depot.existe(f)) return [];
+    const all = depot.lireLignes(f), limit = Date.now() - KEEP_DAYS * 86400000, kept = all.filter((w) => w.ts >= limit);
+    if (kept.length < all.length) depot.ecrire(f, kept.map((w) => `${JSON.stringify(w)}\n`).join(''));
+    return kept;
+  }
+
+  // Tranches fermées de [from, to[, de 10 ou de 5 min
+  closed(m, from, to, size = WINDOW_MS) {
+    const list = size === WINDOW_MS ? m.windows : m.fineSince != null && m.fineSince < to ? depot.lireLignes(this.fineFile(m.cfg.id)) : [];
+    return list.filter((w) => w.ts >= from && w.ts < to);
   }
 
   newId(name) {
@@ -190,7 +202,7 @@ class Meters {
     delete this.saved[id];
     this.persist(true);
     this.save();
-    try { if (depot.existe(this.file(id))) depot.supprimer(this.file(id)); } catch { /* fichier déjà absent */ }
+    for (const f of [this.file(id), this.fineFile(id)]) try { if (depot.existe(f)) depot.supprimer(f); } catch { /* fichier déjà absent */ }
   }
 
   setContract(id, body) {
@@ -242,29 +254,32 @@ class Meters {
     m.extra = r.extra;
     m.samples = [...m.samples.filter((x) => now - x[0] < AVG_MS), [now, power]];
 
-    const start = Math.floor(now / WINDOW_MS) * WINDOW_MS;
-    if (m.current && m.current.ts !== start) this.close(m);
-    const w = m.current || (m.current = { ts: start, first: now, last: now, sum: 0, n: 0, max: 0, wh: 0, peakWh: 0, vaSum: 0, vaN: 0, imb: null });
-    w.last = now; w.sum += power; w.n++; w.max = Math.max(w.max, power);
-    // Puissance apparente et déséquilibre de la tranche (facteur de puissance moyen du mois, rapports) ; absents si le module ne les donne pas
-    if (r.va !== null) { w.vaSum += r.va; w.vaN++; }
     const imb = this.imbalance(m.phases);
-    if (imb != null) w.imb = Math.max(w.imb ?? 0, imb);
+    const slots = [this.slot(m, 'current', WINDOW_MS, now), ...(this.fine ? [this.slot(m, 'fine', FINE_MS, now)] : [])];
+    for (const w of slots) {
+      w.last = now; w.sum += power; w.n++; w.max = Math.max(w.max, power);
+      // Puissance apparente et déséquilibre de la tranche (facteur de puissance moyen du mois, rapports) ; absents si le module ne les donne pas
+      if (r.va !== null) { w.vaSum += r.va; w.vaN++; }
+      if (imb != null) w.imb = Math.max(w.imb ?? 0, imb);
+
+      // Moyenne de chaque phase sur la tranche ; type de compteur changé en cours de tranche : le détail repart avec le nouveau type
+      if (w.ph?.length !== m.phases.length) w.ph = m.phases.map(() => PHASE_KEYS.map(() => [0, 0]));
+      m.phases.forEach((f, i) => PHASE_KEYS.forEach((k, j) => { if (f[k] != null) { w.ph[i][j][0] += f[k]; w.ph[i][j][1]++; } }));
+    }
 
     // Autre composant du module (nombre de phases changé) : ses compteurs cumulés partent d'ailleurs, l'écart ne serait pas une énergie
     if (m.src !== r.src) { m.src = r.src; m.lastTotal = null; m.lastRet = null; }
     // Énergie réinjectée dans le réseau : dans la tranche seulement si le module la mesure (autoconsommation d'une production solaire)
     if (r.ret !== null) {
-      if (m.lastRet !== null && r.ret >= m.lastRet && now > m.lastTs) w.ret = (w.ret || 0) + r.ret - m.lastRet;
+      if (m.lastRet !== null && r.ret >= m.lastRet && now > m.lastTs) for (const w of slots) w.ret = (w.ret || 0) + r.ret - m.lastRet;
       m.lastRet = r.ret;
     }
     // Énergie d'après le compteur cumulé du module : un arrêt de la plateforme n'en fait pas perdre
     const { total } = r;
     if (total !== null) {
       if (m.lastTotal !== null && total >= m.lastTotal && now > m.lastTs) {
-        const wh = total - m.lastTotal;
-        w.wh += wh;
-        w.peakWh += wh * peakShare(m.lastTs, now, this.contract(m));
+        const wh = total - m.lastTotal, peak = wh * peakShare(m.lastTs, now, this.contract(m));
+        for (const w of slots) { w.wh += wh; w.peakWh += peak; }
       }
       m.lastTotal = total; m.lastTs = now;
       this.saved[m.cfg.id] = { total, ts: now, src: r.src, ...(r.ret !== null ? { ret: r.ret } : {}) };
@@ -280,14 +295,22 @@ class Meters {
 
   record(w) {
     return { ts: w.ts, avgW: Math.round(w.sum / w.n), maxW: Math.round(w.max), wh: round(w.wh, 2), peakWh: round(w.peakWh, 2), span: w.last - w.first,
-      ...(w.vaN ? { va: Math.round(w.vaSum / w.vaN) } : {}), ...(w.imb != null ? { imb: w.imb } : {}), ...(w.ret != null ? { ret: round(w.ret, 2) } : {}) };
+      ...(w.vaN ? { va: Math.round(w.vaSum / w.vaN) } : {}), ...(w.imb != null ? { imb: w.imb } : {}), ...(w.ret != null ? { ret: round(w.ret, 2) } : {}),
+      ...(w.ph?.some((f) => f.some(([, n]) => n)) ? { ph: w.ph.map((f) => f.map(([sum, n], j) => (n ? round(sum / n, j === 1 ? 1 : 2) : null))) } : {}) };
   }
 
-  close(m) {
-    const r = this.record(m.current);
-    m.current = null;
-    m.windows.push(r);
-    try { fs.mkdirSync(this.dir, { recursive: true }); depot.ajouter(this.file(m.cfg.id), `${JSON.stringify(r)}\n`); } catch { /* disque plein */ }
+  // Tranche en cours (m.current sur 10 min, m.fine sur 5 min) ; la précédente est fermée et gardée
+  slot(m, key, size, now) {
+    const start = Math.floor(now / size) * size;
+    if (m[key] && m[key].ts !== start) this.close(m, key);
+    return m[key] || (m[key] = { ts: start, first: now, last: now, sum: 0, n: 0, max: 0, wh: 0, peakWh: 0, vaSum: 0, vaN: 0, imb: null });
+  }
+
+  close(m, key) {
+    const r = this.record(m[key]);
+    m[key] = null;
+    if (key === 'current') m.windows.push(r); else m.fineSince ??= r.ts;
+    try { fs.mkdirSync(this.dir, { recursive: true }); depot.ajouter(key === 'current' ? this.file(m.cfg.id) : this.fineFile(m.cfg.id), `${JSON.stringify(r)}\n`); } catch { /* disque plein */ }
   }
 
   // Chiffres d'une période [from, to[
@@ -342,7 +365,28 @@ class Meters {
     return days;
   }
 
-  // Courbe de puissance : une valeur par tranche de 10 min de [from, to[ (moyenne et maximum, en kW) ; null = tranche non mesurée
+  // Détail par phase d'une tranche : [{ kw, v, a }], une ligne par phase du type choisi. null si la tranche ne l'a pas : mesurée avant que
+  // ce détail soit gardé, ou avec l'autre type de compteur. Jamais reconstitué d'après le total.
+  phasesIn(m, w, size = WINDOW_MS) {
+    return w?.ph?.length === phasesOf(m.cfg) && w.span >= size / 2 ? w.ph.map((f) => Object.fromEntries(PHASE_KEYS.map((k, j) => [k, f[j] ?? null]))) : null;
+  }
+
+  // Chaque phase sur [from, to[, d'après les moyennes de 10 min : puissance (kW), tension (V), courant (A), puissance par heure du jour ;
+  // null si aucune tranche n'a ce détail
+  phaseStats(m, from, to, now = Date.now()) {
+    const list = m.windows.filter((w) => w.ts >= from && w.ts < to);
+    if (m.current && m.current.ts >= from && m.current.ts < to) list.push(this.record(m.current));
+    const l = list.map((w) => ({ hour: new Date(w.ts).getHours(), f: this.phasesIn(m, w) })).filter((x) => x.f);
+    if (!l.length) return null;
+    const avg = (x) => (x.length ? x.reduce((a, b) => a + b, 0) / x.length : null), of = (i, k, h) => l.filter((x) => h == null || x.hour === h).map((x) => x.f[i][k]).filter((x) => x != null);
+    return { windows: l.length, rows: phaseNames(phasesOf(m.cfg)).map((name, i) => {
+      const kw = of(i, 'kw'), v = of(i, 'v'), a = of(i, 'a'), max = (x) => (x.length ? Math.max(...x) : null);
+      return { name, avgKw: round(avg(kw), 2), maxKw: max(kw), vMin: v.length ? Math.min(...v) : null, vMax: max(v), avgA: round(avg(a), 2), maxA: max(a),
+        hours: Array.from({ length: 24 }, (_, h) => round(avg(of(i, 'kw', h)), 2)) };
+    }) };
+  }
+
+  // Courbe : une valeur par tranche de 10 min de [from, to[ (moyenne et maximum du total, en kW, et chaque phase) ; null = tranche non mesurée
   curve(m, from, to, now = Date.now()) {
     const list = m.windows.filter((w) => w.ts >= from && w.ts < to);
     if (m.current && m.current.ts >= from && m.current.ts < to) list.push(this.record(m.current));
@@ -350,7 +394,7 @@ class Meters {
     const out = [];
     for (let t = Math.ceil(from / WINDOW_MS) * WINDOW_MS; t < to && t <= now; t += WINDOW_MS) {
       const w = by.get(t);
-      out.push({ ts: t, avgKw: w && w.span >= MIN_SPAN_MS ? round(w.avgW / 1000, 2) : null, maxKw: w && w.span >= MIN_SPAN_MS ? round(w.maxW / 1000, 2) : null });
+      out.push({ ts: t, avgKw: w && w.span >= MIN_SPAN_MS ? round(w.avgW / 1000, 2) : null, maxKw: w && w.span >= MIN_SPAN_MS ? round(w.maxW / 1000, 2) : null, phases: this.phasesIn(m, w) });
     }
     return out;
   }
@@ -437,4 +481,4 @@ class Meters {
   }
 }
 
-module.exports = { Meters, checkContract, isPeak, peakShare, phasesOf, checkPhases, readStatus, missingMeasure, DEFAULTS, WINDOW_MS };
+module.exports = { Meters, checkContract, isPeak, peakShare, phasesOf, phaseNames, checkPhases, readStatus, missingMeasure, DEFAULTS, WINDOW_MS, FINE_MS };

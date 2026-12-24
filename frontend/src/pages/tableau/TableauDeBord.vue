@@ -5,7 +5,6 @@ import Bouton from '../../ui/Bouton.vue';
 import Entete from '../../ui/Entete.vue';
 import Kpi from '../../ui/Kpi.vue';
 import SectionTitre from '../../ui/SectionTitre.vue';
-import Tableau from '../../ui/Tableau.vue';
 import BandesEtat from '../../blocs/BandesEtat.vue';
 import BilanSite from '../../blocs/BilanSite.vue';
 import BlocCompteur from '../../blocs/BlocCompteur.vue';
@@ -16,9 +15,10 @@ import Graphique from '../../blocs/Graphique.vue';
 import ListeEquipements from '../../blocs/ListeEquipements.vue';
 import ScenesRapides from '../../blocs/ScenesRapides.vue';
 import TableEquipements from '../../blocs/TableEquipements.vue';
+import { SUPERVISION } from '../../etat/api.js';
 import { calTodayText, nf, plural } from '../../commun/outils.js';
 import { compteur, equipements } from '../../etat/donnees.js';
-import { batimentChoisi, dansBatiment, enMarche, etatLong, lieuCourt, parAttention, puissance, sourceMesure, temperature, totalKwh as kwhSite, totalW as wSite, typeCompteur } from '../../etat/equipements.js';
+import { batimentChoisi, dansBatiment, enMarche, parAttention, puissance, sourceMesure, temperature, totalKwh as kwhSite, totalW as wSite, typeCompteur } from '../../etat/equipements.js';
 import { compteLimite, droits, niveau } from '../../etat/session.js';
 import { calendrier, site } from '../../etat/site.js';
 import { ui } from '../../coque/interface.js';
@@ -43,7 +43,8 @@ const kwh = computed(() => (totalKwh.value == null ? '–' : `${nf(totalKwh.valu
 const securite = useSecurite();
 const scenes = ref(null);
 const scenesPermises = computed(() => droits.gerer && !compteLimite.value);
-const lignes = computed(() => tries.value.map((d) => [d.name, lieuCourt(d) || '–', etatLong(d)]));
+// La supervision montre tous les équipements ; l'espace client, un extrait de la maquette
+const extrait = (n) => (SUPERVISION ? tries.value : tries.value.slice(0, n));
 </script>
 
 <template>
@@ -53,7 +54,8 @@ const lignes = computed(() => tries.value.map((d) => [d.name, lieuCourt(d) || '�
     <BandesEtat />
     <div class="kpis"><Kpi ico="zap" libelle="Puissance" :valeur="w" :detail="compteur ? `${typeCompteur(compteur)}${toutLeSite}` : 'Équipements suivis'" /><Kpi ico="activity" libelle="Aujourd’hui" :valeur="kwh" :detail="compteur ? `Compteur principal${toutLeSite}` : 'Équipements suivis'" /><Kpi ico="shield" libelle="Alarme" :valeur="securite.etat" detail="État du site" /></div>
     <Graphique />
-    <Tableau class="espace-haut" :cols="['Équipement', 'Pièce', 'État']" :lignes="lignes" vide="Aucun équipement sur ce site." />
+    <SectionTitre titre="Équipements"><button type="button" class="text-btn" @click="aller('devices')">Rechercher et filtrer</button></SectionTitre>
+    <ListeEquipements :liste="tries" vide="Aucun équipement sur ce site." />
     <BilanSite class="espace-haut" />
   </template>
 
@@ -64,26 +66,26 @@ const lignes = computed(() => tries.value.map((d) => [d.name, lieuCourt(d) || '�
     <BandesEtat />
 
     <div class="kpis"><Kpi ico="zap" ton="energy" libelle="Puissance actuelle" :valeur="w" :detail="`${kwh} · ${sourceMesure}${toutLeSite}`" /><Kpi ico="devices" libelle="Équipements" :valeur="`${enLigne}/${duLieu.length}`" :detail="`En ligne · ${horsLigne} hors ligne`" />
-      <Kpi ico="light" libelle="Éclairages actifs" :valeur="`${eclairages.filter(enMarche).length}/${eclairages.length}`" detail="Commandes locales disponibles" /><Kpi v-if="ui !== 'home'" ico="shield" libelle="Sécurité" :valeur="securite.etat" :detail="securite.acces" /></div>
+      <Kpi ico="light" libelle="Éclairages actifs" :valeur="`${eclairages.filter(enMarche).length}/${eclairages.length}`" :detail="SUPERVISION ? 'Lecture seule' : 'Commandes locales disponibles'" /><Kpi v-if="ui !== 'home'" ico="shield" libelle="Sécurité" :valeur="securite.etat" :detail="securite.acces" /></div>
     <BlocCompteur />
 
     <template v-if="ui === 'home'">
       <SectionTitre titre="Mes espaces"><button type="button" class="text-btn" @click="aller('rooms')">Tous les espaces</button></SectionTitre>
       <Espaces :limite="4" batiment />
       <div class="dash-grid" :class="{ seul: !scenesPermises }"><ScenesRapides ref="scenes" /><Graphique /></div>
-      <SectionTitre titre="Contrôles favoris"><button type="button" class="text-btn" @click="aller('devices')">Tous les appareils</button></SectionTitre>
-      <ListeEquipements :liste="tries.slice(0, 3)" vide="Aucun équipement sur ce site." />
+      <SectionTitre :titre="SUPERVISION ? 'Équipements' : 'Contrôles favoris'"><button type="button" class="text-btn" @click="aller('devices')">Tous les appareils</button></SectionTitre>
+      <ListeEquipements :liste="extrait(3)" vide="Aucun équipement sur ce site." />
     </template>
     <template v-else-if="ui === 'business'">
       <div class="dash-grid"><Graphique /><EtatSites /></div>
       <SectionTitre titre="État des équipements"><button type="button" class="text-btn" @click="aller('devices')">Inventaire complet</button></SectionTitre>
-      <TableEquipements v-if="tries.length" :liste="tries.slice(0, 6)" /><div v-else class="panel empty">Aucun équipement sur ce site.</div>
+      <TableEquipements v-if="tries.length" :liste="extrait(6)" /><div v-else class="panel empty">Aucun équipement sur ce site.</div>
       <div class="dash-grid espace-haut" :class="{ seul: !scenesPermises }"><Evenements /><ScenesRapides ref="scenes" /></div>
     </template>
     <template v-else>
       <div class="dash-grid" :class="{ seul: !scenesPermises }"><Graphique /><ScenesRapides ref="scenes" /></div>
       <SectionTitre titre="Équipements en temps réel"><button type="button" class="text-btn" @click="aller('devices')">Tous les équipements</button></SectionTitre>
-      <ListeEquipements :liste="tries.slice(0, 6)" vide="Aucun équipement sur ce site." />
+      <ListeEquipements :liste="extrait(6)" vide="Aucun équipement sur ce site." />
       <Evenements class="espace-haut" />
     </template>
     <BilanSite class="espace-haut" />
