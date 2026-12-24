@@ -1,4 +1,4 @@
-<!-- Barre du haut (topbar) : site, état, cloche, profil. Connect Home n'a pas de menu latéral : le logo est ici, les menus dessous -->
+<!-- Barre du haut (topbar) : site, état, cloche, profil. Connect Home n'a pas de menu latéral : les menus sont dessous -->
 <script setup>
 import { computed } from 'vue';
 import Ico from '../ui/Ico.vue';
@@ -22,7 +22,7 @@ function changer(e) { choisirSite(e.target.value); aller('dashboard'); }
 
 <template>
   <header class="topbar">
-    <div class="site-picker"><div v-if="ui === 'home'" class="logo"><img src="/img/logo-160.png" alt="Yaxaanaal" width="34" height="34"></div><div class="site-icon"><Ico :n="iconeSite(site)" :s="19" /></div>
+    <div class="site-picker"><div class="site-icon"><Ico :n="iconeSite(site)" :s="19" /></div>
       <div><select v-if="!compteDistant" id="site-select" aria-label="Site" :value="siteId" @change="changer"><option v-for="s in sites" :key="s.id" :value="s.id">{{ s.name }}</option></select><b v-else>Autres passerelles</b><select v-if="choixBatiment" class="site-bat" aria-label="Bâtiment" :value="batimentChoisi" @change="choisirBatiment($event.target.value)"><option value="">Tous les bâtiments</option><option v-for="b in batiments" :key="b" :value="b">{{ b }}</option><option v-if="sansBatiment" :value="SANS_BATIMENT">Sans bâtiment</option></select><small v-else-if="sousTitreSite(site)">{{ sousTitreSite(site) }}</small></div></div>
     <div class="top-right">
       <span class="status" role="status"><span class="dot" :class="{ off: horsLigne }"></span>{{ etat }}</span>

@@ -110,9 +110,14 @@ class AuthManager {
   policy() { return { require2faAdmins: this.require2faAdmins, adminsWithout: this.admins().filter((a) => !a.totp).length }; }
 
   // ---------- Règles ----------
-  checkNew({ username, name, password, email }) {
-    const u = String(username || '').trim().toLowerCase(), n = String(name || '').trim().replace(/\s+/g, ' ');
+  checkName(name) {
+    const n = String(name || '').trim().replace(/\s+/g, ' ');
     if (!n || n.length > 60) throw httpError(400, 'Nom et prénom requis (60 caractères au plus)');
+    if (n.toLowerCase() === SUPPORT_NAME.toLowerCase()) throw httpError(400, `Le nom « ${SUPPORT_NAME} » est réservé à l'accès support`);
+    return n;
+  }
+  checkNew({ username, name, password, email }) {
+    const u = String(username || '').trim().toLowerCase(), n = this.checkName(name);
     if (!USER_RE.test(u)) throw httpError(400, 'Identifiant : 3 à 32 caractères, lettres sans accent, chiffres, point, tiret ou tiret bas');
     if (u === SUPPORT_USER) throw httpError(400, "L'identifiant « support » est réservé à l'accès support (Administration → Utilisateurs et rôles)");
     this.checkPassword(password, u);
@@ -465,6 +470,17 @@ class AuthManager {
     if (e) a.email = e; else delete a.email;
     this.save();
     this.logEvent('back-office', 'account', `Adresse e-mail modifiée : ${a.name} (${a.username})`, e ? 'adresse renseignée' : 'adresse retirée', by.actor);
+    return this.publicAccount(a);
+  }
+  async setOwnName(sess, { name, current } = {}, actor) {
+    const a = this.own(sess);
+    this.notSupport(a);
+    await this.checkCurrent(a, current);
+    const n = this.checkName(name);
+    if (a.name === n) return this.publicAccount(a);
+    const before = a.name;
+    a.name = n; this.save();
+    this.logEvent('back-office', 'account', `Nom modifié : ${before} → ${n} (${a.username})`, '', actor);
     return this.publicAccount(a);
   }
   async setOwnEmail(sess, { email, current } = {}, actor) {

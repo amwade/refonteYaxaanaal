@@ -59,7 +59,7 @@ const fermerSupport = () => faire('support', async () => { await del('/auth/supp
         <td>{{ a.roleLabel }}<template v-if="sitesDe(a)"><br><span class="small">{{ sitesDe(a) }}</span></template></td>
         <td><Pastille :ton="a.totp ? 'good' : ''">{{ a.totp ? 'Activée' : 'Non activée' }}</Pastille><template v-if="a.totp && a.backupLeft <= 3"><br><span class="small warn">{{ nf(a.backupLeft) }} {{ plural(a.backupLeft, 'code de secours restant', 'codes de secours restants') }}</span></template></td>
         <td>{{ jourHeure(a.lastLogin) }}<br><span class="small">Créé le {{ jourHeure(a.createdAt) }}{{ a.createdBy ? ` par ${a.createdBy}` : '' }}</span></td><td>{{ nf(a.sessions) }}</td>
-        <td class="droite"><Bouton v-if="a.username === moi?.username" @click="ouvrir('mon-compte')">Mon compte</Bouton><Bouton v-else-if="!fige" @click="ouvrir('modifier-compte', { compte: a, sites: v.sites })">Modifier</Bouton></td>
+        <td class="droite"><Bouton v-if="a.username === moi?.username" @click="ouvrir('profil')">Mon compte</Bouton><Bouton v-else-if="!fige" @click="ouvrir('modifier-compte', { compte: a, sites: v.sites })">Modifier</Bouton></td>
       </tr>
     </Tableau>
     <p class="aide">Changer le rôle d'une personne ferme ses sessions ouvertes. Il reste toujours au moins un administrateur, et personne ne change son propre rôle. Une session se ferme après 30 minutes sans activité, et au plus tard 12 heures après la connexion. Après 5 essais erronés (mot de passe ou code), le poste est bloqué 5 minutes.</p>

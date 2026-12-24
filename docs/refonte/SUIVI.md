@@ -20,6 +20,17 @@ Retour : `bash docker/remplacer.sh <adresse> --retour`.
 
 Non vérifié sur le serveur : reconnexion des modules, boîtiers, caméras et terminal, commandes réelles, écrans après connexion.
 
+## Changements demandés après la mise en service (24 décembre 2026)
+
+- Bande noire des interfaces de la maquette (Connect Home, Nexus, Control Center) rétablie en haut de chaque écran ; le logo n'est
+  plus que là.
+- Bloc « Sécurité du site » retiré des tableaux de bord (le menu Sécurité et les tuiles « Sécurité » ou « Alarme » restent).
+- Nouveau logo (icônes, page de connexion, console de l'éditeur).
+- Bouton de compte : informations personnelles (nom, adresse e-mail, double authentification), mot de passe, déconnexion.
+  Route ajoutée : `POST /api/auth/name` ([CONTRATS.md](CONTRATS.md), § 11).
+
+Essais d'écran (13) et du serveur passés sur le Mac. Pas encore sur le serveur en conteneurs.
+
 ## État au 23 décembre 2026
 
 La nouvelle interface est la seule servie : il n'y a plus d'activation par `?v8=1`. La passerelle répond 503 avec un message

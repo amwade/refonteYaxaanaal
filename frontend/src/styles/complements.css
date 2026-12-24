@@ -180,3 +180,29 @@ summary{cursor:pointer;font-weight:650;font-size:13px}
   .devices-grid>.device .btn{white-space:normal}
   .filterbar.dom-filtres:has(select:nth-of-type(3)) input{flex-basis:100%}
 }
+
+/* Barre des interfaces, reprise de la maquette. La colonne de menu et la hauteur de page en tiennent compte. */
+.studio{height:66px;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:0 24px;background:#0b1625;color:#e2edf8;position:sticky;top:0;z-index:20;border-bottom:1px solid #2b4058}
+.studio-brand{display:flex;align-items:center;gap:10px;font-weight:750;white-space:nowrap;min-width:180px}
+.studio-brand img{width:34px;height:34px;object-fit:cover;border-radius:9px}
+.studio-brand small{font-weight:400;line-height:1.5;color:#9fb2c7;display:block;font-size:11px}
+.choices{display:flex;gap:5px;padding:5px;border:1px solid #304259;border-radius:12px;background:#101d32}
+.choice{border:0;padding:9px 16px;border-radius:8px;background:transparent;font-size:13px;font-weight:650;color:#a5b6ca;white-space:nowrap;cursor:pointer}
+.choice:hover{color:#e2edf8}
+.choice.active{background:#16a6a0;color:#071d27}
+.studio-status{font-size:12px;color:#adc1d3;white-space:nowrap;min-width:180px;text-align:right}
+.studio-status::before{content:"";display:inline-block;width:8px;height:8px;background:#a3d65c;border-radius:50%;margin-right:7px}
+.studio-status.coupee::before{background:#ff8a80}
+.studio-status.vide::before{display:none}
+.studio + .shell{min-height:calc(100vh - 66px)}
+@media(min-width:761px){.studio + .shell .sidebar{top:66px;height:calc(100vh - 66px)}}
+@media(max-width:1100px){.studio-status{display:none}.studio-brand{min-width:0}}
+@media(max-width:760px){
+  .studio{height:auto;flex-wrap:wrap;padding:9px 12px;gap:8px;justify-content:center;position:relative}
+  .studio-brand img{width:25px;height:25px}
+  .studio-brand small{display:none}
+  .choices{width:100%;justify-content:space-between}
+  .choice{padding:10px 5px;flex:1;font-size:12px}
+}
+/* Téléphone : « kWh consommés aujourd'hui » est plus long que la température de la maquette et passait sur le texte */
+@media(max-width:760px){.home-hero{grid-template-columns:1fr;min-height:0}.hero-metric{margin-top:14px;text-align:left}}

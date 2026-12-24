@@ -3,6 +3,7 @@
 <script setup>
 import { computed, onMounted } from 'vue';
 import BarreHaut from './BarreHaut.vue';
+import BarreInterfaces from './BarreInterfaces.vue';
 import BarreLaterale from './BarreLaterale.vue';
 import Dialogue from './Dialogue.vue';
 import SousMenu from './SousMenu.vue';
@@ -28,6 +29,7 @@ const releve = computed(() => (S.gw === 'down' ? '' : S.recuA ? `Dernier relevé
 </script>
 
 <template>
+  <BarreInterfaces />
   <div class="shell" :class="[ui, { fige: S.gw === 'down' }]">
     <BarreLaterale v-if="ui !== 'home'" />
     <div class="area">
