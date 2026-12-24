@@ -31,6 +31,7 @@ exports.sitesLocaux = async (app, ctx) => {
           app.notifier.forgetLocalSite(id, actor);
           app.dropLocalSite(id);
           app.recharges?.forget(id);
+          app.scenes?.forget(id);
           app.saveConfig();
           app.logEvent('site', 'site', `Site ${st.name} retiré`, '', actor);
           return app.send(res, 200, view());

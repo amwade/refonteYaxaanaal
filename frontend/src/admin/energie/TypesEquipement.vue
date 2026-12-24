@@ -1,1 +1,0 @@
-<template><option value="light">Éclairage</option><option value="ac">Climatiseur</option><option value="outlet">Prise</option><option value="heater">Chauffe-eau</option><option value="pump">Pompe</option><option value="other">Autre</option></template>

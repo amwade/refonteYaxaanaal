@@ -39,9 +39,9 @@ Réponses, textes de l'interface, commentaires et documentation : en français, 
 2. **`server.js`** : instancier, brancher (`tick()` par `setInterval`, rappels comme `onCut`, `onChange`), routes
    `/api/<sujet>` avec `if (!can('manage')) return refuse('manage')`, journal `logEvent(deviceId, kind, text, detail, by)`
    avec `by = actor` pour toute action du back-office, vues publiques sans secret (`publicX()`).
-3. **Interface** : back-office dans `public/admin/<sujet>.js` (objet d'état en majuscules : `SCN`, `SAV`, `BK`, `ST`…),
-   chargé **avant** `admin.js` ; page `#page-<sujet>`, fenêtres `#m-…`. Supervision dans `app.js`, en lecture seule.
-   Règles d'affichage : skill `yaxaanaal-interface`.
+3. **Interface** : Vue 3 dans `frontend/src/pages/<groupe>/` (espace client : `index.js` ; supervision, lecture seule :
+   `supervision.js`), selon `docs/refonte/GUIDE.md` et le skill `yaxaanaal-interface`. Une seule interface : les consignes sur
+   `public/` et `frontend/pages/` ne valent plus.
 4. **Simulateurs** (`tools/mock-*.js`) : les étendre dès que la fonction dépend d'un comportement d'appareil (exemple :
    `/sim/power?off=N` pour les coupures). Jamais d'essai sur les vrais modules.
 5. Raccorder ce qui doit l'être : alertes (`alerts()` de `server.js`, délais du `Notifier`), bilan mensuel

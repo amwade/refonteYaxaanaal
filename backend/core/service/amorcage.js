@@ -22,9 +22,8 @@ app.saveConfig = function saveConfig() { depot.ecrire(app.CONFIG_PATH, JSON.stri
 
 exports.demarrer = (app) => {
 app.CONFIG_PATH = process.env.YAX_CONFIG || path.join(app.RACINE, 'config.json');
-// Pages du front, dans leur dossier à part (YAX_FRONT : autre emplacement)
-app.PUBLIC_DIR = process.env.YAX_FRONT || path.join(app.RACINE, '..', 'frontend', 'pages');
-app.DIST_DIR = process.env.YAX_FRONT ? null : path.join(app.RACINE, '..', 'frontend', 'dist');
+// Écrans construits du front (YAX_FRONT : autre emplacement)
+app.DIST_DIR = process.env.YAX_FRONT || path.join(app.RACINE, '..', 'frontend', 'dist');
 // Restauration d'une sauvegarde (lib/sauvegarde.js) : déposée par la passerelle avant son redémarrage, posée ici avant toute
 // lecture de la configuration et des données (aucune écriture ne peut la défaire). Échec : rien n'est changé.
 app.restoredAtStart = depot.restaurationFaite() ?? (() => {
@@ -53,7 +52,7 @@ app.store = new MeasurementStore({ dataDir: app.DATA_DIR, bucketMinutes: app.BUC
 app.TYPE_LABEL = { light: 'Éclairage', ac: 'Climatiseur', outlet: 'Prise', heater: 'Chauffe-eau', pump: 'Pompe', other: 'Autre' };
 app.SOURCE_LABEL = {
   button: 'interrupteur mural', switch: 'interrupteur mural', input: 'interrupteur mural', SHC: 'interrupteur mural',
-  HTTP_in: 'back-office Yaxaanaal', WSS_out: 'Yaxaanaal par Internet', WS_in: 'application du fabricant (réseau local)', cloud: 'application du fabricant',
+  HTTP_in: 'espace client Yaxaanaal', WSS_out: 'Yaxaanaal par Internet', WS_in: 'application du fabricant (réseau local)', cloud: 'application du fabricant',
   // loopback : appel du module à lui-même, relevé le 11 déc. 2026 sur un Mini 1PM Gen3 (2.2.1) pour un arrêt parti d'un de ses
   // plannings (Schedule) ; un script du module note sans doute la même source
   timer: 'minuterie', schedule: 'programmation du module', init: 'démarrage du module', loopback: 'programmation ou script du module'

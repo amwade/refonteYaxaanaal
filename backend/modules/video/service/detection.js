@@ -128,7 +128,7 @@ exports.fonctions = (app) => {
     if (hors && sorte && reglages().alertes[sorte] && now - (e.alertes[sorte] || 0) > ALERTE_MS) {
       e.alertes[sorte] = now;
       // Ni nom de personne, ni plaque, ni adresse dans le message : l'image et le détail sont dans le back-office
-      app.notifier.notifyEvent({ title: `${NOMS_ALERTE[sorte]} hors horaires`, text: `Caméra « ${cam.cfg.name} ». Image dans le back-office, Vidéosurveillance, Détections.`, level: 'warning', module: 'video', siteId: app.localSites.of(cam.cfg) });
+      app.notifier.notifyEvent({ title: `${NOMS_ALERTE[sorte]} hors horaires`, text: `Caméra « ${cam.cfg.name} ». Image dans l’espace client, Sécurité → Vidéosurveillance.`, level: 'warning', module: 'video', siteId: app.localSites.of(cam.cfg) });
     }
     return ev;
   }

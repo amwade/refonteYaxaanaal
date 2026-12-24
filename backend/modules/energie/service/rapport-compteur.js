@@ -2,6 +2,7 @@
 // Rapport mensuel du compteur général : énergie par jour, heures de pointe, puissance maximale face à la puissance souscrite.
 const { Mise, C, nf } = require('../../../core/pdf-rapport');
 const { freeCover, siteLandmarks } = require('./rapport-commun');
+const { phasesOf } = require('./compteurs');
 
 const money = (v, cur) => (v == null ? null : `${nf(v, 0)} ${cur}`);
 const dateTime = (ts) => new Date(ts).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
@@ -15,7 +16,7 @@ const hh = (s) => s.replace(':', ' h ').replace(/ h 00$/, ' h');
 function collect(meters, id, ym, now, ctx = {}) {
   const m = meters.get(id), { from, to } = monthRange(ym), p = monthRange(shift(ym, -1));
   const end = Math.min(to, now + 1);
-  return { id, name: m.cfg.name, ym, label: monthLabel(ym), from, to, complete: now >= to, contract: meters.contract(m), currency: meters.currency(),
+  return { id, name: m.cfg.name, phaseCount: phasesOf(m.cfg), ym, label: monthLabel(ym), from, to, complete: now >= to, contract: meters.contract(m), currency: meters.currency(),
     period: meters.period(m, from, to, now), prev: meters.period(m, p.from, p.to, now), prevLabel: monthLabel(shift(ym, -1)),
     days: meters.daily(m, from, end, now), profile: meters.profile(m, from, end, now),
     week: meters.period(m, Math.max(from, end - 7 * 86400000), end, now), tracked: ctx.trackedKwh ?? null };
@@ -108,7 +109,7 @@ function buildPdf(d, site, now) {
   d.days.filter((x) => x.measured).map((x) => [new Date(x.ts).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }), nf(x.kwh, 1), nf(x.peakKwh, 1), nf(x.offKwh, 1), x.maxKw != null ? nf(x.maxKw, 1) : '', c.subscribedKw ? nf(x.exceed, 0) : '']));
   mise.h2('Mesures et méthode');
   mise.bullets([
-    'Énergie : compteur triphasé, relevé toutes les 10 s et regroupé par tranches de 10 min ; la part en pointe est répartie au prorata du temps passé dans la plage de pointe.',
+    `Énergie : compteur ${d.phaseCount === 1 ? 'monophasé' : 'triphasé'}, relevé toutes les 10 s et regroupé par tranches de 10 min ; la part en pointe est répartie au prorata du temps passé dans la plage de pointe.`,
     `Heures de pointe : ${hh(c.peakStart)} à ${hh(c.peakEnd)} (réglage de l'abonnement du compteur). Puissance maximale : plus forte moyenne sur une tranche de 10 min.`,
     'Estimation : le compteur du distributeur fait foi.'], { size: 8.5 });
   return mise.build();
@@ -130,7 +131,8 @@ function sheets(d, site, now) {
       [`Montant estimé (${cur})`, p.cost != null ? nf(p.cost, 0) : 'non calculé', p.fixedCost != null ? `dont prime fixe ${nf(p.fixedCost, 0)}` : 'hors prime fixe'],
       ['Puissance maximale (kW)', p.maxKw != null ? nf(p.maxKw, 1) : '', p.maxTs ? dateTime(p.maxTs) : ''], ['Puissance souscrite (kW)', c.subscribedKw ? nf(c.subscribedKw, 1) : 'non renseignée', ''],
       ['Dépassements (tranches de 10 min)', p.exceed == null ? '' : nf(p.exceed, 0), ''],
-      ['Facteur de puissance moyen', p.pf == null ? '' : nf(p.pf, 2), 'énergie active sur énergie apparente'], ['Déséquilibre des courants (moyen, maximal, %)', p.imbAvg == null ? '' : `${p.imbAvg} ; ${p.imbMax}`, ''],
+      ['Facteur de puissance moyen', p.pf == null ? '' : nf(p.pf, 2), 'énergie active sur énergie apparente'],
+      ...(d.phaseCount === 1 ? [] : [['Déséquilibre des courants (moyen, maximal, %)', p.imbAvg == null ? '' : `${p.imbAvg} ; ${p.imbMax}`, '']]),
       ['Énergie des équipements suivis (kWh)', d.tracked == null ? '' : nf(d.tracked, 1), 'équipements suivis seulement'], ['Mesures (% de la période)', nf(p.coverage, 0), 'estimation : le compteur du distributeur fait foi']] };
   const profSheet = { name: 'Profil par heure', title: `Profil par heure · ${d.label}`, subtitle: `${site.name} · puissance en kW, moyenne sur 10 min`,
     columns: [{ header: 'Heure du jour', width: 15 }, { header: 'Puissance moyenne (kW)', type: 'n1', width: 24 }, { header: 'Puissance maximale (kW)', type: 'n1', width: 25 }, { header: 'Tranches mesurées', type: 'int', width: 20 }],

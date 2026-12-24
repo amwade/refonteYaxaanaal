@@ -2,12 +2,23 @@
 import { login, call, check, attendre, sansIp, fin } from './outils.mjs';
 
 const admin = await login('admin'), gest = await login('manager'), oper = await login('operator');
+// Une alerte doit exister à toute heure : site fermé toute la semaine et lampe allumée (« hors horaires »), remis en l'état à la fin
+const semaine = (await call(admin, 'GET', '/config')).body.calendar.week;
+const lampe = (await call(admin, 'GET', '/devices')).body.find((d) => d.id === 'lampe-hall');
+await call(admin, 'POST', '/settings', { week: [[], [], [], [], [], [], []] });
+const allumage = await call(admin, 'POST', '/devices/lampe-hall/switch', { on: true });
+const remettre = async () => { await call(admin, 'POST', '/devices/lampe-hall/switch', { on: Boolean(lampe.status?.output) }); await call(admin, 'POST', '/settings', { week: semaine }); };
 await attendre(7000); // le suivi des alertes se met à jour toutes les 5 s
 let r = await call(admin, 'GET', '/alerts');
 const liste = r.body;
 const a = liste.find((x) => x.level !== 'info' && x.key);
 check('la liste d\'alertes porte une clé et un état de prise en charge', r.status === 200 && Boolean(a) && 'ack' in a && typeof a.canSnooze === 'boolean', r.text.slice(0, 300));
-if (!a) { fin(); }
+if (!a) {
+  // Sans alerte, rien à essayer : dire dans quel état est la lampe, puis s'arrêter
+  const l = (await call(admin, 'GET', '/devices')).body.find((d) => d.id === 'lampe-hall');
+  console.log('allumage', allumage.status, allumage.text.slice(0, 200), '· lampe', JSON.stringify({ online: l?.online, output: l?.status?.output, apower: l?.status?.apower, offHoursNow: l?.offHoursNow, planning: l?.planning, codeLock: l?.codeLock, lastError: l?.lastError }));
+  await remettre(); fin(); process.exit(1);
+}
 const key = a.key;
 r = await call(null, 'POST', '/alerts/ack', { key });
 check('sans session : 401', r.status === 401, r.status);
@@ -51,4 +62,5 @@ r = await call(admin, 'POST', '/notifications/escalation', { scope: 'security' }
 check('retour à la portée de départ', r.status === 200 && r.body.escalation.scope === 'security');
 r = await call(admin, 'POST', '/notifications/recipients', { channel: 'email', to: 'essai@example.org', escalateAfter: 999 });
 check('délai d\'escalade invalide : 400 (ou messagerie à régler d\'abord)', r.status === 400, r.text);
+await remettre();
 fin();

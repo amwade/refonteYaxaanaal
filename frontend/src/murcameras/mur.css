@@ -1,0 +1,35 @@
+/* Mur de caméras : variables et composants de l'interface Nexus, sur toute la hauteur de l'écran */
+.shell.mur{display:flex;flex-direction:column;gap:12px;min-height:0;height:100vh;height:100dvh;padding:12px 14px;box-sizing:border-box}
+.mur *{box-sizing:border-box}
+.mur-h{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.mur-h h1{font-size:19px;letter-spacing:-.3px;margin:0}
+.mur-h .segment{min-width:38px;min-height:36px;padding:5px 11px}
+.mur-h .btn[aria-pressed=true]{background:var(--active);color:var(--accent)}
+.mur-h .btn-ico{padding:10px}
+.mur-pages{display:flex;align-items:center;gap:8px;font-size:13px;font-variant-numeric:tabular-nums}
+.mur-champ{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.mur-champ .champ{padding:8px 10px;max-width:200px}
+.mur .offline-banner{margin:0}
+.mur-avis{margin:0;font-size:13px;color:var(--muted)}
+.mur-vide{margin:auto;color:var(--muted);text-align:center}
+.mur-grille{flex:1;min-height:0;display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr)}
+.mur-grille[data-disposition="1"]{grid-template-columns:minmax(0,1fr)}
+.mur-grille[data-disposition="6"],.mur-grille[data-disposition="9"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+.mur-grille[data-disposition="16"]{grid-template-columns:repeat(4,minmax(0,1fr))}
+.mur-grille[data-disposition="6"] .mur-case:first-child{grid-area:span 2/span 2}
+.camera.mur-case{aspect-ratio:auto;min-height:0;min-width:0;border:1px solid var(--border)}
+.mur-case>img{object-fit:contain!important}
+.mur-case .camera-tag{max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
+.mur-case .mur-n{top:auto;bottom:10px;font-weight:650}
+.mur-case .cam-center.bad{color:#ff9a7a}
+.mur-zoom{position:absolute;inset:0;z-index:3;border:0;background:none;cursor:zoom-in;border-radius:inherit}
+.mur-grille[data-disposition="1"] .mur-zoom{cursor:zoom-out}
+.mur-zoom:focus-visible{outline-offset:-4px}
+.mur-choix{position:absolute;z-index:3;top:8px;right:8px;max-width:calc(100% - 16px)}
+@media(max-width:760px){
+  .shell.mur{height:auto;min-height:100dvh}
+  .mur-grille,.mur-grille[data-disposition]{flex:none;grid-template-columns:minmax(0,1fr);grid-auto-rows:auto}
+  .mur-grille[data-disposition="9"],.mur-grille[data-disposition="16"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mur-grille[data-disposition="6"] .mur-case:first-child{grid-area:auto}
+  .camera.mur-case{aspect-ratio:16/10}
+}

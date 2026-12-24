@@ -14,7 +14,7 @@ exports.https = async (app, ctx) => {
         const b = await app.readJson(req).catch(() => ({})), changed = [];
         if ('force' in b && Boolean(b.force) !== (app.config.https?.force === true)) {
           if (b.force && !app.httpsReady()) return app.send(res, 409, { error: "HTTPS n'est pas en service sur la passerelle" });
-          if (b.force && !secure) return app.send(res, 409, { error: "Ouvrez d'abord le back-office en HTTPS (adresse en https://…) : si ce poste accepte le certificat, la redirection pourra être activée" });
+          if (b.force && !secure) return app.send(res, 409, { error: "Ouvrez d'abord l’espace client en HTTPS (adresse en https://…) : si ce poste accepte le certificat, la redirection pourra être activée" });
           app.config.https = { ...(app.config.https || {}), force: Boolean(b.force) };
           changed.push(b.force ? 'HTTPS obligatoire sur le réseau local' : 'HTTP de nouveau permis sur le réseau local');
         }

@@ -19,6 +19,7 @@ config.*.json
 # Front Vue : dépendances et pages construites
 frontend/dist/
 frontend/dist-essai/
+frontend/dist-console/
 # Réglage des bases, propre à chaque machine (modèle : backend/stockage.exemple.json)
 backend/stockage.json
 frontend/dist-neuf/
@@ -40,7 +41,6 @@ diagnostic-*.json
 *.p12
 *.pfx
 *.crt
-!frontend/pages/**/*.crt
 **/data/tls/
 **/comptes.json
 **/mise-en-service.json
@@ -51,3 +51,6 @@ diagnostic-*.json
 backups/
 .venv/
 __pycache__/
+
+# Console de l'éditeur : comptes, clients, factures et empreintes des clés (docs/refonte/CONSOLE_SAAS.md)
+backend/saas/data/

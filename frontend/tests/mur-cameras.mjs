@@ -1,7 +1,10 @@
 // Mur de caméras dans un navigateur simulé : dispositions, pages, placement gardé sur le poste, agrandissement,
 // flux principal ou secondaire, images fixes, états vide et injoignable.
 import { JSDOM, VirtualConsole } from 'jsdom';
-import { lire, sansScripts } from './comparaison.mjs';
+import { readFileSync } from 'node:fs';
+
+const fichier = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
+const PAGE = fichier('../mur-cameras.html').replace(/<script[\s\S]*?<\/script>/g, '');
 
 const attendre = (ms = 80) => new Promise((ok) => setTimeout(ok, ms));
 let ok = 0, ko = 0;
@@ -12,7 +15,7 @@ const cam = (n, o = {}) => ({ id: `c${n}`, name: `Caméra ${n}`, room: n === 1 ?
 async function ouvrir({ cameras, sites, choix, role, video = { installed: false, running: false } }) {
   const erreurs = [], appels = [];
   const vc = new VirtualConsole().on('jsdomError', (e) => erreurs.push(e.message)).on('error', (...a) => erreurs.push(a.join(' '))).on('warn', () => {});
-  const dom = new JSDOM(sansScripts('../mur-cameras.html'), { runScripts: 'outside-only', url: 'http://127.0.0.1/mur-cameras', virtualConsole: vc, pretendToBeVisual: true });
+  const dom = new JSDOM(PAGE, { runScripts: 'outside-only', url: 'http://127.0.0.1/mur-cameras', virtualConsole: vc, pretendToBeVisual: true });
   const w = dom.window, minuteurs = [];
   w.setInterval = (f, ms) => { minuteurs.push({ f, ms }); return 0; };
   w.clearInterval = () => {};
@@ -27,7 +30,7 @@ async function ouvrir({ cameras, sites, choix, role, video = { installed: false,
     const r = route === 'cameras' ? cameras : route === 'video' ? video : route === 'config' ? { sites } : route === 'auth/me' ? { user: role ? { role } : null } : null;
     return r ? { status: 200, ok: true, json: async () => structuredClone(r) } : { status: 500, ok: false, json: async () => ({}) };
   };
-  w.eval(lire('../dist-essai/murcameras.js'));
+  w.eval(fichier('../dist-essai/murcameras.js'));
   await attendre(150);
   const d = w.document;
   return {
@@ -76,8 +79,11 @@ m = await ouvrir({ cameras: sept, choix: { cases: 6, ordre: ['c7', 'disparue', '
 check('choix repris au retour, valeurs inconnues ignorées', m.noms() === 'c7 c1 c2 c3 c4 c5' && m.d.querySelector('select[name="defilement"]').value === '0', m.noms());
 
 m = await ouvrir({ cameras: [cam(1), cam(2, { online: false }), cam(3, { hasSubStream: false }), cam(4, { snapshotPausedUntil: Date.now() + 60000 }), cam(5), cam(6)], choix: { cases: 6 }, video: { installed: true, running: true } });
-check('hors ligne : message, aucune image demandée', m.d.querySelector('[data-cam="c2"] .mur-msg').textContent === 'Caméra hors ligne' && !m.appels.some((u) => u.includes('/c2/snapshot')));
-check('mot de passe refusé : aucune demande', m.d.querySelector('[data-cam="c4"] .mur-msg').textContent.startsWith('Mot de passe refusé') && !m.appels.some((u) => u.includes('/c4/snapshot')));
+check('hors ligne : message, aucune image demandée', m.d.querySelector('[data-cam="c2"] .cam-center').textContent === 'Caméra hors ligne' && !m.appels.some((u) => u.includes('/c2/snapshot')));
+check('mot de passe refusé : aucune demande', m.d.querySelector('[data-cam="c4"] .cam-center').textContent.startsWith('Mot de passe refusé') && !m.appels.some((u) => u.includes('/c4/snapshot')));
+
+m = await ouvrir({ cameras: [cam(1, { restricted: true, live: false, hasSnapshot: false })] });
+check('contenu non autorisé depuis Internet : seulement l\'état', m.d.querySelector('[data-cam="c1"] .cam-center').textContent === 'Contenu non autorisé depuis Internet' && !m.appels.some((u) => u.includes('/c1/')));
 
 m = await ouvrir({ cameras: [cam(1), cam(2, { site: 'maison' })], sites: [{ id: 'principal', name: 'EPT' }, { id: 'maison', name: 'Ma maison' }] });
 await m.changer('select[name="site"]', 'maison');
@@ -90,9 +96,9 @@ for (const [role, attendu] of [[null, false], ['operator', false], ['manager', t
 }
 
 m = await ouvrir({ cameras: [] });
-check('état vide', m.d.querySelector('.mur-vide')?.textContent === 'Aucune caméra. Les caméras s’ajoutent dans le back-office.');
+check('état vide', m.d.querySelector('.mur-vide')?.textContent === "Aucune caméra. Les caméras s'ajoutent dans l'espace client.");
 m = await ouvrir({ cameras: null });
-check('passerelle injoignable', /Passerelle injoignable depuis/.test(m.d.querySelector('.mur-avis')?.textContent || '') && m.d.querySelector('.mur-vide')?.textContent === 'Chargement des caméras…');
+check('passerelle injoignable', /Passerelle injoignable depuis/.test(m.d.querySelector('.offline-banner')?.textContent || '') && m.d.querySelector('.mur-vide')?.textContent === 'Chargement des caméras…');
 
 console.log(`\n${ok} OK, ${ko} échec(s)`);
 process.exit(ko ? 1 : 0);

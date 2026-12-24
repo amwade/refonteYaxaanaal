@@ -42,7 +42,7 @@ const filters = (scope) => ({
 });
 
 // Routes qui lisent un site d'après ?site= : absent, un compte limité reçoit son premier site permis (jamais l'ensemble de la passerelle)
-const SITE_QUERY = new Set(['calendar', 'energy', 'savings', 'power', 'recharges', 'site-logo']);
+const SITE_QUERY = new Set(['calendar', 'energy', 'savings', 'power', 'recharges', 'site-logo', 'solar']);
 const LISTS = new Set(['devices', 'cameras', 'alarms', 'sensors', 'meters']);
 // Routes qui portent l'identifiant d'un appareil dans parts[2]
 const ITEMS = { devices: true, cameras: true, alarms: true, sensors: true, meters: true };
@@ -79,19 +79,24 @@ app.siteGuard = async function siteGuard({ req, res, url, parts, M, sess }) {
     } else return block();
   } else if (root === 'alerts' || root === 'events') {
     if (M === 'GET') res.yaxFilter = filters(scope)[root];
-    else if (root === 'alerts' && M === 'POST' && ['ack', 'unack', 'snooze'].includes(id) && !parts[3]) { /* l'alerte est contrôlée par la route */ } else return block();
+    else if (root === 'alerts' && M === 'POST' && ['ack', 'unack', 'snooze'].includes(id) && !parts[3]) { /* l'alerte est contrôlée par la route */ }
+    else if (root === 'events' && M === 'POST' && id === 'read' && !parts[3]) { /* heure de lecture du compte lui-même, rien d'un autre site */ } else return block();
   } else if (root === 'local-sites') {
     if (M === 'GET' && !id) res.yaxFilter = filters(scope)['local-sites'];
-    else if (id && parts[3] === 'attach' && M === 'POST') { if (!inScope(scope, id)) return block(); }
+    else if (id && parts[3] === 'attach' && M === 'POST') {
+      if (!inScope(scope, id)) return block();
+      res.yaxFilter = filters(scope)['local-sites']; // la réponse d'une écriture reprend la vue : filtrée comme la lecture
+    }
     else return block();
   } else if (SITE_QUERY.has(root) || root === 'settings') {
+    if (root === 'solar' && (M !== 'GET' || id)) return block(); // production solaire : lecture seule
     // ?site= obligatoire dans la liste permise
     const given = url.searchParams.get('site');
     if ((root === 'power' && id === 'restart') || (root === 'savings' && id === 'report' && parts[3] === 'send')) return block(); // plusieurs équipements ou tous les sites d'un coup // plusieurs équipements d'un coup : pas de contrôle par site possible
     if (root !== 'settings') {
       if (!given) url.searchParams.set('site', first(scope));
       else if (!inScope(scope, given)) return block();
-    }
+    } else res.yaxFilter = filters(scope).config; // la réponse de POST /api/settings est la configuration entière
   } else if (root === 'export.xlsx' || root === 'export.csv' || root === 'export.pdf') {
     // Équipements de la demande : tous dans les sites permis ; sans choix, ceux des sites permis seulement
     const asked = (url.searchParams.get('devices') || url.searchParams.get('device') || '').split(',').filter(Boolean);

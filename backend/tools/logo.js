@@ -19,7 +19,7 @@ const { execFileSync } = require('child_process');
 
 const SRC = process.argv[2];
 if (!SRC) { console.error('Usage : node tools/logo.js <image>'); process.exit(1); }
-const PUB = path.join(__dirname, '..', '..', 'frontend', 'pages');
+const PUB = path.join(__dirname, '..', '..', 'frontend', 'public');
 
 // Repères mesurés sur l'icône de référence (1 254 px), exprimés en fraction du côté
 const R_ICON = 242 / 1254;                 // rayon des coins de l'icône

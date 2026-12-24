@@ -1,0 +1,4 @@
+/* Photo prise avec un téléphone : grands boutons, aperçu entier */
+.photo-apercu{display:block;width:100%;max-width:300px;max-height:50vh;object-fit:contain;justify-self:center;border-radius:12px;background:var(--panel2)}
+.seule-form .btn{justify-content:center;min-height:46px}
+.photo-faite{margin:0;line-height:1.5}

@@ -271,7 +271,7 @@ class Anomalies {
     this.state.items.push(it);
     this.logEvent(a.kind === 'device' ? a.target : 'anomalies', 'anomaly', `${a.name} : ${LABEL[a.rule].toLowerCase()}`, a.text);
     if (!a.quiet && this.settings().enabled) {
-      this.notify({ title: `${LABEL[a.rule]} : ${a.name}`, text: `${a.text} À vérifier sur place. Détail dans le back-office, Domotique et énergie, Anomalies.`, level: 'warning', module: 'energie', siteId: a.site });
+      this.notify({ title: `${LABEL[a.rule]} : ${a.name}`, text: `${a.text} À vérifier sur place. Détail dans l’espace client, Énergie → Anomalies.`, level: 'warning', module: 'energie', siteId: a.site });
       it.notified = true;
     }
     this.persist();

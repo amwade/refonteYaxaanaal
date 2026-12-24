@@ -322,9 +322,9 @@ class AccessManager {
     try { await t.driver.openDoor(door || 1); }
     catch (e) { throw httpError(e.network ? 502 : e.status === 423 ? 423 : 409, `Porte non ouverte : ${e.message}`); }
     t.lastRemote = 0;
-    this.addEvent(t, { ts: Date.now(), door: door || 1, kind: 'remote', method: 'remote', granted: true, name: 'Back-office', by: from });
+    this.addEvent(t, { ts: Date.now(), door: door || 1, kind: 'remote', method: 'remote', granted: true, name: 'Espace client', by: from });
     t.lastRemote = Date.now(); // le terminal va aussi journaliser cette ouverture : pas de doublon
-    this.logEvent(id, 'remote', `Porte ${t.cfg.name} ouverte à distance`, 'depuis le back-office', from);
+    this.logEvent(id, 'remote', `Porte ${t.cfg.name} ouverte à distance`, 'depuis l’espace client', from);
   }
 
   // Porte maintenue ouverte (relais de gâche forcé) ou retour au fonctionnement normal ; noté dans config (holdOpen : porte → depuis)
@@ -340,7 +340,7 @@ class AccessManager {
     if (Object.keys(h).length) t.cfg.holdOpen = h; else delete t.cfg.holdOpen;
     this.save();
     const door1 = (t.cfg.doors || 1) > 1 ? ` (porte ${d})` : '';
-    this.logEvent(id, 'hold', on ? `Porte ${t.cfg.name}${door1} maintenue ouverte` : `Porte ${t.cfg.name}${door1} : retour au fonctionnement normal`, 'depuis le back-office', from);
+    this.logEvent(id, 'hold', on ? `Porte ${t.cfg.name}${door1} maintenue ouverte` : `Porte ${t.cfg.name}${door1} : retour au fonctionnement normal`, 'depuis l’espace client', from);
   }
 
   // ---------- Utilisateurs ----------
@@ -652,7 +652,7 @@ class AccessManager {
       if (t.userErr.size) {
         const [id, err] = [...t.userErr][0];
         out.push({ level: 'warning', deviceId: t.cfg.id, title: `${plural(t.userErr.size, 'personne non envoyée', 'personnes non envoyées')} à ${n}`,
-          text: names ? `${this.vault.get(id)?.name || id} : ${err}` : 'Détail dans le back-office (Contrôle d’accès → Terminaux).', action: 'access' });
+          text: names ? `${this.vault.get(id)?.name || id} : ${err}` : 'Détail dans l’espace client (Sécurité → Contrôle d’accès).', action: 'access' });
       }
       const sn = t.cfg.serial, conflict = t.cfg.brand === 'zkteco' && this.zk.detected.get(sn)?.conflict;
       if (conflict) out.push({ level: 'warning', deviceId: t.cfg.id, title: `Terminal ${n} : nouvelle adresse ${this.zk.detected.get(sn).ip}`, text: 'Le terminal appelle depuis une autre adresse IP : confirmez-la dans Contrôle d’accès → Terminaux si c’est bien lui.', action: 'access' });
@@ -661,7 +661,7 @@ class AccessManager {
       if (forced) out.push({ level: 'critical', deviceId: t.cfg.id, title: `Porte forcée : ${n}`, text: `À ${hm(forced.ts)}. Vérifiez sur place ou sur les caméras.`, action: 'access' });
       for (const { door, since } of this.holdOf(t)) {
         out.push({ level: 'warning', deviceId: t.cfg.id, title: `Porte maintenue ouverte : ${n}${(t.cfg.doors || 1) > 1 ? ` (porte ${door})` : ''}`,
-          text: `Depuis ${hm(since)}, à la demande du back-office : n'importe qui peut entrer. Remettez-la en fonctionnement normal dès que possible.`, action: 'access' });
+          text: `Depuis ${hm(since)}, à la demande de l’espace client : n'importe qui peut entrer. Remettez-la en fonctionnement normal dès que possible.`, action: 'access' });
       }
       const held = recent.filter((e) => e.code === 'held').pop();
       if (held && !forced) out.push({ level: 'warning', deviceId: t.cfg.id, title: `Porte restée ouverte : ${n}`, text: `À ${hm(held.ts)}.`, action: 'access' });

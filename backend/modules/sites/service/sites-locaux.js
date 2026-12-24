@@ -11,6 +11,8 @@ const { Calendar } = require('../../energie/service/calendrier');
 const tarifs = require('../../energie/service/tarifs');
 
 const MAIN = 'principal';
+// Type d'un site, choisi par une personne (jamais déduit du nom ni de l'abonnement)
+const SITE_KINDS = { residential: 'Résidentiel', professional: 'Professionnel', public: 'Établissement public' };
 const ALWAYS = () => Array.from({ length: 7 }, () => [['00:00', '24:00']]); // « toujours occupé » : jamais hors horaires
 const httpError = (status, message) => Object.assign(new Error(message), { status });
 const cleanName = (s) => String(s ?? '').trim().replace(/\s+/g, ' ');
@@ -70,6 +72,11 @@ class LocalSites {
     const s = this.raw(id), c = this.config;
     return { address: (s ? s.address : c.siteAddress) || '', phone: (s ? s.phone : c.sitePhone) || '', logo: (s ? s.logo : c.siteLogo) || null };
   }
+  // Ville et type du site : à part de identity(), qui ne sert qu'à l'en-tête des rapports
+  place(id) {
+    const s = this.raw(id), c = this.config, k = s ? s.kind : c.siteKind, kind = Object.hasOwn(SITE_KINDS, k) ? k : null;
+    return { city: (s ? s.city : c.siteCity) || '', kind, kindLabel: kind && SITE_KINDS[kind] };
+  }
   objective(id) { const s = this.raw(id); return (s ? s.objectiveKwh : this.config.objectiveKwh) ?? null; }
   // Site choisi dans un formulaire : vide ou « principal » → rien à écrire (premier site) ; inconnu → 400
   check(id) {
@@ -80,7 +87,7 @@ class LocalSites {
   publicView(now = Date.now()) {
     return this.list().map((s) => {
       const cal = this.calendar(s.id);
-      return { ...s, tariffPerKwh: this.tariff(s.id), manualTariff: this.manualTariff(s.id), tariffPlan: this.plan(s.id), tariffInfo: this.tariffInfo(s.id), objectiveKwh: this.objective(s.id), address: this.identity(s.id).address, phone: this.identity(s.id).phone, hasLogo: Boolean(this.identity(s.id).logo), calendar: cal.publicView(), today: cal.today(now) };
+      return { ...s, tariffPerKwh: this.tariff(s.id), manualTariff: this.manualTariff(s.id), tariffPlan: this.plan(s.id), tariffInfo: this.tariffInfo(s.id), objectiveKwh: this.objective(s.id), address: this.identity(s.id).address, phone: this.identity(s.id).phone, hasLogo: Boolean(this.identity(s.id).logo), ...this.place(s.id), calendar: cal.publicView(), today: cal.today(now) };
     });
   }
 
@@ -124,4 +131,4 @@ class LocalSites {
   }
 }
 
-module.exports = { LocalSites, MAIN, checkTariff, checkObjective };
+module.exports = { LocalSites, MAIN, SITE_KINDS, checkTariff, checkObjective };

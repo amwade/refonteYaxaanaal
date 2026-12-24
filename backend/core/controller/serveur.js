@@ -11,19 +11,19 @@ const { formatSetupCode } = require('../../modules/comptes/service/mise-en-servi
 
 exports.fonctions = (app) => {
 app.serveFile = function serveFile(res, rel, privateFile) {
-  // Un écran réécrit en Vue (construit dans dist/) remplace la page de même nom ; sans construction, l'ancienne est servie
-  const dans = (dir) => {
-    const f = path.normalize(path.join(dir, rel));
-    return f.startsWith(dir + path.sep) && fs.existsSync(f) && !fs.statSync(f).isDirectory() ? f : null;
-  };
-  const file = (app.DIST_DIR && dans(app.DIST_DIR)) || dans(app.PUBLIC_DIR);
+  const f = path.normalize(path.join(app.DIST_DIR, rel));
+  const file = f.startsWith(app.DIST_DIR + path.sep) && fs.existsSync(f) && !fs.statSync(f).isDirectory() ? f : null;
   if (!file) {
+    // Aucun écran construit : le dire plutôt qu'un « Introuvable » qui ferait croire à une mauvaise adresse
+    if (rel.endsWith('.html') && !fs.existsSync(path.join(app.DIST_DIR, 'index.html'))) {
+      return app.send(res, 503, "L'interface n'est pas construite. Lancez : node backend/demarrer.js", 'text/plain; charset=utf-8');
+    }
     return app.send(res, 404, 'Introuvable', 'text/plain; charset=utf-8');
   }
   const ext = path.extname(file);
   res.writeHead(200, { 'Content-Type': app.MIME[ext] || 'application/octet-stream', 'X-Content-Type-Options': 'nosniff',
     ...(ext === '.html' ? app.HTML_HEADERS : {}), 'Cache-Control': privateFile || ext === '.html' ? 'no-store' : 'no-cache' });
-  // Serveur en ligne : la page le sait avant tout affichage (menus de la vidéo, de l'alarme et de l'accès masqués par style.css)
+  // Serveur en ligne : la page le sait avant tout affichage
   if (ext === '.html' && app.HOSTED) return res.end(fs.readFileSync(file, 'utf8').replace('<html ', '<html data-hosted="1" '));
   fs.createReadStream(file).pipe(res);
 };
@@ -117,8 +117,8 @@ app.server.listen(app.port, '0.0.0.0', () => {
   for (const a of app.config.alarms) console.log(`  • Alarme ${a.name} → ${a.host}${a.port ? `:${a.port}` : ''} (${[a.manufacturer, a.model].filter(Boolean).join(' ')})`);
   for (const t of app.config.accessTerminals) console.log(`  • Accès ${t.name} → ${t.brand === 'zkteco' ? `ZKTeco n° ${t.serial} (ADMS)` : `${t.host}${t.port ? `:${t.port}` : ''}`} (${[t.manufacturer, t.model].filter(Boolean).join(' ')})`);
   console.log(`Contrôle d'accès : ${app.access.vault.users.length} utilisateur(s) ; terminaux ZKTeco : serveur ADMS sur le port ${app.port}`);
-  console.log(app.auth.configured ? `Back-office : http://localhost:${app.port}/admin/ (${app.auth.accounts.length} compte${app.auth.accounts.length > 1 ? 's' : ''})`
-    : `Back-office : aucun compte. Créez le premier sur ce PC (http://localhost:${app.port}/connexion) ou depuis un poste du réseau local avec le code de mise en service ${formatSetupCode(app.setupCode.ensure())}`);
+  console.log(app.auth.configured ? `Espace client : http://localhost:${app.port}/admin/ (${app.auth.accounts.length} compte${app.auth.accounts.length > 1 ? 's' : ''})`
+    : `Espace client : aucun compte. Créez le premier sur ce PC (http://localhost:${app.port}/connexion) ou depuis un poste du réseau local avec le code de mise en service ${formatSetupCode(app.setupCode.ensure())}`);
   console.log(app.video.installed ? `Vidéo en continu : go2rtc (${path.relative(app.RACINE, app.video.binPath)}), WebRTC sur le port ${app.video.webrtcPort}`
     : 'Vidéo en continu désactivée : go2rtc absent (voir README, § 9). Les caméras affichent leur image fixe.');
 });

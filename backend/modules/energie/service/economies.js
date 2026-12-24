@@ -611,7 +611,7 @@ class Economies {
     }
     const notes = [`Mesures : ${m.measuredDays} jour${m.measuredDays > 1 ? 's' : ''} sur ${m.complete ? m.totalDays : m.elapsedDays}${m.complete ? '' : ' (mois en cours)'}.`];
     const nt = this.noTariff(m);
-    if (nt.length) notes.push(m.sites ? `Tarif du kWh non renseigné pour ${nt.map(noIp).join(', ')} : montants de l'ensemble indisponibles.` : 'Tarif du kWh non renseigné dans le back-office : montants indisponibles.');
+    if (nt.length) notes.push(m.sites ? `Tarif du kWh non renseigné pour ${nt.map(noIp).join(', ')} : montants de l'ensemble indisponibles.` : 'Tarif du kWh non renseigné dans l’espace client : montants indisponibles.');
     notes.push('Estimation prudente : puissance mesurée avant chaque coupure × temps passé éteint hors horaires, jusqu\'au rallumage, à la reprise des horaires et 12 h au plus.');
     notes.push('Détail par équipement, par jour et par coupure dans le classeur joint.');
     const text = [title, site, '', ...lines, ...sections.flatMap(([h, l]) => ['', h, ...l.map((x) => `- ${x}`)]), '', ...notes].join('\n');
@@ -743,10 +743,10 @@ class Economies {
         ["Puissance de référence : moyenne mesurée sur les 30 minutes qui précèdent la coupure, à partir du moment où l'équipement était en marche (dernier relevé à défaut). En dessous du seuil de marche, rien n'est compté."],
         ["Énergie évitée = puissance de référence × temps passé éteint hors horaires d'occupation, jusqu'au premier de ces moments : rallumage, reprise des horaires, 12 h après la coupure."],
         ["Quand le module ne répond plus ou que la passerelle est arrêtée, ce temps n'est pas compté. L'économie est rattachée au jour de la coupure."],
-        [multi ? "Hors horaires : en dehors des jours et heures d'occupation du site de chaque équipement, réglés dans le back-office (paramètres du site)."
-          : "Hors horaires : en dehors des jours et heures d'occupation réglés dans le back-office (paramètres du site)."],
+        [multi ? "Hors horaires : en dehors des jours et heures d'occupation du site de chaque équipement, réglés dans l’espace client (Domotique → Horaires et plannings)."
+          : "Hors horaires : en dehors des jours et heures d'occupation réglés dans l’espace client (Domotique → Horaires et plannings)."],
         [multi ? `Montants : énergie × tarif du kWh du site de chaque équipement (${m.sites.map((x) => `${x.name} : ${x.tariff ? `${nf(x.tariff, 2)} ${cur}/kWh` : 'non renseigné'}`).join(', ')}), arrondis au ${cur} près ; ensemble donné seulement si chaque site a un tarif.`
-          : m.tariff ? `Montants : énergie × tarif du kWh réglé dans le back-office (${nf(m.tariff, 2)} ${cur}/kWh), arrondis au ${cur} près.` : 'Montants : tarif du kWh non renseigné dans le back-office.'],
+          : m.tariff ? `Montants : énergie × tarif du kWh réglé dans l’espace client (${nf(m.tariff, 2)} ${cur}/kWh), arrondis au ${cur} près.` : 'Montants : tarif du kWh non renseigné dans l’espace client.'],
         ...(this.sites ? this.siteIds().filter((id) => (!m.site || id === m.site) && this.sites.tariffInfo(id)).map((id) =>
           [`Prix du kWh de ${this.siteLabel(id)} d'après l'abonnement Senelec : ${this.sites.tariffInfo(id).text}. Un prix moyen est appliqué à toute l'énergie, sans détail heure par heure.`]) : []),
         ['Consommation : compteur de chaque module, relevé toutes les 10 s et regroupé par tranches de 5 min ; un jour sans aucune mesure est marqué « aucune mesure ».']
@@ -771,7 +771,7 @@ class Economies {
   }
   async send(ym, { auto = false, by = '' } = {}) {
     if (!this.sendReport) throw httpError(503, 'Envoi indisponible');
-    if (!auto && !this.reportRecipients()) throw httpError(400, "Aucun destinataire ne reçoit le bilan : cochez « Bilan mensuel » sur un destinataire dans Envoi des alertes");
+    if (!auto && !this.reportRecipients()) throw httpError(400, "Aucun destinataire ne reçoit le bilan : cochez « Bilan mensuel » sur un destinataire dans Alertes → Destinataires");
     const msg = this.reportMessage(ym);
     const r = await this.sendReport(msg);
     const last = { month: ym, at: Date.now(), auto, recipients: r.recipients, sent: r.sent, failed: r.failed, disabled: Boolean(r.disabled) };

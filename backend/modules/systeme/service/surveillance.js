@@ -123,7 +123,7 @@ class Surveillance {
     for (const x of this.delivery()) {
       const st = this.since[`send:${x.channel}`];
       if (x.failing > 0 && st && now - st >= SEND_GRACE_MS) {
-        out.push({ level: 'warning', deviceId: `plateforme:envoi-${x.channel}`, title: `Envoi des alertes en échec (${x.channel === 'telegram' ? 'Telegram' : 'e-mail'})`, text: `${x.failing} destinataire${x.failing > 1 ? 's' : ''} sans réception depuis ${mins(now - st)} min. Vérifiez le réglage dans Envoi des alertes.`, action: null });
+        out.push({ level: 'warning', deviceId: `plateforme:envoi-${x.channel}`, title: `Envoi des alertes en échec (${x.channel === 'telegram' ? 'Telegram' : 'e-mail'})`, text: `${x.failing} destinataire${x.failing > 1 ? 's' : ''} sans réception depuis ${mins(now - st)} min. Vérifiez le réglage dans Alertes → Destinataires.`, action: null });
       }
     }
     const c = this.cert(), cl = c && certLevel(c.days);

@@ -1,7 +1,9 @@
 <!-- Page ouverte sur le téléphone par le QR code d'une fiche : prendre la photo du visage et l'envoyer, sans compte -->
 <script setup>
 import { ref } from 'vue';
-import { photoDepuisFichier } from '../admin/acces/photo.js';
+import Bouton from '../ui/Bouton.vue';
+import Cadre from '../seules/Cadre.vue';
+import { photoDepuisFichier } from '../pages/securite/photo.js';
 
 const jeton = location.hash.slice(1);
 const etat = ref('attente'), photo = ref(null), erreur = ref(''), camera = ref(null), galerie = ref(null);
@@ -30,19 +32,21 @@ async function envoyer() {
 </script>
 
 <template>
-  <div class="card login-card photo-mobile">
-    <h1>Photo du visage</h1>
-    <p class="muted small" v-if="etat === 'attente'">Vérification du lien…</p>
-    <p v-else-if="etat === 'envoyee'" role="status">Photo envoyée. Elle apparaît sur la fiche ouverte à l'ordinateur ; vous pouvez fermer cette page.</p>
-    <template v-else-if="etat !== 'perime'">
-      <p class="hint">Visage de face, bien éclairé, sans lunettes de soleil ni masque.</p>
-      <img v-if="photo" class="photo-apercu" :src="photo" alt="Photo à envoyer">
-      <input type="file" ref="camera" accept="image/*" capture="user" hidden @change="choisir">
-      <input type="file" ref="galerie" accept="image/*" hidden @change="choisir">
-      <button v-if="photo" type="button" class="btn-primary" :disabled="etat === 'envoi'" @click="envoyer">{{ etat === 'envoi' ? 'Envoi en cours…' : 'Envoyer la photo' }}</button>
-      <button type="button" :class="photo ? 'btn-ghost' : 'btn-primary'" @click="camera.click()">{{ photo ? 'Reprendre la photo' : 'Prendre la photo' }}</button>
-      <button type="button" class="btn-ghost" @click="galerie.click()">Choisir une photo du téléphone</button>
-    </template>
-    <p class="form-err" role="alert" :hidden="!erreur">{{ erreur }}</p>
-  </div>
+  <Cadre sous-titre="Photo du visage" imposee="home">
+    <div class="panel seule-form">
+      <h1>Photo du visage</h1>
+      <p v-if="etat === 'attente'" class="aide" role="status">Vérification du lien…</p>
+      <p v-else-if="etat === 'envoyee'" class="photo-faite" role="status">Photo envoyée. Elle apparaît sur la fiche ouverte à l'ordinateur ; vous pouvez fermer cette page.</p>
+      <template v-else-if="etat !== 'perime'">
+        <p class="aide">Visage de face, bien éclairé, sans lunettes de soleil ni masque.</p>
+        <img v-if="photo" class="photo-apercu" :src="photo" alt="Photo à envoyer">
+        <input ref="camera" type="file" accept="image/*" capture="user" hidden @change="choisir">
+        <input ref="galerie" type="file" accept="image/*" hidden @change="choisir">
+        <Bouton v-if="photo" ico="send" primaire :occupe="etat === 'envoi'" @click="envoyer">{{ etat === 'envoi' ? 'Envoi en cours…' : 'Envoyer la photo' }}</Bouton>
+        <Bouton ico="camera" :primaire="!photo" :disabled="etat === 'envoi'" @click="camera.click()">{{ photo ? 'Reprendre la photo' : 'Prendre la photo' }}</Bouton>
+        <Bouton ico="upload" :disabled="etat === 'envoi'" @click="galerie.click()">Choisir une photo du téléphone</Bouton>
+      </template>
+      <p v-if="erreur" class="form-erreur" role="alert">{{ erreur }}</p>
+    </div>
+  </Cadre>
 </template>

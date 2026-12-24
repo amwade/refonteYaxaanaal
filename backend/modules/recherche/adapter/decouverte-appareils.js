@@ -125,6 +125,8 @@ const MODELS = {
   Mini1G3: ['Mini 1 Gen3', 1], S1PMG4: ['1PM Gen4', 1], S1G4: ['1 Gen4', 1], S2PMG4: ['2PM Gen4', 2], Mini1PMG4: ['Mini 1PM Gen4', 1],
   Plus1PM: ['Plus 1PM', 1], Plus2PM: ['Plus 2PM', 2], Plus1: ['Plus 1', 1], Plus1PMMini: ['Plus 1PM Mini', 1], PlusPMMini: ['Plus PM Mini', 0],
   PlusPlugS: ['Plus Plug S', 1], PlugSG3: ['Plug S Gen3', 1], Pro1PM: ['Pro 1PM', 1], Pro2PM: ['Pro 2PM', 2], Pro4PM: ['Pro 4PM', 4],
+  // Variateurs : codes repris de la documentation du fabricant, pas vérifiés sur un module
+  Dimmer0110VPMG3: ['Dimmer 0/1-10V PM Gen3', null], Plus10V: ['Plus 0-10V Dimmer', null],
   Pro1: ['Pro 1', 1], Pro2: ['Pro 2', 2], Pro3EM: ['Pro 3EM', 0], ProEM: ['Pro EM', 0], Pro3: ['Pro 3', 3]
 };
 const macText = (m) => { const h = String(m || '').replace(/[^0-9a-f]/gi, '').toLowerCase(); return h.length === 12 ? h.match(/../g).join(':') : ''; };

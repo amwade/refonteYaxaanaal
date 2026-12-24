@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Passerelle injoignable · Yaxaanaal</title>
+  <meta name="theme-color" content="#ffffff">
+  <!-- Page gardée par le navigateur pour les coupures : tout est dans ce fichier, aux couleurs des trois interfaces -->
+  <style>
+    :root{--bg:#f2f7f6;--panel:#fff;--text:#122d37;--muted:#637b82;--border:#dce8e5}
+    html[data-ui="nexus"]{--bg:#0b1425;--panel:#152239;--text:#edf5fc;--muted:#9caec2;--border:#293a52}
+    html[data-ui="business"]{--bg:#eef2f7;--text:#19304c;--muted:#687b92;--border:#dce3ed}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+    header{display:flex;align-items:center;gap:10px;padding:12px 26px;min-height:68px;background:var(--panel);border-bottom:1px solid var(--border)}
+    header img{width:34px;height:34px;border-radius:9px}
+    header strong{font-size:19px;letter-spacing:-.8px}
+    main{max-width:480px;margin:0 auto;padding:28px 16px}
+    section{background:var(--panel);border:1px solid var(--border);border-radius:15px;padding:22px}
+    h1{margin:0 0 10px;font-size:24px}
+    p,ul{margin:0 0 14px}
+    ul{padding-left:20px;color:var(--muted);font-size:13px}
+    button{width:100%;padding:11px;border:1px solid #16a6a0;border-radius:9px;background:#16a6a0;color:#071f26;font:inherit;font-weight:650;cursor:pointer}
+    button:focus-visible{outline:3px solid #16a6a0;outline-offset:2px}
+  </style>
+  <script>try { var u = localStorage.getItem('yax.ui'); if (u === 'nexus' || u === 'business') document.documentElement.dataset.ui = u; } catch (e) {}</script>
+</head>
+<body>
+<header><img src="/img/logo-160.png" alt=""><strong>Yaxaanaal</strong></header>
+<main>
+  <section>
+    <h1>Passerelle injoignable</h1>
+    <p>Ce téléphone ou ce PC ne parvient pas à joindre la passerelle du site.</p>
+    <ul>
+      <li>Sur le site : vérifiez que ce téléphone ou cet ordinateur est connecté au Wi-Fi du site et que le PC de la passerelle est allumé.</li>
+      <li>À distance : vérifiez la connexion Internet, ou le VPN s'il en faut un.</li>
+    </ul>
+    <button type="button" onclick="location.reload()">Réessayer</button>
+  </section>
+</main>
+</body>
+</html>

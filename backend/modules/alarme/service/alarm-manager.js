@@ -91,7 +91,7 @@ class AlarmManager {
       const p = al.pending.get(key);
       if (p && p.kind === kind && Date.now() - p.at < 10 * 60000) {
         if (key !== 'all') al.pending.delete(key); // « toutes les partitions » : vaut pour chacune, jusqu'à expiration
-        return ['depuis le back-office', p.from];
+        return ['depuis l’espace client', p.from];
       }
     }
     return [SOURCE_EXT, ''];
@@ -132,7 +132,7 @@ class AlarmManager {
         if (p.bypassed !== z.bypassed) {
           const pend = al.pending.get(`zone:${z.id}`);
           al.pending.delete(`zone:${z.id}`);
-          log('bypass', `Zone ${z.name} ${z.bypassed ? 'contournée' : 'rétablie'}`, `${where} · ${pend ? 'depuis le back-office' : SOURCE_EXT}`, pend ? pend.from : '');
+          log('bypass', `Zone ${z.name} ${z.bypassed ? 'contournée' : 'rétablie'}`, `${where} · ${pend ? 'depuis l’espace client' : SOURCE_EXT}`, pend ? pend.from : '');
         }
         if (!isLow(p) && isLow(z)) log('battery', `Pile faible : ${z.name}${z.battery !== null ? ` (${z.battery} %)` : ''}`, where);
       }
@@ -155,7 +155,7 @@ class AlarmManager {
         const pend = al.pending.get(`out:${o.id}`);
         al.pending.delete(`out:${o.id}`);
         this.logEvent(al.cfg.id, 'output', `${al.cfg.name} · sortie ${o.name} ${o.on ? 'activée' : 'désactivée'}`,
-          pend ? 'depuis le back-office' : 'depuis la centrale (scénario, clavier ou application)', pend ? pend.from : '');
+          pend ? 'depuis l’espace client' : 'depuis la centrale (scénario, clavier ou application)', pend ? pend.from : '');
       }
     }
     al.outputs = outs;

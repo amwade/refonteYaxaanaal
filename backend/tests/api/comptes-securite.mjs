@@ -424,7 +424,7 @@ try {
   r = await call(sc, 'POST', '/auth/password', { current: sp, password: 'autre-mdp-12' });
   check('accès support : changement de mot de passe refusé (409)', r.status === 409, r.body);
   r = await call(admin, 'GET', '/events?limit=40');
-  check('journal : ouverture et connexion de l\'accès support', /Accès support ouvert/.test(r.text) && /Connexion au back-office : Support fournisseur/.test(r.text), r.text.slice(0, 300));
+  check('journal : ouverture et connexion de l\'accès support', /Accès support ouvert/.test(r.text) && /Connexion à l’espace client : Support fournisseur/.test(r.text), r.text.slice(0, 300));
   r = await call(admin, 'DELETE', '/auth/support');
   supportOpen = r.status !== 200;
   check('accès support fermé par l\'administrateur', !supportOpen, r.body);

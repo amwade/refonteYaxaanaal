@@ -39,7 +39,7 @@ function makeCode({ url, fp = null, name = '' }) {
 // → { url, origin, host (nom:port), hostname, token, fp, name } ; loopback : codes « localhost » permis (essais seulement)
 function readCode(s, { loopback = false } = {}) {
   const raw = String(s || '').replace(/\s+/g, '');
-  const bad = () => fail('Code de raccordement invalide : copiez-le en entier depuis le back-office (il commence par YAXM1-)');
+  const bad = () => fail('Code de raccordement invalide : copiez-le en entier depuis l’espace client (il commence par YAXM1-)');
   if (!raw.startsWith(PREFIX) || raw.length > 800) throw bad();
   let o;
   try { o = JSON.parse(Buffer.from(raw.slice(PREFIX.length), 'base64url').toString('utf8')); } catch { throw bad(); }
@@ -47,7 +47,7 @@ function readCode(s, { loopback = false } = {}) {
   const u = new URL(o.u);
   if (u.username || u.password) throw bad();
   if (!loopback && isLoopback(u.hostname)) {
-    throw fail("Ce code désigne le PC de la plateforme lui-même (« localhost ») : un module ne peut pas le joindre. Ouvrez le back-office par l'adresse ou le nom de la plateforme, puis créez une nouvelle adresse de raccordement (Modifier).");
+    throw fail("Ce code désigne le PC de la plateforme lui-même (« localhost ») : un module ne peut pas le joindre. Ouvrez l’espace client par l'adresse ou le nom de la plateforme, puis créez une nouvelle adresse de raccordement (Modifier).");
   }
   return { url: o.u, origin: `https://${u.host}`, host: u.host.toLowerCase(), hostname: u.hostname.replace(/^\[|\]$/g, ''),
     token: URL_RE.exec(o.u)[2], fp: o.f, name: typeof o.n === 'string' ? o.n.slice(0, 60) : '' };
@@ -59,9 +59,9 @@ function netMessage(e) {
   if (c === 'ECONNREFUSED') return 'La plateforme refuse la connexion : adresse ou port faux, ou plateforme arrêtée';
   if (c === 'ENOTFOUND' || c === 'EAI_AGAIN') return "Nom de la plateforme introuvable depuis ce réseau : vérifiez qu'il a accès à Internet";
   if (c === 'ETIMEDOUT' || c === 'ECONNRESET' || c === 'EHOSTUNREACH' || c === 'ENETUNREACH') return 'La plateforme ne répond pas : vérifiez Internet sur ce réseau, ou que la plateforme est en service';
-  if (/ALTNAME/.test(c)) return "Le certificat de la plateforme ne porte pas le nom de cette adresse : le module le refuserait. Ouvrez le back-office par l'adresse couverte par le certificat (Paramètres du site → Accès à distance et HTTPS), puis créez une nouvelle adresse de raccordement.";
+  if (/ALTNAME/.test(c)) return "Le certificat de la plateforme ne porte pas le nom de cette adresse : le module le refuserait. Ouvrez l’espace client par l'adresse couverte par le certificat (Administration → Passerelles et intégrations → Accès à distance et HTTPS), puis créez une nouvelle adresse de raccordement.";
   if (/CERT|SELF_SIGNED|UNABLE_TO_VERIFY|SIGNATURE/.test(c)) return "Certificat de la plateforme non reconnu : ce n'est pas la plateforme qui a donné ce code, ou la connexion est détournée. Rien n'a été écrit dans le module.";
-  if (c === 'EPROTO' || /wrong version number|packet length/i.test(e.message || '')) return 'Cette adresse ne répond pas en HTTPS : le code doit venir du back-office ouvert en HTTPS';
+  if (c === 'EPROTO' || /wrong version number|packet length/i.test(e.message || '')) return 'Cette adresse ne répond pas en HTTPS : le code doit venir de l’espace client ouvert en HTTPS';
   return e.message || 'Erreur réseau';
 }
 // ca : false = certificat non vérifié (lecture de l'autorité, vérifiée ensuite par son empreinte) ; PEM = cette autorité
@@ -161,7 +161,7 @@ const REFUS_MAX = 6;
 async function apresRefus(client, t) {
   t.refus = (t.refus || 0) + 1;
   if (t.refus >= REFUS_MAX) {
-    throw fail("Le module a redémarré mais refuse le mot de passe qu'il acceptait juste avant. Attendez une minute, regardez si l'équipement est en ligne dans le back-office, puis recommencez si besoin.", { status: 403 });
+    throw fail("Le module a redémarré mais refuse le mot de passe qu'il acceptait juste avant. Attendez une minute, regardez si l'équipement est en ligne dans l’espace client, puis recommencez si besoin.", { status: 403 });
   }
   client.challenge = null;
   await sleep(t.refusMs);
@@ -178,7 +178,7 @@ async function waitRestart(client, before, t) {
       if (down || (Number.isFinite(up) && Number.isFinite(before) && up < before)) return;
     } catch (e) { if (e.auth) await apresRefus(client, t); else down = true; }
   }
-  throw fail("Le module n'a pas redémarré, ou ne répond plus. Débranchez-le et rebranchez-le, puis vérifiez son état dans le back-office.", { status: 504 });
+  throw fail("Le module n'a pas redémarré, ou ne répond plus. Débranchez-le et rebranchez-le, puis vérifiez son état dans l’espace client.", { status: 504 });
 }
 
 // Libellés en noms : ils se lisent aussi bien à venir, en cours, faits ou en échec
@@ -277,7 +277,7 @@ async function raccorder(o, ui) {
     }
     await sleep(t.pollMs);
   }
-  throw fail("Le module a redémarré mais ne se connecte pas à la plateforme. Causes possibles : pas d'accès à Internet sur ce réseau, adresse remplacée entre-temps dans le back-office (créez un nouveau code), heure du module pas encore à jour. L'ancien réglage reste gardé sur ce PC.", { status: 504 });
+  throw fail("Le module a redémarré mais ne se connecte pas à la plateforme. Causes possibles : pas d'accès à Internet sur ce réseau, adresse remplacée entre-temps dans l’espace client (créez un nouveau code), heure du module pas encore à jour. L'ancien réglage reste gardé sur ce PC.", { status: 504 });
 }
 
 // Ws.GetConfig rend server: null quand rien n'est réglé, mais Ws.SetConfig refuse null (« Invalid argument 'server': string

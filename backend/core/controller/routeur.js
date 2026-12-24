@@ -18,11 +18,14 @@ const video_boitiers = require('../../modules/video/controller/boitiers');
 const systeme_https = require('../../modules/systeme/controller/https');
 const systeme_sauvegarde = require('../../modules/systeme/controller/sauvegarde');
 const systeme_surveillance = require('../../modules/systeme/controller/surveillance');
+const systeme_interventions = require('../../modules/systeme/controller/interventions');
+const systeme_diagnostic = require('../../modules/systeme/controller/diagnostic-site');
 const sites_console = require('../../modules/sites/controller/console');
 const alertes_notifications = require('../../modules/alertes/controller/notifications');
 const alarme_intrusions = require('../../modules/alarme/controller/intrusions');
 const alertes_rapportsProgrammes = require('../../modules/alertes/controller/rapports-programmes');
 const alertes_scenarios = require('../../modules/alertes/controller/scenarios');
+const alertes_scenes = require('../../modules/alertes/controller/scenes');
 const energie_bilans = require('../../modules/energie/controller/bilans');
 const energie_tarifs = require('../../modules/energie/controller/tarifs');
 const alarme_alarmes = require('../../modules/alarme/controller/alarmes');
@@ -31,6 +34,7 @@ const video_cameras = require('../../modules/video/controller/cameras');
 const video_detection = require('../../modules/video/controller/detection');
 const energie_capteurs = require('../../modules/energie/controller/capteurs');
 const energie_compteurs = require('../../modules/energie/controller/compteurs');
+const energie_solaire = require('../../modules/energie/controller/solaire');
 const energie_anomalies = require('../../modules/energie/controller/anomalies');
 const energie_groupe = require('../../modules/energie/controller/groupe');
 const energie_equipements = require('../../modules/energie/controller/equipements');
@@ -70,14 +74,14 @@ app.handle = async function handle(req, res) {
     // Vue complète (noms, auteurs, identifiants) : back-office seulement. La supervision demande ?vue=supervision, même avec une
     // session ouverte (elle n'affiche alors que des interrupteurs en plus) : un écran de supervision ne montre jamais de nom.
     const full = Boolean(sess) && url.searchParams.get('vue') !== 'supervision';
-    const deny = () => app.send(res, 401, { error: 'Connexion au back-office requise' }, 'application/json', app.NO_STORE);
+    const deny = () => app.send(res, 401, { error: 'Connexion à l’espace client requise' }, 'application/json', app.NO_STORE);
     // Rôles : operate (tout compte), manage (gestionnaire de site, administrateur), admin. 403 si la session n'a pas le rôle.
     const can = (cap) => app.auth.can(sess, cap);
     const refuse = (cap) => (sess ? app.send(res, 403, { error: app.auth.capError(cap) }, 'application/json', app.NO_STORE) : deny());
     // Supervision fermée (poste extérieur, ou connexion exigée partout) : seules les routes de connexion restent libres
     if (frontLocked && parts[1] !== 'auth' && parts[1] !== 'photo' && !(parts[1] === 'backup' && app.firstRunAccess(ip))) return deny();
     // Compte limité à d'autres sites : seulement la page Sites (et la connexion)
-    if (app.remoteOnly(sess) && !['auth', 'sites', 'config'].includes(parts[1])) return app.send(res, 403, { error: "Votre compte ne donne accès qu'aux autres sites (page Sites)" }, 'application/json', app.NO_STORE);
+    if (app.remoteOnly(sess) && !['auth', 'sites', 'config'].includes(parts[1])) return app.send(res, 403, { error: "Votre compte ne donne accès qu'aux autres sites (Sites et espaces → Sites et bâtiments)" }, 'application/json', app.NO_STORE);
     // Serveur en ligne : rien de ce qui demande un boîtier sur le site (lecture permise : listes vides)
     const off = app.HOSTED && M !== 'GET' && app.hostedOff(parts);
     if (off) return sess ? app.send(res, 409, { error: off }) : deny();
@@ -125,6 +129,9 @@ app.handle = async function handle(req, res) {
     // POST /api/https { force, frontLogin } (« HTTPS obligatoire » sur le réseau local, connexion exigée pour la supervision)
     if ((await systeme_https.https(app, { req, res, parts, secure, actor, M, can, refuse })) !== SUIVANT) return;
     if ((await systeme_surveillance.surveillance(app, { req, res, parts, actor, M, can, refuse })) !== SUIVANT) return;
+    if ((await require('../../modules/systeme/controller/abonnement').abonnement(app, { req, res, parts, actor, M, can, refuse })) !== SUIVANT) return;
+    if ((await systeme_interventions.interventions(app, { req, res, url, parts, sess, actor, M, full, can, refuse })) !== SUIVANT) return;
+    if ((await systeme_diagnostic.diagnostic(app, { req, res, parts, sess, actor, M, full, can, refuse })) !== SUIVANT) return;
 
     // ----- Sauvegarde et restauration chiffrées (administrateur ; restauration aussi au premier démarrage, sur le PC de la passerelle) -----
     // GET /api/backup · POST key { passphrase, replace } · POST key/check { passphrase } · POST download (fichier .yaxsave) ·
@@ -146,6 +153,7 @@ app.handle = async function handle(req, res) {
     // Scénarios entre modules (back-office) : GET liste et choix possibles · POST ajout · POST /:id modification ou { enabled }
     // · DELETE /:id · POST /:id/run exécution à la demande
     if ((await alertes_scenarios.scenarios(app, { req, res, parts, actor, M, can, refuse })) !== SUIVANT) return;
+    if ((await alertes_scenes.scenes(app, { req, res, url, parts, sess, ip, actor, M, full, can, refuse })) !== SUIVANT) return;
 
     // Courant électrique. Libre : GET /api/power (état, tension, coupures du mois, événements des 30 derniers jours ; noms
     // d'équipements seulement). Back-office : POST /api/power/restart { ids, on } (redémarrage échelonné de plusieurs équipements)
@@ -182,6 +190,8 @@ app.handle = async function handle(req, res) {
 
     // Compteur général d'un site. GET libre (vue réduite) ; ajout, adresse, retrait : administrateur ; abonnement : gestionnaire
     if ((await energie_compteurs.compteurs(app, { req, res, url, parts, sess, actor, M, full, deny, can, refuse })) !== SUIVANT) return;
+    // Production solaire d'un site : même règle que le compteur général
+    if ((await energie_solaire.solaire(app, { req, res, url, parts, sess, actor, M, full, deny, can, refuse })) !== SUIVANT) return;
     if ((await energie_groupe.groupe(app, { req, res, parts, actor, M, full, can, refuse })) !== SUIVANT) return;
     if ((await energie_anomalies.anomalies(app, { req, res, url, parts, sess, actor, M, deny, can, refuse })) !== SUIVANT) return;
 
@@ -212,7 +222,7 @@ app.handle = async function handle(req, res) {
   if (parts[0] === 'admin') {
     if (!sess) {
       if (req.method === 'GET' && (parts.length === 1 || /\.html$/.test(url.pathname))) return redirect('/connexion');
-      return app.send(res, 401, 'Connexion au back-office requise', 'text/plain; charset=utf-8', app.NO_STORE);
+      return app.send(res, 401, 'Connexion à l’espace client requise', 'text/plain; charset=utf-8', app.NO_STORE);
     }
     if (url.pathname === '/admin') return redirect('/admin/');
   }
