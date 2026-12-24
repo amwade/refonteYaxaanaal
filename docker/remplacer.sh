@@ -20,8 +20,8 @@ principal() {
   git diff --quiet HEAD || { echo "Des changements ne sont pas enregistrés : seul un enregistrement part sur le serveur."; return 1; }
   echo "Envoi de la version $(git log -1 --format='%h (%s)')"
   "${ssh[@]}" "$sudo rm -rf $serveur /tmp/yax-reference && $sudo mkdir -p $serveur /tmp/yax-reference"
-  git archive --format=tar.gz HEAD | "${ssh[@]}" "$sudo tar -xzf - -C $serveur"
-  git archive --format=tar.gz "$reference" | "${ssh[@]}" "$sudo tar -xzf - -C /tmp/yax-reference"
+  git archive --format=tar.gz HEAD -- .dockerignore Dockerfile server.js backend frontend docker | "${ssh[@]}" "$sudo tar -xzf - -C $serveur"
+  git archive --format=tar.gz "$reference" -- server.js Dockerfile backend docker frontend/src frontend/pages | "${ssh[@]}" "$sudo tar -xzf - -C /tmp/yax-reference"
   "${ssh[@]}" "$sudo bash $serveur/docker/remplacer-serveur.sh remplacer /tmp/yax-reference ${ACTION}"
 }
 
