@@ -70,6 +70,7 @@ remplacer() {
   [ -f "$CODE/docker/compose.yml" ] || { echo "Pas de version 2 installée dans $CODE."; exit 1; }
   dc ps --status running --services | grep -qx passerelle || { echo "La passerelle de la version 2 ne tourne pas : rien n'est changé."; exit 1; }
   for p in server.js Dockerfile backend/server.js backend/core backend/modules backend/tools docker/compose.yml docker/demarrer-conteneur.js frontend/src frontend/pages; do
+    [ -e "$reference/$p" ] || [ -e "$CODE/$p" ] || continue # absent des deux côtés : frontend/pages depuis la refonte
     ecarts+=$(diff -rq -x node_modules "$reference/$p" "$CODE/$p" 2>&1 || true)$'\n'
   done
   ecarts=$(printf '%s' "$ecarts" | sed '/^$/d')

@@ -23,7 +23,13 @@ principal() {
   echo "Envoi de la version $(git log -1 --format='%h (%s)')"
   "${ssh[@]}" "$sudo rm -rf $serveur /tmp/yax-reference && $sudo mkdir -p $serveur /tmp/yax-reference"
   git archive --format=tar.gz HEAD -- .dockerignore Dockerfile server.js backend frontend docker | "${ssh[@]}" "$sudo tar -xzf - -C $serveur"
-  git -C "$depot" archive --format=tar.gz "$reference" -- server.js Dockerfile backend docker frontend/src frontend/pages | "${ssh[@]}" "$sudo tar -xzf - -C /tmp/yax-reference"
+  # Seuls les dossiers que le code attendu contient : frontend/pages n'existe plus depuis la refonte
+  local -a chemins=()
+  local p
+  for p in server.js Dockerfile backend docker frontend/src frontend/pages; do
+    if git -C "$depot" cat-file -e "$reference:$p" 2>/dev/null; then chemins+=("$p"); fi
+  done
+  git -C "$depot" archive --format=tar.gz "$reference" -- "${chemins[@]}" | "${ssh[@]}" "$sudo tar -xzf - -C /tmp/yax-reference"
   "${ssh[@]}" "$sudo bash $serveur/docker/remplacer-serveur.sh remplacer /tmp/yax-reference ${ACTION}"
 }
 
