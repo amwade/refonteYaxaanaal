@@ -122,7 +122,19 @@ recherche sur le réseau, de la page Paramètres & intégrations, des messages d
 lecture, sans réécriture). Les noms donnés d'office deviennent « Caméra N », « Alarme », « Terminal ». La fenêtre d'ajout d'un terminal ne demande
 plus la marque mais le raccordement (par son adresse, ou le terminal appelle la passerelle). Un nom déjà saisi ou donné auparavant n'est pas changé.
 
+## Pages de connexion Horizon (24 déc. 2026)
+Demande de l'utilisateur : exactement les pages du dossier `Login_Horizon/`, pour les clients (`/connexion` de la passerelle) et pour le super administrateur
+(`/connexion` de la console de l'éditeur). Code commun dans `frontend/src/horizon/`. Aucune route ni réponse du serveur changée.
+- Thème : clair par défaut pour les clients (sombre si le poste a choisi Nexus), sombre pour la console ; choix gardé par poste et par page
+  (`yax.connexion.theme`, `yax.console.theme`), posé avant l'affichage par `theme-connexion.js`.
+- Étapes gardées et reprises dans le même cadre : premier compte, restauration, mot de passe oublié, double authentification, activation imposée, codes de secours.
+- Écarts : sous 800 px, illustration en bandeau et formulaire dessous (consigne écrite ; les fichiers HTML gardent deux colonnes) ; mentions « Maquettes » et
+  indications de démonstration retirées ; pied de page réel ; lien « Retour à la supervision » ; second facteur en un seul champ, qui accepte aussi un code de secours.
+- Captures : `captures/connexion-*.png`. Essai : `frontend/tests/horizon.mjs` (49).
+- Retour arrière : revenir à `3c06295` pour `frontend/` ; aucune donnée à migrer.
+
 ## Non vérifié
+- Pages de connexion : vrai téléphone et clavier virtuel, Safari, Firefox, envoi réel du code par e-mail.
 - Vrai matériel (modules, compteur, caméras, centrale, terminaux), vrai téléphone, Safari et Firefox, lecteur d'écran.
 - Envois réels par Telegram et par e-mail, HTTPS derrière un vrai relais, serveur en ligne, installation sous Linux (seuls les essais y ont tourné).
 - Capture d'un visage ou d'une empreinte menée à son terme sur un terminal.

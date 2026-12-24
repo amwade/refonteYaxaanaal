@@ -11,8 +11,9 @@ const page = (nom) => lire(`../${nom}.html`).replace(/<script[\s\S]*?<\/script>/
 const js = (nom) => lire(`../dist-essai/${nom}.js`);
 let ok = 0, ko = 0;
 const check = (nom, cond, detail = '') => { if (cond) ok += 1; else { ko += 1; console.log(`ÉCHEC ${nom}${detail ? ` : ${detail}` : ''}`); } };
-// Seuls changements voulus : le back-office s'appelle « espace client »
-const actuel = (o) => JSON.parse(JSON.stringify(o).replaceAll('Vous êtes déconnecté du back-office.', 'Vous êtes déconnecté de l’espace client.'));
+// Seuls changements voulus : le back-office s'appelle « espace client » ; la case « Afficher le mot de passe » est devenue un bouton dans le
+// champ (Login_Horizon), elle n'est donc plus dans les champs relevés
+const actuel = (o) => JSON.parse(JSON.stringify(o).replaceAll('Vous êtes déconnecté du back-office.', 'Vous êtes déconnecté de l’espace client.').replaceAll(',"show-pw=false"', ''));
 
 const attendu = actuel(JSON.parse(lire('./outils/seules-attendu.json')));
 for (const [type, scenarios] of [['connexion', CONNEXION], ['certificat', CERTIFICAT]]) {

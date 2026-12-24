@@ -1,0 +1,115 @@
+/* Pages de connexion Horizon : couleurs, tailles et points de rupture de Login_Horizon/maquettes/horizon.css, sous .hz pour ne toucher aucun
+   autre écran. En fin de fichier : ce que la maquette ne montre pas (premier compte, codes de secours, restauration…). */
+html[data-theme=clair]{background:#fff}
+html[data-theme=sombre]{background:#102739}
+body{margin:0}
+.hz{--ink:#102f46;--sub:#566d80;--accent:#007970;--field:#fff;--edge:#d6e1e7;--soft:#e2f7f2;--cta:#007e74;--muted:#617689;--surface:#fff;--bg:#f0f7f7;--tint:#d0f2e9;--wash:#eaf8f6;--shadow:0 20px 70px #05364812;--bar:70px;--deep:#0b3a51;--feature:#007468;--refus:#b3261e;--refus-fond:#fdeceb;
+  font:15px/1.55 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:var(--ink);background:var(--bg);color-scheme:light}
+.hz.console{--ink:#192442;--accent:#5146c9;--soft:#eeebff;--cta:linear-gradient(105deg,#5245cc,#715ae4);--tint:#e1dcff;--wash:#efefff;--bg:#f5f5fc;--deep:#192657;--feature:#5545c5}
+.hz.sombre{color-scheme:dark;--surface:#102739;--field:#0b1e30;--ink:#f3f8ff;--sub:#bfd0df;--muted:#a1b7cc;--edge:#31485d;--accent:#79e6cf;--soft:#18403f;--bg:#081a29;--tint:#144954;--wash:#0e354c;--shadow:0 25px 70px #020d193b;--deep:#f5fbff;--feature:var(--accent);--refus:#ffb4ab;--refus-fond:#43232a}
+.hz.console.sombre{--surface:#15223c;--field:#0c172d;--edge:#354661;--accent:#c0b8ff;--soft:#302e59;--bg:#091226;--tint:#302a61;--wash:#18294d;--feature:var(--accent)}
+
+.hz *,.hz ::before{box-sizing:border-box}
+.hz [hidden]{display:none!important}
+.hz h1,.hz h2,.hz p{margin:0}
+.hz svg{flex:none;display:block}
+.hz button,.hz input{font:inherit;color:inherit;background:none;border:0;padding:0}
+.hz button{cursor:pointer}
+.hz input{min-width:0;width:100%;outline:0;color:var(--ink);font-size:15px}
+.hz button:focus-visible,.hz a:focus-visible,.hz summary:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+.hz button:hover{filter:brightness(1.12)}
+.hz button:disabled{cursor:default;opacity:.62;filter:none}
+
+/* Barre du haut */
+.hz .barre,.hz .profil,.hz .switcher,.hz .switcher button,.hz .topics,.hz .topics button,.hz .dialoghead{display:flex;align-items:center;gap:9px}
+.hz .barre{position:relative;z-index:2;background:var(--surface);border-bottom:1px solid var(--edge);justify-content:space-between;padding:0 3.5%;height:var(--bar);font-size:13px}
+.hz .profil{font-weight:650;color:var(--accent)}
+.hz .switcher{border-radius:12px;padding:4px;background:var(--bg);gap:2px}
+.hz .switcher button{justify-content:center;padding:8px 14px;font-size:13px;font-weight:600;line-height:1.4;border-radius:9px;color:var(--sub)}
+.hz .switcher button[aria-pressed=true]{background:var(--surface);color:var(--accent);box-shadow:0 1px 6px #1027441c}
+
+/* Panneau illustré */
+.hz .scene{min-height:calc(100vh - var(--bar));min-height:calc(100svh - var(--bar));display:grid;grid-template-columns:1.05fr 1fr;background:var(--surface)}
+.hz .story{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(140deg,var(--wash),var(--tint));padding:clamp(32px,4.2vw,84px);color:var(--deep)}
+.hz .brand{display:flex;align-items:center;gap:12px;font-size:25px;font-weight:730;letter-spacing:-.95px;color:var(--deep)}
+.hz .brand img{width:42px;height:42px;border-radius:14px;box-shadow:0 0 0 1px #ffffff28}
+.hz .message{margin:clamp(40px,7vh,115px) 0 255px}
+.hz .kicker{font-size:11px;letter-spacing:2px;font-weight:650;color:var(--feature);text-transform:uppercase;display:flex;align-items:center;gap:12px}
+.hz .kicker::before{content:"";width:30px;height:2px;background:currentColor}
+.hz h1{font-size:clamp(34px,3.5vw,68px);line-height:1.08;letter-spacing:-.049em;margin:18px 0}
+.hz h1 span{color:var(--feature)}
+.hz .message p{max-width:425px;font-size:16px;line-height:1.6;color:var(--deep);opacity:.88}
+.hz .topics{margin-top:22px;gap:8px;flex-wrap:wrap}
+.hz .topics button{font-size:13px;line-height:1.4;padding:10px 13px;border-radius:24px;background:var(--surface);background:color-mix(in srgb,var(--surface) 80%,transparent);color:var(--feature);border:1px solid var(--edge);border-color:color-mix(in srgb,var(--feature) 17%,transparent);font-weight:580}
+.hz .topics button:hover{background:var(--cta);color:#fff}
+.hz .art{position:absolute;z-index:-1;inset:auto 0 0;height:44%;max-height:calc(100% - 435px)}
+.hz.sombre .art{filter:brightness(.83)}
+
+/* Formulaire */
+.hz .login{display:flex;justify-content:center;align-items:center;padding:48px 7%;position:relative;min-width:0}
+.hz .panel{width:min(100%,408px);min-width:0}
+.hz .chip{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;color:var(--accent);background:var(--soft);border-radius:32px;font-size:12px;font-weight:650}
+.hz .panel h2{font-size:clamp(29px,2.45vw,40px);line-height:1.17;letter-spacing:-.045em;margin:20px 0 10px}
+.hz .panel p{color:var(--sub);line-height:1.55}
+.hz .champs{margin-top:32px}
+.hz label,.hz .line{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:600}
+.hz .control{margin:9px 0 21px;display:flex;align-items:center;gap:12px;background:var(--field);color:var(--muted);border:1px solid var(--edge);border-radius:12px;padding:0 15px;height:52px}
+.hz .control:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--soft)}
+.hz .eye{padding:9px;margin-right:-8px}
+.hz .link{color:var(--accent);font-weight:600;font-size:13px;text-align:left;text-decoration:none}
+.hz .primary,.hz .secondary{display:flex;align-items:center;justify-content:center;gap:12px;border-radius:12px;font-weight:620;min-height:54px;width:100%;margin-top:27px}
+.hz .primary{background:var(--cta);color:#fff;box-shadow:0 6px 16px #173f6615}
+.hz .secondary{border:1px solid var(--edge);margin-top:12px}
+.hz .hint{border-top:1px solid var(--edge);font-size:12px;line-height:1.6;color:var(--muted);margin-top:25px;padding-top:20px;display:flex;gap:10px;align-items:flex-start}
+.hz .hint svg{margin-top:2px}
+.hz .hint p{color:inherit;font-size:12px;line-height:1.6}
+.hz .hint .link{font-size:12px;display:inline-block;padding:6px 0;margin:-6px 0}
+
+/* Fiches d'information */
+.hz dialog{background:var(--surface);color:var(--ink);border:1px solid var(--edge);padding:29px;width:min(92vw,420px);border-radius:20px;box-shadow:var(--shadow)}
+.hz dialog::backdrop{background:#03132899;backdrop-filter:blur(5px)}
+.hz .dialoghead{justify-content:space-between;color:var(--accent);margin-bottom:16px}
+.hz .dialoghead button{padding:8px;border-radius:50%;background:var(--soft)}
+.hz dialog p{margin-top:12px;color:var(--sub)}
+
+@media(min-width:801px) and (max-width:1050px){.hz .story{padding:32px 24px}.hz .topics button{padding:9px;font-size:12px;gap:5px}.hz .message{margin-top:50px}.hz .login{padding:34px 6%}}
+@media(max-width:800px){
+.hz{--bar:63px}.hz .barre{flex-wrap:wrap;padding:8px 5%;gap:5px}.hz .switcher button{flex:1;padding:7px 10px}
+.hz .scene{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
+.hz .story{padding:20px 6%}.hz .brand{font-size:21px}.hz .brand img{height:36px;width:36px}
+.hz .message{margin:20px 0 0}.hz .message .kicker,.hz .message p{display:none}.hz .message h1{font-size:28px;margin:0;width:fit-content;text-shadow:0 0 14px var(--wash)}
+.hz .topics{margin-top:18px;gap:5px}.hz .topics button{padding:8px 10px;font-size:12px;gap:5px;background:var(--surface)}
+.hz .login{padding:26px 6%}.hz .panel h2{margin-top:13px}.hz .panel p{font-size:14px}
+.hz .champs{margin-top:22px}.hz .control{margin-bottom:17px}.hz .control input{font-size:16px}.hz .primary{margin-top:19px}
+}
+@media(max-width:490px){.hz .message h1{font-size:24px}.hz .topics button{padding:8px}.hz .topics button svg{display:none}.hz .line,.hz label{font-size:13px}.hz .link{font-size:12px}.hz .switcher button,.hz .profil{font-size:12px}.hz .switcher{gap:0}.hz .switcher button{gap:5px}}
+@media(prefers-reduced-motion:reduce){.hz *{transition:none!important;animation:none!important}}
+
+/* ---------- Hors maquette ---------- */
+/* Formulaire plus haut que l'écran (premier compte, restauration) : le panneau illustré reste en place pendant le défilement */
+@media(min-width:801px){.hz .story{align-self:start;position:sticky;top:0;min-height:calc(100vh - var(--bar));min-height:calc(100svh - var(--bar))}}
+.hz .note{margin:18px 0 0;padding:11px 14px;border-radius:12px;background:var(--soft);font-size:13px}
+.hz .panel p.note{color:var(--ink);font-size:13px}
+.hz .panel p.refus{margin:0 0 4px;color:var(--refus);font-size:13px;font-weight:600}
+.hz .panel p.note.refus{margin:18px 0 0;background:var(--refus-fond)}
+.hz .panel p.aide{margin:-10px 0 18px;font-size:12.5px;color:var(--muted)}
+.hz .field+.primary{margin-top:6px}
+.hz .control input[type=file]{font-size:13px}
+.hz .control input[type=file]::file-selector-button{font:inherit;font-weight:600;color:var(--accent);background:var(--soft);border:0;border-radius:8px;padding:6px 10px;margin-right:10px;cursor:pointer}
+.hz .control input::placeholder{color:var(--muted);opacity:1}
+.hz .code input{font-size:21px;letter-spacing:.14em;font-variant-numeric:tabular-nums}
+.hz .liens{display:grid;gap:2px;margin-top:16px;justify-items:start}
+.hz .liens .link{padding:9px 0;font-size:13px}
+.hz code{font-size:.92em;overflow-wrap:anywhere;color:var(--ink)}
+.hz .qr{width:200px;max-width:100%;margin:22px auto 16px;padding:10px;border-radius:12px;background:#fff;color:#000}
+.hz .qr:empty{display:none}
+.hz .qr svg{width:100%;height:auto}
+.hz .codes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:22px 0 4px;padding:0;list-style:none;font:600 14px/1.4 ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
+.hz .codes li{padding:10px 4px;text-align:center;background:var(--field);border:1px solid var(--edge);border-radius:10px}
+.hz .coche{justify-content:flex-start;gap:10px;margin-top:16px;min-height:44px;font-weight:500;cursor:pointer}
+.hz .coche input{width:18px;height:18px;flex:none;accent-color:var(--accent)}
+.hz .coche input:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.hz .resume{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:0 0 18px;font-size:13px}
+.hz .resume dt{color:var(--muted)}
+.hz .resume dd{margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.hz .panel p.suite{margin-top:12px}

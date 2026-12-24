@@ -2,6 +2,8 @@
 import { ref } from 'vue';
 import { appel, etat, montrer } from './etat.js';
 import { useEnvoi } from './useEnvoi.js';
+import Saisie from '../horizon/Saisie.vue';
+import Trait from '../horizon/Trait.vue';
 
 const emit = defineEmits(['change', 'retour']);
 const form = ref(null);
@@ -22,15 +24,17 @@ defineExpose({
 </script>
 
 <template>
-  <form id="f-reset" ref="form" class="seule-form" :hidden="etat.vue !== 'reset'" @submit.prevent="valider">
-    <div class="seule-titre"><h1>Nouveau mot de passe</h1><p id="reset-sub">{{ sousTitre }}</p></div>
-    <div class="field"><label for="reset-login">Identifiant ou adresse e-mail</label><input id="reset-login" name="login" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="254"></div>
-    <div class="field"><label for="reset-code">Code reçu par e-mail</label><input id="reset-code" name="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" required maxlength="20" placeholder="ABCDE-FGHJK"></div>
-    <div class="field"><label for="reset-password">Nouveau mot de passe</label><input id="reset-password" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="200"></div>
-    <div class="field"><label for="reset-password2">Confirmer le mot de passe</label><input id="reset-password2" name="password2" type="password" autocomplete="new-password" required minlength="8" maxlength="200"></div>
-    <p class="aide">8 caractères au moins. Vos sessions ouvertes sur les autres postes sont fermées.</p>
-    <p class="form-erreur" role="alert" :hidden="!erreur">{{ erreur }}</p>
-    <button class="btn primary" :disabled="occupe">{{ occupe ? 'Vérification…' : 'Changer le mot de passe' }}</button>
-    <button type="button" class="text-btn" data-to-login="" @click="emit('retour')">Revenir à la connexion</button>
+  <form id="f-reset" ref="form" :hidden="etat.vue !== 'reset'" @submit.prevent="valider">
+    <h2>Nouveau mot de passe</h2><p id="reset-sub">{{ sousTitre }}</p>
+    <div class="champs">
+      <Saisie id="reset-login" libelle="Identifiant ou adresse e-mail" name="login" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="254" />
+      <Saisie id="reset-code" libelle="Code reçu par e-mail" icone="mail" name="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" required maxlength="20" placeholder="ABCDE-FGHJK" />
+      <Saisie id="reset-password" libelle="Nouveau mot de passe" icone="lock" type="password" name="password" autocomplete="new-password" required minlength="8" maxlength="200" />
+      <Saisie id="reset-password2" libelle="Confirmer le mot de passe" icone="lock" type="password" name="password2" autocomplete="new-password" required minlength="8" maxlength="200" />
+      <p class="aide">8 caractères au moins. Vos sessions ouvertes sur les autres postes sont fermées.</p>
+    </div>
+    <p class="refus" role="alert" :hidden="!erreur">{{ erreur }}</p>
+    <button class="primary" :disabled="occupe">{{ occupe ? 'Vérification…' : 'Changer le mot de passe' }}<Trait v-if="!occupe" n="arrow" /></button>
+    <button type="button" class="secondary" data-to-login="" @click="emit('retour')">Retour à la connexion</button>
   </form>
 </template>

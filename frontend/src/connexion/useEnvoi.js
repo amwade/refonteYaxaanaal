@@ -15,6 +15,7 @@ export function useEnvoi() {
   }
   // action : renvoie true pour rester sur la page (étape suivante) ; sinon direction le back-office (ou la supervision)
   async function envoyer(form, action) {
+    if (occupe.value) return;
     effacer(); occupe.value = true;
     try {
       if (!(await action(Object.fromEntries(new FormData(form))))) location.replace(retour());

@@ -31,6 +31,7 @@ frontend/src/
   commun/live.js                      lecteur vidéo
   console/                            console de l'éditeur, application à part (`npm run build:console`)
   connexion/, certificat/, mural/, murcameras/, photo/, seules/   pages hors de la coque
+  horizon/                            cadre, champs, illustrations et thème des deux pages de connexion (espace client et console)
 ```
 
 Un groupe exporte `pages = { 'energy-meter': Composant }` (clés de `coque/navigation.js`) et `fenetres = { compteur: Composant }`. `index.js` sert
@@ -166,3 +167,4 @@ passerelles (console centrale, clés, commandes) ; inventaire et diagnostic ; in
 défaut ; comptes, rôles, sites permis, accès depuis Internet, double authentification exigée, accès support ; état de la plateforme, sauvegardes, restauration ; mon compte.
 
 **pages seules** : `/connexion`, `/certificat`, `/mural`, page hors ligne, page de l'outil de raccordement : mêmes variables de couleur, logo en haut, sans menu.
+Exception : `/connexion` et la connexion de la console de l'éditeur suivent `Login_Horizon/` (`src/horizon/`), avec leur propre choix Clair ou Sombre.

@@ -8,6 +8,8 @@ de déploiement ni d'envoi vers l'ancien dépôt sans son accord.
 - **Référence** : `Yaxaanaal_V8/reference/index.html` (espace client et supervision, trois interfaces : Connect Home, Nexus, Control Center)
   et `console.html` (console de l'éditeur, application à part). Mêmes menus, mêmes positions, mêmes couleurs, mêmes classes CSS, même
   balisage. La charte « C+ sobre », le thème clair ou sombre et `frontend/pages/style.css` décrits plus bas sont l'**ancien** design.
+- **Pages de connexion (24 déc. 2026)**, demande de l'utilisateur : exactement celles du dossier `Login_Horizon/` (client et super administrateur, clair et sombre) ;
+  code dans `frontend/src/horizon/`, essai `frontend/tests/horizon.mjs`. Elles l'emportent sur `Yaxaanaal_V8/reference/` pour ces deux pages.
 - **Où écrire** : guide `docs/refonte/GUIDE.md` (structure du front, composants, place de chaque fonction), contrats des fonctions serveur
   ajoutées `docs/refonte/CONTRATS.md`, avancement `docs/refonte/SUIVI.md`. Une seule interface : plus de double écriture dans `frontend/pages/`.
 - **Aucune fonction perdue** : ce que l'ancienne interface faisait et que la maquette ne montre pas est gardé, présenté avec les composants de

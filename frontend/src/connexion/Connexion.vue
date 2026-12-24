@@ -1,8 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue';
 import { appel, etat, montrer, noter, retour } from './etat.js';
-import Cadre from '../seules/Cadre.vue';
-import Retour from '../seules/Retour.vue';
+import Horizon from '../horizon/Horizon.vue';
 import FormIdentifiants from './FormIdentifiants.vue';
 import FormDoubleAuth from './FormDoubleAuth.vue';
 import FormOubli from './FormOubli.vue';
@@ -46,26 +45,29 @@ onMounted(async () => {
 </script>
 
 <template>
-  <Cadre sous-titre="Espace client">
-    <template #droite><Retour /></template>
-    <div class="panel">
-      <p id="note" :class="etat.alerte ? 'offline-banner' : 'seule-note'" role="status" :hidden="!etat.note">{{ etat.note }}</p>
+  <Horizon espace="client">
+    <p id="note" class="note" :class="{ refus: etat.alerte }" role="status" :hidden="!etat.note">{{ etat.note }}</p>
 
-      <FormIdentifiants ref="identifiants" @code="(t) => double.preparer(t)" @activer="activation.preparer()" @oubli="oubli.preparer(identifiants.identifiant().trim())" />
-      <FormDoubleAuth ref="double" @retour="versConnexion" />
-      <FormOubli ref="oubli" @envoye="codeEnvoye" @recu="codeDejaRecu" @retour="versConnexion" />
-      <FormReinit ref="reinit" @change="motDePasseChange" @retour="versConnexion" />
-      <FormActivation ref="activation" @codes="(liste) => codes.preparer(liste)" />
-      <CodesSecours ref="codes" />
-      <FormPremierCompte ref="premier" @restaurer="(code) => restauration.preparer(code)" />
-      <FormRestauration ref="restauration" @nouveau="(code) => premier.preparer(code)" />
+    <FormIdentifiants ref="identifiants" @code="(t) => double.preparer(t)" @activer="activation.preparer()" @oubli="oubli.preparer(identifiants.identifiant().trim())" />
+    <FormDoubleAuth ref="double" @retour="versConnexion" />
+    <FormOubli ref="oubli" @envoye="codeEnvoye" @recu="codeDejaRecu" @retour="versConnexion" />
+    <FormReinit ref="reinit" @change="motDePasseChange" @retour="versConnexion" />
+    <FormActivation ref="activation" @codes="(liste) => codes.preparer(liste)" />
+    <CodesSecours ref="codes" />
+    <FormPremierCompte ref="premier" @restaurer="(code) => restauration.preparer(code)" />
+    <FormRestauration ref="restauration" @nouveau="(code) => premier.preparer(code)" />
 
-      <!-- Aucun compte, poste hors du réseau local -->
-      <div id="f-remote" class="seule-form" :hidden="etat.vue !== 'remote'">
-        <h1>Aucun compte pour l'instant</h1>
-        <p class="aide">Pour des raisons de sécurité, le premier compte se crée depuis le réseau local du site : sur le PC de la passerelle (<code>http://localhost:<span id="port">{{ port }}</span>/connexion</code>), ou sur un poste du même réseau avec le code de mise en service remis avec le boîtier.</p>
-        <p class="aide">Ensuite, ce premier administrateur pourra créer les comptes des autres personnes depuis n'importe quel poste.</p>
-      </div>
+    <!-- Aucun compte, poste hors du réseau local -->
+    <div id="f-remote" :hidden="etat.vue !== 'remote'">
+      <h2>Aucun compte pour l'instant</h2>
+      <p>Pour des raisons de sécurité, le premier compte se crée depuis le réseau local du site : sur le PC de la passerelle (<code>http://localhost:<span id="port">{{ port }}</span>/connexion</code>), ou sur un poste du même réseau avec le code de mise en service remis avec le boîtier.</p>
+      <p class="suite">Ensuite, ce premier administrateur pourra créer les comptes des autres personnes depuis n'importe quel poste.</p>
     </div>
-  </Cadre>
+
+    <template #pied>
+      <p v-if="etat.vue === 'login' && !etat.me?.reset" id="forgot-hint">Mot de passe oublié : demandez à un autre administrateur de le réinitialiser (espace client, Administration, Utilisateurs et rôles).</p>
+      <p v-else>La session se ferme après 30 minutes sans activité.</p>
+      <a class="link" href="/">Retour à la supervision</a>
+    </template>
+  </Horizon>
 </template>

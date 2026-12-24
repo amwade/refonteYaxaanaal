@@ -23,21 +23,6 @@ dialog .field small { color: #61778e; font-size: 12px; font-weight: 400; }
 .secret { display: block; margin: 12px 0; padding: 12px; border: 1px solid #dce3ed; border-radius: 9px; background: #f6f8fa; color: #19304c; font: 14px/1.6 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; user-select: all; white-space: pre-wrap; }
 .qr { display: block; width: 190px; height: 190px; margin: 14px auto; background: #fff; }
 
-/* Page de connexion */
-.shell.business.entree { display: grid; grid-template-columns: minmax(0, 420px); place-content: center; gap: 18px; padding: 24px 16px; }
-.entree .logo { padding: 0; }
-.entree .logo img { width: 41px; height: 41px; }
-.entree .logo small { color: var(--muted); }
-.entree h1 { font-size: 22px; margin: 0 0 6px; letter-spacing: -.5px; }
-.entree p { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 0; }
-.entree code { font-size: 13px; overflow-wrap: anywhere; }
-.entree .field { font-size: 14px; font-weight: 600; }
-.entree .btn.primary { width: 100%; margin-top: 6px; }
-.entree #err:empty { display: none; }
-.entree #err { margin: 10px 0; color: #aa3444; }
-.entree .offline-banner { font-size: 14px; }
-.entree .retour { display: block; margin: 12px auto 0; }
-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
   button:not(:disabled):active { transform: none; }

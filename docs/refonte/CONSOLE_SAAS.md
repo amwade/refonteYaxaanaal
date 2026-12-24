@@ -118,7 +118,8 @@ Session exigée, sauf la connexion et `POST /api/usage` (clé en `Authorization:
 
 ## Écarts à la maquette
 - Textes de démonstration remplacés ; « Vue client » devient « Se déconnecter » ; formules vides « À définir ».
-- Ajouts : page de connexion, *Mon compte* (sur « Super admin » en haut à droite), ligne *Passerelles* de la fiche client, états vides, chargement et panne, auteur dans la colonne *Profil* du journal.
+- Page de connexion : celle de `Login_Horizon/` (super-admin clair et sombre). « Mot de passe oublié ? » y explique la marche à suivre, la console n'a pas d'envoi de code par e-mail.
+- Ajouts : *Mon compte* (sur « Super admin » en haut à droite), ligne *Passerelles* de la fiche client, états vides, chargement et panne, auteur dans la colonne *Profil* du journal.
 - Gris secondaire `#687b92` assombri en `#5f7289` (4,34:1 sur blanc, sous le minimum AA de 4,5:1). La pastille verte de la maquette (`#087f80` sur `#dbf0ee`, 4,06:1) est gardée telle quelle.
 - Logo réduit à 246 px (98 Ko au lieu de 1,6 Mo pour un affichage à 41 px).
 

@@ -2,6 +2,8 @@
 import { ref } from 'vue';
 import { appel, etat, montrer, noter } from './etat.js';
 import { useEnvoi } from './useEnvoi.js';
+import Saisie from '../horizon/Saisie.vue';
+import Trait from '../horizon/Trait.vue';
 
 const emit = defineEmits(['retour']);
 const form = ref(null);
@@ -20,12 +22,14 @@ defineExpose({ preparer(t) { ticket = t; form.value.reset(); montrer('2fa'); } }
 
 <template>
   <!-- Double authentification : code de l'application après le mot de passe -->
-  <form id="f-2fa" ref="form" class="seule-form" :hidden="etat.vue !== '2fa'" @submit.prevent="valider">
-    <div class="seule-titre"><h1>Double authentification</h1><p>Saisissez le code à 6 chiffres affiché maintenant par l'application d'authentification de votre téléphone.</p></div>
-    <div class="field"><label for="2fa-code">Code</label><input id="2fa-code" name="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" required maxlength="14"></div>
-    <p class="aide">Téléphone perdu ou oublié : saisissez un de vos codes de secours (10 signes, par exemple ABCDE-FGHJK). Chacun ne sert qu'une fois.</p>
-    <p class="form-erreur" role="alert" :hidden="!erreur">{{ erreur }}</p>
-    <button class="btn primary" :disabled="occupe">{{ occupe ? 'Vérification…' : 'Valider' }}</button>
-    <button type="button" class="text-btn" data-to-login="" @click="revenir">Revenir à l'identifiant et au mot de passe</button>
+  <form id="f-2fa" ref="form" :hidden="etat.vue !== '2fa'" @submit.prevent="valider">
+    <h2>Double authentification</h2><p>Confirmez votre identité avec le code à six chiffres de votre application d'authentification.</p>
+    <div class="champs">
+      <Saisie id="2fa-code" class="code" libelle="Code" icone="phone" name="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" required maxlength="14" />
+      <p class="aide">Téléphone perdu ou oublié : saisissez un de vos codes de secours (10 signes, par exemple ABCDE-FGHJK). Chacun ne sert qu'une fois.</p>
+    </div>
+    <p class="refus" role="alert" :hidden="!erreur">{{ erreur }}</p>
+    <button class="primary" :disabled="occupe">{{ occupe ? 'Vérification…' : 'Valider' }}<Trait v-if="!occupe" n="arrow" /></button>
+    <button type="button" class="secondary" data-to-login="" @click="revenir">Retour à la connexion</button>
   </form>
 </template>
