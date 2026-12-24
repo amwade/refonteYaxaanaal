@@ -41,17 +41,14 @@ const modules = computed(() => {
   return { n: m.size, ok: [...m.values()].filter(Boolean).length };
 });
 const parmi = (l) => ({ n: l.length, ok: l.filter((x) => x.online).length });
-const terminaux = (marque) => (acces.v ? parmi((acces.v.terminals || []).filter((t) => t.brand === marque)) : null);
-// [marque, protocole et usage, { n, ok }] ; null : pas encore lu ; absent : non pris en charge
+// [connecteur, protocole et usage, { n, ok }] ; null : pas encore lu ; absent : non pris en charge
 const connecteurs = computed(() => [
-  ['Shelly', 'HTTP, WebSocket par Internet · modules et compteurs', modules.value],
+  ['Modules et compteurs', 'HTTP, WebSocket par Internet', modules.value],
   ['Capteurs Bluetooth', 'BTHome, relayés par les modules', parmi(S.tous.sensors)],
-  ['ONVIF et RTSP', 'Vidéosurveillance · caméras de toute marque', parmi(S.tous.cameras)],
-  ['Hikvision AX PRO', 'ISAPI · centrales d\'alarme', parmi(S.tous.alarms)],
-  ['Hikvision', "ISAPI · contrôle d'accès", terminaux('hikvision')],
-  ['Dahua', "CGI · contrôle d'accès", terminaux('dahua')],
-  ['ZKTeco', "PUSH · contrôle d'accès", terminaux('zkteco')],
-  ['Zigbee', 'Aqara, Philips Hue'], ['MQTT', 'Sonoff'], ['Daikin', 'API locale'], ['Modbus', 'Compteurs'], ['Matter', 'Équipements multi-marques'], ['BACnet', 'Gestion technique du bâtiment']
+  ['Caméras', 'ONVIF et RTSP · vidéosurveillance', parmi(S.tous.cameras)],
+  ["Centrales d'alarme", 'Alarme et détecteurs', parmi(S.tous.alarms)],
+  ["Contrôle d'accès", 'Visage, empreinte, badge ou code', acces.v ? parmi(acces.v.terminals || []) : null],
+  ['Zigbee', 'Équipements radio'], ['MQTT', "Messagerie d'objets"], ['Climatiseurs', 'Commande directe'], ['Modbus', 'Compteurs'], ['Matter', 'Équipements multi-marques'], ['BACnet', 'Gestion technique du bâtiment']
 ].map(([nom, detail, c]) => ({ nom, detail, etat: c === undefined ? ['', 'Non pris en charge'] : c === null ? ['', acces.erreur ? 'État non lu' : '…'] : !c.n ? ['', 'Aucun ajouté']
   : [c.ok === c.n ? 'good' : 'warn', c.ok === c.n ? `${nf(c.n)} en ligne` : `${nf(c.ok)} en ligne sur ${nf(c.n)}`] })));
 </script>
@@ -60,7 +57,7 @@ const connecteurs = computed(() => [
   <Entete titre="Paramètres & intégrations" sous="Infrastructure hybride Edge–Cloud et catalogue multi-marques." />
   <div class="panel">
     <LigneReglage :titre="EN_LIGNE ? 'Passerelle en ligne' : 'Passerelle locale'" :texte="[adresse, `${nf(joints)} ${plural(joints, 'équipement connecté', 'équipements connectés')}`].filter(Boolean).join(' · ')"><Pastille :ton="S.gw === 'down' ? 'warn' : 'good'">{{ S.gw === 'down' ? 'Injoignable' : 'En ligne' }}</Pastille></LigneReglage>
-    <LigneReglage titre="HTTPS obligatoire sur le réseau local" texte="Les postes qui ouvrent une adresse en http:// sont renvoyés vers https://. Le PC de la passerelle et les terminaux ZKTeco gardent HTTP. À activer une fois le certificat installé sur les postes."><Interrupteur :actif="Boolean(https.v?.force)" libelle="HTTPS obligatoire sur le réseau local" :disabled="!https.v?.listening" :occupe="envoi.force" @basculer="regler('force', $event)" /></LigneReglage>
+    <LigneReglage titre="HTTPS obligatoire sur le réseau local" texte="Les postes qui ouvrent une adresse en http:// sont renvoyés vers https://. Le PC de la passerelle et les terminaux qui l'appellent gardent HTTP. À activer une fois le certificat installé sur les postes."><Interrupteur :actif="Boolean(https.v?.force)" libelle="HTTPS obligatoire sur le réseau local" :disabled="!https.v?.listening" :occupe="envoi.force" @basculer="regler('force', $event)" /></LigneReglage>
     <LigneReglage titre="Synchronisation Cloud" :texte="liaison.texte"><Pastille :ton="liaison.ton">{{ liaison.etat }}</Pastille></LigneReglage>
     <p v-if="envoi.erreur" class="error" role="alert">{{ envoi.erreur }}</p>
   </div>

@@ -60,7 +60,7 @@ await partie('compteur', async () => {
   const reglage = { 'GET /meters': compteurs(EN_LIGNE), 'POST /meters/:id/settings': ({ corps }) => (corps.host === '10.9.9.9' ? { statut: 502, corps: { error: 'Connexion impossible : pas de réponse.' } } : { ok: true }), 'DELETE /meters/:id': { ok: true } };
   e = await ouvrir({ page: 'energy-meter', api: reglage });
   e.cliquer('texte:Configurer'); await attendre(30);
-  check('configurer : champs de la maquette, fabricant, modèle et protocole lus', e.$$('#modal .field label').slice(0, 5).map((l) => l.textContent).join('|') === 'Nom|Type de compteur|Fabricant|Modèle / référence|Protocole' && champ(e, 'Fabricant').readOnly && champ(e, 'Fabricant').value === 'Shelly' && champ(e, 'Modèle').value === 'Pro 3EM', e.$$('#modal .field label').map((l) => l.textContent));
+  check('configurer : champs de la maquette, modèle et protocole lus, sans marque', e.$$('#modal .field label').slice(0, 5).map((l) => l.textContent).join('|') === 'Nom|Type de compteur|Modèle / référence|Protocole|Le compteur est' && champ(e, 'Modèle / référence').readOnly && !/Shelly|Fabricant/.test(e.$('#modal').textContent) && champ(e, 'Modèle').value === 'Pro 3EM', e.$$('#modal .field label').map((l) => l.textContent));
   e.remplir(champ(e, 'Nom'), '  TGBT  '); e.soumettre(); await e.jusqua(() => e.appel('POST /meters/:id/settings') && !e.$('#modal').hasAttribute('open'));
   check('configurer : nom sans espaces, adresse, type inchangé non envoyé', JSON.stringify(e.appel('POST /meters/:id/settings').corps) === JSON.stringify({ name: 'TGBT', host: '127.0.0.1:8085', password: '', via: '' }), e.appel('POST /meters/:id/settings').corps);
   check('configurer : message', e.texte('#toast') === 'Compteur principal enregistré');

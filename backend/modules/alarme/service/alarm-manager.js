@@ -288,7 +288,8 @@ class AlarmManager {
     let found;
     try { found = await probeAlarm({ host: addr.host, port, username, password, via }); }
     catch (e) { throw httpError(e.network ? 502 : 400, e.message); }
-    const name = String(b.name || '').trim() || `Alarme ${found.model || addr.host}`;
+    let name = String(b.name || '').trim();
+    if (!name) { name = 'Alarme'; for (let n = 2; this.alarms.has(name.toLowerCase().replace(' ', '-')) || this.isTaken(name.toLowerCase().replace(' ', '-')); n++) name = `Alarme ${n}`; }
     const base = String(name).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'alarme';
     let id = base;
     for (let n = 2; this.alarms.has(id) || this.isTaken(id); n++) id = `${base}-${n}`;
@@ -303,7 +304,7 @@ class AlarmManager {
     this.register(cfg);
     const al = this.alarms.get(id);
     this.logEvent(id, 'added', `Centrale d'alarme ${name} ajoutée à la plateforme`,
-      `${[found.manufacturer, found.model].filter(Boolean).join(' ')} · ${addr.host} · ${found.subsystems.length} ${plural(found.subsystems.length, 'partition')}, ${found.zoneCount} ${plural(found.zoneCount, 'zone')}`, from);
+      `${addr.host} · ${found.subsystems.length} ${plural(found.subsystems.length, 'partition')}, ${found.zoneCount} ${plural(found.zoneCount, 'zone')}`, from);
     await this.poll(al);
     return this.publicAlarm(al);
   }

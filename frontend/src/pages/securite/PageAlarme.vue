@@ -23,7 +23,7 @@ import Zones from './Zones.vue';
 
 useSondage(rafraichirCentrales, 2000, { immediat: false });
 const ids = computed(() => new Set([...centrales.value.map((a) => a.id), 'intrusions']));
-const fiche = (a) => [a.room, [a.manufacturer, a.model].filter(Boolean).join(' '), a.host && `${a.host}${a.port ? `:${a.port}` : ''}`, a.boxName && `boîtier ${a.boxName}`, a.firmware && `version ${a.firmware}`].filter(Boolean).join(' · ');
+const fiche = (a) => [a.room, a.host && `${a.host}${a.port ? `:${a.port}` : ''}`, a.boxName && `boîtier ${a.boxName}`, a.firmware && `version ${a.firmware}`].filter(Boolean).join(' · ');
 </script>
 
 <template>

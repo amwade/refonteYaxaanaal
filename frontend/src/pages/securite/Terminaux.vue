@@ -1,4 +1,4 @@
-<!-- Terminaux : état, envoi des personnes, import, nouvelle adresse, retrait ; terminaux ZKTeco qui appellent sans être ajoutés -->
+<!-- Terminaux : état, envoi des personnes, import, nouvelle adresse, retrait ; terminaux qui appellent sans être ajoutés -->
 <script setup>
 import { computed, reactive } from 'vue';
 import Bouton from '../../ui/Bouton.vue';
@@ -21,7 +21,7 @@ const TON = { ok: 'good', bad: 'bad', off: '' };
 const occupes = reactive(new Set());
 const detectes = computed(() => (droits.administrer && p.t.l.v?.detected) || []);
 const adresse = (x) => (x.brand === 'zkteco' ? `n° de série ${x.serial} · ${x.host || 'adresse inconnue'} (ADMS)` : x.host && `${x.host}${x.port ? `:${x.port}` : ''}`);
-const fiche = (x) => [x.location, [x.brandLabel, x.model].filter(Boolean).join(' '), adresse(x), x.boxName && `boîtier ${x.boxName}`, x.firmware && `version ${x.firmware}`].filter(Boolean).join(' · ');
+const fiche = (x) => [x.location, adresse(x), x.boxName && `boîtier ${x.boxName}`, x.firmware && `version ${x.firmware}`].filter(Boolean).join(' · ');
 const probleme = (x) => (x.pausedUntil ? `Mot de passe refusé : la passerelle ne réessaiera qu'à ${hhmm(x.pausedUntil)} pour ne pas bloquer le compte. S'il a été changé dans le terminal, retirez celui-ci puis ajoutez-le de nouveau.` : x.online === false ? x.lastError || 'Terminal injoignable' : '');
 const moyens = (x) => { const c = x.capabilities || {}; return [c.face && 'visage', c.finger && 'empreinte', c.card && 'badge', c.pin && 'code'].filter(Boolean).join(', ') || '–'; };
 const avance = (s) => (s.onTerminal + s.pending ? (s.onTerminal / (s.onTerminal + s.pending)) * 100 : 0);
@@ -43,7 +43,7 @@ const retirer = (x) => agir(`del|${x.id}`, async () => { await del(`/access/term
 <template>
   <template v-if="t.liste.length || detectes.length">
     <SectionTitre titre="Terminaux"><Bouton v-if="droits.administrer" ico="plus" @click="ouvrir('ajouter-terminal', {})">Ajouter un terminal</Bouton></SectionTitre>
-    <div v-for="d in detectes" :key="d.sn" class="offline-banner" role="status"><Ico n="info" /><span><b>Terminal ZKTeco détecté · n° {{ d.sn }}.</b> Il appelle la passerelle depuis {{ d.ip }}{{ d.firmware ? ` (version ${d.firmware})` : '' }}. Ajoutez-le pour lui envoyer les personnes et recevoir ses passages.</span><span class="banniere-actions"><Bouton @click="ouvrir('ajouter-terminal', { sn: d.sn })">Ajouter ce terminal</Bouton></span></div>
+    <div v-for="d in detectes" :key="d.sn" class="offline-banner" role="status"><Ico n="info" /><span><b>Terminal détecté · n° {{ d.sn }}.</b> Il appelle la passerelle depuis {{ d.ip }}{{ d.firmware ? ` (version ${d.firmware})` : '' }}. Ajoutez-le pour lui envoyer les personnes et recevoir ses passages.</span><span class="banniere-actions"><Bouton @click="ouvrir('ajouter-terminal', { sn: d.sn })">Ajouter ce terminal</Bouton></span></div>
     <div class="security-grid"><Panneau v-for="x in t.liste" :key="x.id" balise="div" :titre="x.name" :sous="fiche(x)"><template #tete><Pastille :ton="TON[accTermState(x)[0]]">{{ accTermState(x)[1] }}</Pastille></template>
       <p v-if="probleme(x)" class="small bad sec-note" role="status">{{ probleme(x) }}</p>
       <p v-if="x.restricted" class="small sec-note">Contenu non autorisé depuis Internet : seul l'état est visible.</p>

@@ -1,4 +1,4 @@
-<!-- Compteur de production solaire du site : ajout, réglages, retrait. Fabricant, modèle et protocole sont lus sur le module. -->
+<!-- Compteur de production solaire du site : ajout, réglages, retrait. Modèle et protocole sont lus sur le module. -->
 <script setup>
 import { computed, reactive } from 'vue';
 import BoutonConfirme from '../../ui/BoutonConfirme.vue';

@@ -1,4 +1,4 @@
-<!-- Compteur principal du site (fonction fieldsForMeter) : ajout ou réglage. Fabricant, modèle et protocole sont lus sur le module. -->
+<!-- Compteur principal du site (fonction fieldsForMeter) : ajout ou réglage. Modèle et protocole sont lus sur le module. -->
 <script setup>
 import { computed, reactive } from 'vue';
 import BoutonConfirme from '../../ui/BoutonConfirme.vue';
@@ -48,7 +48,6 @@ async function retirer() { await del(`/meters/${enc(m.id)}`); await rafraichir()
       <ChampSite v-if="!m" v-model="f.site" />
       <Champ v-slot="{ id }" libelle="Type de compteur"><select :id="id" v-model="f.phases"><option value="1">Monophasé (L + N)</option><option value="3">Triphasé (L1, L2, L3)</option></select></Champ>
       <template v-if="m">
-        <Champ v-slot="{ id }" libelle="Fabricant"><input :id="id" :value="m.brand || '–'" readonly></Champ>
         <Champ v-slot="{ id }" libelle="Modèle / référence" :aide="m.modelLabel ? '' : 'Lu sur le module au premier relevé.'"><input :id="id" :value="m.modelLabel || '–'" readonly></Champ>
         <Champ v-slot="{ id }" libelle="Protocole"><input :id="id" :value="m.protocol || '–'" readonly></Champ>
       </template>

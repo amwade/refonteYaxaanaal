@@ -30,7 +30,7 @@ let e;
 e = await ouvrir();
 await e.jusqua(() => e.$$('.vid-carte').length === 2 && e.$('.camera img'));
 check('page : titre de la maquette et nombre réel de caméras', e.texte('.head h1') === 'Vidéosurveillance' && e.texte('.head p') === 'Mur de caméras · 2 caméras en ligne sur 2.', e.texte('.head p'));
-check('page : vignettes de la maquette, numéro, nom, protocole, Détails', e.$$('.security-grid > .panel .camera').length === 2 && e.texte('.security-grid .camera-tag').startsWith('CAM 01') && e.texte('.security-grid .site-row').includes('Caméra 1Hall · Demo X1 · ONVIF'), e.texte('.security-grid'));
+check('page : vignettes de la maquette, numéro, nom, protocole, Détails', e.$$('.security-grid > .panel .camera').length === 2 && e.texte('.security-grid .camera-tag').startsWith('CAM 01') && e.texte('.security-grid .site-row').includes('Caméra 1Hall · ONVIF') && !/Demo X1/.test(e.texte()), e.texte('.security-grid'));
 check('page : les vignettes viennent en premier', e.$('.head').nextElementSibling.className === 'security-grid');
 check('peu de caméras : pas de champ de recherche', !e.$('input[aria-label="Rechercher une caméra"]'));
 {

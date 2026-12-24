@@ -84,10 +84,10 @@ class HikAccess {
   static async probe(cfg) {
     const t = new HikAccess(cfg);
     const r = await t.http.request('GET', '/ISAPI/System/deviceInfo');
-    if (r.status !== 200 || !/<DeviceInfo/i.test(r.buffer.toString('utf8'))) throw Object.assign(new Error("ce n'est pas un appareil Hikvision"), { notThisBrand: true });
+    if (r.status !== 200 || !/<DeviceInfo/i.test(r.buffer.toString('utf8'))) throw Object.assign(new Error("appareil non reconnu"), { notThisBrand: true });
     const xml = r.buffer.toString('utf8');
     try { await t.json('GET', '/ISAPI/AccessControl/UserInfo/capabilities?format=json'); }
-    catch (e) { if (e.auth) throw e; throw new Error(`Appareil Hikvision ${text(xml, 'model') || ''} : ce n'est pas un terminal de contrôle d'accès`); }
+    catch (e) { if (e.auth) throw e; throw new Error("Cet appareil n'est pas un terminal de contrôle d'accès"); }
     let face = false, doors = 1;
     try { await t.json('GET', '/ISAPI/Intelligent/FDLib/capabilities?format=json'); face = true; } catch (e) { if (e.auth) throw e; }
     try {

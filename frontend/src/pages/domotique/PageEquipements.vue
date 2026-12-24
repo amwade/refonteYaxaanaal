@@ -11,7 +11,7 @@ import { aller, parametre } from '../../coque/navigation.js';
 import { SUPERVISION } from '../../etat/api.js';
 import { S, capteurs, compteur, equipements } from '../../etat/donnees.js';
 import { choix, garderChoix } from '../../etat/magasin.js';
-import { attendRaccordement, batimentChoisi, batimentDe, batiments, clePiece, consomme, dansBatiment, pieceDe, enMarche, etatCapteur, etatLong, horsHorairesMaintenant, lieu, lieuCourt, marque, mesureCapteur, parLieu, pieces, plusieursBatiments, protocole } from '../../etat/equipements.js';
+import { attendRaccordement, batimentChoisi, batimentDe, batiments, clePiece, consomme, dansBatiment, pieceDe, enMarche, etatCapteur, etatLong, horsHorairesMaintenant, lieu, lieuCourt, mesureCapteur, parLieu, pieces, plusieursBatiments, protocole } from '../../etat/equipements.js';
 import { droits, niveau } from '../../etat/session.js';
 import ListeAppareils from './ListeAppareils.vue';
 import TotauxEspaces from './TotauxEspaces.vue';
@@ -27,11 +27,11 @@ const cherche = (x, plus) => { const q = recherche.value.trim().toLowerCase(); r
 const ici = (x) => dansBatiment(x) && (!espace.value || clePiece(x) === espace.value);
 const dansEtat = { Tous: () => true, 'En ligne': (d) => d.online, 'Hors ligne': (d) => !d.online && !attendRaccordement(d), Actifs: (d) => (d.relay ? enMarche(d) : consomme(d)), 'Hors horaires': horsHorairesMaintenant };
 const duLieu = computed(() => equipements.value.filter(ici));
-const vus = computed(() => duLieu.value.filter((d) => dansEtat[etat.value](d) && cherche(d, [marque(d), protocole(d), SUPERVISION ? '' : d.host])).sort(parLieu));
+const vus = computed(() => duLieu.value.filter((d) => dansEtat[etat.value](d) && cherche(d, [protocole(d), SUPERVISION ? '' : d.host])).sort(parLieu));
 const joignable = (s) => s.state === 'ok';
 const capteursVus = computed(() => (['Actifs', 'Hors horaires'].includes(etat.value) ? [] : capteurs.value.filter((s) => ici(s) && cherche(s, ['bluetooth', s.module]) && (etat.value === 'Tous' || joignable(s) === (etat.value === 'En ligne'))).sort(parLieu)));
 // Le compteur principal clôt la liste, comme dans la maquette ; il n'est jamais compté avec les équipements
-const compteurVu = computed(() => { const m = compteur.value; return m && !espace.value && !batimentChoisi.value && etat.value !== 'Hors horaires' && (etat.value === 'Tous' || Boolean(m.online) === (etat.value !== 'Hors ligne')) && cherche(m, [m.brand, m.protocol, 'compteur']) ? m : null; });
+const compteurVu = computed(() => { const m = compteur.value; return m && !espace.value && !batimentChoisi.value && etat.value !== 'Hors horaires' && (etat.value === 'Tous' || Boolean(m.online) === (etat.value !== 'Hors ligne')) && cherche(m, [m.protocol, 'compteur']) ? m : null; });
 // Nombre par état, pour le lieu choisi
 const nombre = (e) => duLieu.value.filter(dansEtat[e]).length;
 // Regroupement gardé sur le poste ; proposé seulement s'il y a plusieurs lieux

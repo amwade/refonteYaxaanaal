@@ -116,6 +116,12 @@ La branche `main` et le tag `v1.0.0-avant-refonte` contiennent la version préc�
 lot est une fusion qui peut être annulée par `git revert -m 1`. Le serveur garde ses routes et ses réponses (hors les textes
 cités plus haut) et les données gardent leur format : revenir en arrière ne demande aucune migration.
 
+## Marques masquées (24 déc. 2026)
+Demande de l'utilisateur. Retirées des cartes, tableaux et fiches d'équipements, des compteurs, des caméras, de la centrale, des terminaux, de la
+recherche sur le réseau, de la page Paramètres & intégrations, des messages du serveur et du journal (les ajouts plus anciens sont filtrés à la
+lecture, sans réécriture). Les noms donnés d'office deviennent « Caméra N », « Alarme », « Terminal ». La fenêtre d'ajout d'un terminal ne demande
+plus la marque mais le raccordement (par son adresse, ou le terminal appelle la passerelle). Un nom déjà saisi ou donné auparavant n'est pas changé.
+
 ## Non vérifié
 - Vrai matériel (modules, compteur, caméras, centrale, terminaux), vrai téléphone, Safari et Firefox, lecteur d'écran.
 - Envois réels par Telegram et par e-mail, HTTPS derrière un vrai relais, serveur en ligne, installation sous Linux (seuls les essais y ont tourné).

@@ -22,7 +22,8 @@ fonction) et, pour une route ajoutée, `docs/refonte/CONTRATS.md`.
 - `S` (`etat/donnees.js`) ou `useLecture()` ; jamais de `setInterval` dans un composant.
 - Après une écriture, relire : ne jamais supposer le nouvel état. Jamais de relance automatique d'une commande physique.
 - Aucun secret, code ni jeton dans le stockage du navigateur.
-- Supervision : lecture seule ; ni nom de personne, ni auteur, ni adresse, ni identifiant, ni marque.
+- Supervision : lecture seule ; ni nom de personne, ni auteur, ni adresse, ni identifiant.
+- Aucune marque de matériel, sur aucun écran (supervision et espace client), même si la maquette en montre une.
 - Commande que le rôle ne permet pas : non affichée. 403, 409 et 423 : afficher le message du serveur.
 
 ## Textes

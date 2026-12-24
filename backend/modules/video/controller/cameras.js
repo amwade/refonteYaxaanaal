@@ -40,9 +40,7 @@ exports.cameras = async (app, ctx) => {
           app.logEvent('cameras', 'admin', `Ajout de la caméra ${addr.host} impossible`, e.message, actor);
           return app.send(res, 502, { error: e.message, reason: e.notAuthorized ? 'auth' : 'probe' });
         }
-        const maker = [found.manufacturer, found.model].filter(Boolean).join(' ');
-        const label = maker || (found.brandHint ? `chemin RTSP ${found.brandHint}` : 'marque inconnue');
-        const name = String(b.name || '').trim().slice(0, 60) || maker || app.defaultCameraName(addr.host);
+        const name = String(b.name || '').trim().slice(0, 60) || app.defaultCameraName(addr.host);
         const base = app.slugify(name, 'camera');
         let newId = base;
         for (let n = 2; app.cameras.has(newId) || app.devices.has(newId) || app.alarms.has(newId) || app.access.has(newId); n++) newId = `${base}-${n}`;
@@ -52,7 +50,7 @@ exports.cameras = async (app, ctx) => {
         app.registerCamera(cfg);
         const cam = app.cameras.get(newId);
         app.markCameraOnline(cam);
-        app.logEvent(newId, 'added', `Caméra ${name} ajoutée à la plateforme`, `${label} · ${addr.host} · ${found.method === 'onvif' ? 'ONVIF' : 'RTSP'}`, actor);
+        app.logEvent(newId, 'added', `Caméra ${name} ajoutée à la plateforme`, `${addr.host} · ${found.method === 'onvif' ? 'ONVIF' : 'RTSP'}`, actor);
         if (b.batch === true) app.syncVideoSoon(); else await app.syncVideo();
         return app.send(res, 201, app.publicCamera(cam));
       }

@@ -16,7 +16,7 @@ import { aller } from '../../coque/navigation.js';
 import { cap1, dur, hhmm, kwh, nf, uptime } from '../../commun/outils.js';
 import { SUPERVISION, enc, post } from '../../etat/api.js';
 import { S, rafraichir } from '../../etat/donnees.js';
-import { enMarche, estVolet, etatCourt, etatLong, lieu, marque, protocole } from '../../etat/equipements.js';
+import { enMarche, estVolet, etatCourt, etatLong, lieu, protocole } from '../../etat/equipements.js';
 import { useLecture } from '../../etat/lecture.js';
 import { basculer, cleRelais, enCours, reglerNiveau } from '../../etat/relais.js';
 import { compteLimite, droits } from '../../etat/session.js';
@@ -28,7 +28,7 @@ const p = defineProps({ ctx: { type: Object, required: true } });
 const d = computed(() => S.tous.devices.find((x) => x.id === p.ctx.id) || null);
 const s = computed(() => d.value?.status || {});
 const client = !SUPERVISION;
-const sous = computed(() => [d.value.typeLabel, lieu(d.value), marque(d.value), d.value.modelLabel, d.value.firmware && `version ${d.value.firmware}`].filter(Boolean).join(' · '));
+const sous = computed(() => [d.value.typeLabel, lieu(d.value), d.value.modelLabel, d.value.firmware && `version ${d.value.firmware}`].filter(Boolean).join(' · '));
 const notes = computed(() => notesEquipement(d.value, { client }));
 
 // Commandes

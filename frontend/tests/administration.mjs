@@ -211,8 +211,8 @@ await partie('settings', async () => {
   check('intégrations : les trois lignes de la maquette puis les connecteurs, puis les ajouts', /Passerelle locale.*HTTPS obligatoire.*Synchronisation Cloud.*Connecteurs multi-marques.*Console centrale.*Console de l.éditeur.*Accès à distance et HTTPS.*Boîtiers de site.*Affichage et relevés/.test(e.texte()));
   check('intégrations : plus de démonstration', !/simul|démonstration|réinitialiser/i.test(e.texte()));
   check('intégrations : passerelle, adresse et équipements réels', e.$$('.main .setting-row')[0].textContent.includes('192.0.2.10:3444 · 4 équipements connectés') && e.$$('.main .setting-row')[0].textContent.includes('En ligne'), e.$$('.main .setting-row')[0].textContent);
-  check('connecteurs : un module à deux relais compte une fois', /Shelly.*\d en ligne/.test(ligne(e, 'Shelly', '#connecteurs .site-row').textContent), ligne(e, 'Shelly', '#connecteurs .site-row').textContent);
-  check('connecteurs : pris en charge sans appareil, et non pris en charge', ligne(e, 'ZKTeco', '#connecteurs .site-row').textContent.includes('Aucun ajouté') && ['Zigbee', 'Matter', 'Modbus', 'BACnet', 'MQTT', 'Daikin'].every((n) => e.$$('#connecteurs .site-row').find((x) => x.querySelector('b').textContent === n).textContent.includes('Non pris en charge')));
+  check('connecteurs : un module à deux relais compte une fois', /Modules et compteurs.*\d en ligne/.test(ligne(e, 'Modules et compteurs', '#connecteurs .site-row').textContent) && !/Shelly|Hikvision|Dahua|ZKTeco|Sonoff|Daikin|Aqara|Philips/.test(e.texte()), ligne(e, 'Modules et compteurs', '#connecteurs .site-row').textContent);
+  check('connecteurs : pris en charge sans appareil, et non pris en charge', ligne(e, "Contrôle d'accès", '#connecteurs .site-row').textContent.includes('Aucun ajouté') && ['Zigbee', 'Matter', 'Modbus', 'BACnet', 'MQTT', 'Climatiseurs'].every((n) => e.$$('#connecteurs .site-row').find((x) => x.querySelector('b').textContent === n).textContent.includes('Non pris en charge')));
   check('HTTPS : certificat, empreinte et adresse', e.texte('#acces-https').includes('3D:78:03:3B') && e.texte('#acces-https').includes('https://192.0.2.10:3444') && e.texte('#acces-https').includes('Connecté en HTTP'));
   check('installation du certificat : lien', bouton(e, 'Installer le certificat')?.getAttribute('href') === '/certificat');
   const inter = (nom) => e.$$('.main .switch').find((x) => x.getAttribute('aria-label') === nom);
@@ -311,7 +311,7 @@ await partie('settings', async () => {
   check('boîtiers : aucune erreur', !e.erreurs.length, e.erreurs); e.fermer();
 
   e = await ouvrir({ page: 'settings', role: 'admin', api: { 'GET /https': refus(500, 'Lecture impossible'), 'GET /boxes': refus(500, 'Boîtiers illisibles'), 'GET /access': refus(500, 'x') } }); await e.jusqua(() => e.texte().includes('Boîtiers illisibles'));
-  check('lectures en erreur : dites à leur place, avec un nouvel essai', e.texte().includes('Lecture impossible') && e.$$('.etat-essai').length === 2 && ligne(e, 'ZKTeco', '#connecteurs .site-row').textContent.includes('État non lu')); e.fermer();
+  check('lectures en erreur : dites à leur place, avec un nouvel essai', e.texte().includes('Lecture impossible') && e.$$('.etat-essai').length === 2 && ligne(e, "Contrôle d'accès", '#connecteurs .site-row').textContent.includes('État non lu')); e.fermer();
   for (const [quoi, o] of [['gestionnaire', { role: 'manager' }], ['Connect Home', { role: 'admin', ui: 'home' }]]) { e = await ouvrir({ page: 'settings', ...o }); check(`intégrations : fermée (${quoi})`, !e.$('#connecteurs')); e.fermer(); }
 });
 

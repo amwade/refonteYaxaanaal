@@ -72,7 +72,7 @@ Pas de nouvelle classe si la maquette en a une : `panel`, `setting-row`, `site-r
 
 - `niveau` : 0 supervision sans session, 1 opérateur, 2 gestionnaire, 3 administrateur ; `droits.operer`, `droits.gerer`, `droits.administrer`. Une commande
   que le rôle ne permet pas n'est pas affichée (comme `limiter()` de la maquette) ; un réglage visible mais interdit est désactivé.
-- `SUPERVISION` (vrai sur `/`) : vue réduite. Jamais de nom de personne, d'auteur, d'adresse, d'identifiant ni de marque de module. Avec une session, la
+- `SUPERVISION` (vrai sur `/`) : vue réduite. Jamais de nom de personne, d'auteur, d'adresse, d'identifiant ni de marque de matériel (aucun écran n'en montre, avec ou sans session). Avec une session, la
   supervision est au niveau 1 au plus.
 - `compteLimite` : compte limité à certains sites ; le serveur lui ferme certaines routes (403) : montrer le message, sans boucle.
   `restricted: true` sur une caméra, une centrale ou un terminal : contenu non autorisé depuis Internet, seulement l'état.

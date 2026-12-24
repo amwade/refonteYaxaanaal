@@ -41,12 +41,12 @@ class DahuaAccess {
   static async probe(cfg) {
     const t = new DahuaAccess(cfg);
     const r = await t.http.request('GET', '/cgi-bin/magicBox.cgi?action=getSystemInfo');
-    if (r.status !== 200) throw Object.assign(new Error("ce n'est pas un appareil Dahua"), { notThisBrand: true });
+    if (r.status !== 200) throw Object.assign(new Error("appareil non reconnu"), { notThisBrand: true });
     const info = kv(r.buffer.toString('utf8'));
     const soft = kv(await t.cgi('GET', 'magicBox.cgi?action=getSoftwareVersion').catch(() => ''));
     const model = info.deviceType || info.updateSerial || '';
     try { await t.cgi('GET', 'accessControl.cgi?action=getDoorStatus&channel=1'); }
-    catch (e) { if (e.auth) throw e; throw new Error(`Appareil Dahua ${model} : ce n'est pas un terminal de contrôle d'accès`); }
+    catch (e) { if (e.auth) throw e; throw new Error("Cet appareil n'est pas un terminal de contrôle d'accès"); }
     return {
       manufacturer: 'Dahua', model, serial: info.serialNumber || '', mac: '', firmware: soft.version || '', deviceName: '',
       doors: 1, capabilities: { face: true, finger: false, card: true, pin: true, captureFace: false, captureFinger: false, importUsers: true }
@@ -99,8 +99,8 @@ class DahuaAccess {
   holdDoor(door = 1, on) {
     return this.cgi('GET', `configManager.cgi?action=setConfig&AccessControl[${(Number(door) || 1) - 1}].State=${on ? 'OpenAlways' : 'Normal'}`);
   }
-  captureFace() { return Promise.reject(new Error('capture du visage depuis la plateforme non prise en charge sur Dahua : importez une photo')); }
-  captureFinger() { return Promise.reject(new Error('sur Dahua, enregistrez les empreintes directement sur le terminal')); }
+  captureFace() { return Promise.reject(new Error('capture du visage depuis la plateforme non prise en charge par ce terminal : importez une photo')); }
+  captureFinger() { return Promise.reject(new Error('avec ce terminal, enregistrez les empreintes directement dessus')); }
 
   async pollEvents() {
     const now = Math.floor(Date.now() / 1000);

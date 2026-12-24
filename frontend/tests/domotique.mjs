@@ -40,7 +40,7 @@ if (!partie || partie === 'devices') {
   e.fermer();
 
   e = await ouvrir({ page: 'devices', ui: 'business', api: { 'GET /devices': parc(dev({ online: false, lastError: 'délai dépassé' })) } });
-  check('Control Center : colonnes de la maquette', e.$$('.table-wrap')[0].querySelectorAll('th').length === 6 && e.$$('.table-wrap')[0].querySelector('thead').textContent === 'ÉquipementMarque / protocoleEspaceÉtatPuissanceAction', e.$$('.table-wrap')[0].querySelector('thead').textContent);
+  check('Control Center : colonnes de la maquette', e.$$('.table-wrap')[0].querySelectorAll('th').length === 6 && e.$$('.table-wrap')[0].querySelector('thead').textContent === 'ÉquipementType / protocoleEspaceÉtatPuissanceAction', e.$$('.table-wrap')[0].querySelector('thead').textContent);
   check('Control Center : capteurs et compteur à la suite', e.$$('.table-wrap')[0].querySelectorAll('tbody tr').length === 7);
   e.remplir('.filterbar select[aria-label="État"]', 'Hors ligne'); await attendre(20);
   check('filtre Hors ligne', e.$$('.table-wrap')[0].querySelectorAll('tbody tr').length === 1);
@@ -78,7 +78,7 @@ if (!partie || partie === 'devices') {
   check('fiche : historique de 24 h', e.appels.some((a) => a.chemin === '/devices/clim-salle-1/history' && a.recherche === '?hours=24') && e.$('#modal .courbe'));
   e.cliquer(bouton(e, '30 jours')); await attendre(40); e.cliquer(bouton(e, 'Tension')); await attendre(20);
   check('fiche : 30 jours, par heure', e.appels.some((a) => a.recherche === '?hours=720') && t().includes('Tension (V) par tranche de 1 h'), t().slice(-600));
-  check('fiche : module, marque et adresse dans l\'espace client', t().includes('Shelly') && t().includes('127.0.0.1:8084') && bouton(e, 'Page du module'));
+  check('fiche : adresse et page du module dans l\'espace client, sans marque', !/Shelly/.test(t()) && t().includes('127.0.0.1:8084') && bouton(e, 'Page du module'));
   e.cliquer(bouton(e, 'Ajouter le relais 2')); await e.jusqua(() => e.appel('POST /devices/:id/channels')); await attendre(30);
   check('fiche : autre relais ajouté', e.texte('#toast').includes('renommez-les'));
   propre('fiche', e); e.fermer();

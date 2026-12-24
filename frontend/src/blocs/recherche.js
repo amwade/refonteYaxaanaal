@@ -18,16 +18,15 @@ export const GENRES = {
     access: {
       url: '/access/terminals/discover', adresse: (id) => `/access/terminals/${id}/address`, icon: 'lock', one: 'terminal', many: 'terminaux', fem: false,
       title: 'Terminaux trouvés sur le réseau', seconds: 'environ 4 secondes',
-      intro: 'Sur le réseau de la passerelle, les terminaux Hikvision et Dahua répondent seuls à la recherche.'
+      intro: 'Sur le réseau de la passerelle, certains terminaux répondent seuls à la recherche.'
     }
   };
-export const DSC_VIA = { Hikvision: 'la recherche Hikvision', Dahua: 'la recherche Dahua', 'analyse des adresses': "l'analyse des adresses" };
 export const dscUsable = (c) => c.onLan && !c.known && c.supported !== false && c.activated !== false;
 export const dscPlural = (k, n) => { const K = GENRES[k]; return `${nf(n)} ${n > 1 ? K.many : K.one} trouvé${K.fem ? 'e' : ''}${n > 1 ? 's' : ''}`; };
 
 export function dscTitle(k, c) {
   if (k === 'modules') return c.deviceName ? `${c.label} · ${c.deviceName}` : c.label;
-  return [c.brand, c.model].filter(Boolean).join(' ') || (k === 'alarm' ? 'Centrale' : 'Terminal');
+  return k === 'alarm' ? 'Centrale' : 'Terminal';
 }
 export function dscNotes(k, c, moveErr) {
   const notes = [], fem = GENRES[k].fem;
@@ -45,7 +44,7 @@ export function dscNotes(k, c, moveErr) {
     if (c.authEnabled) notes.push(['info', 'Mot de passe activé sur ce module : saisissez-le ci-dessous.']);
     if (c.meterOnly) notes.push(['info', 'Mesure seule, sans relais : ni commande ni minuterie.']);
   } else if (c.zk) {
-    notes.push(['info', 'ZKTeco probable (port 4370 ouvert) : ce terminal ne se connecte pas par son adresse, il appelle la passerelle. Choisissez-le, puis réglez son serveur ADMS comme indiqué ci-dessous.']);
+    notes.push(['info', 'Ce terminal ne se connecte pas par son adresse : il appelle la passerelle (port 4370 ouvert). Choisissez-le, puis réglez son serveur ADMS comme indiqué ci-dessous.']);
   } else if (!c.sure) {
     notes.push(['info', `Modèle non lu sans connexion : vérifiez qu'il s'agit bien d'${fem ? 'une centrale' : 'un terminal'} (une caméra ou un enregistreur de la même marque répond de la même façon).`]);
   }

@@ -19,6 +19,7 @@ app.publicCamera = function publicCamera(cam) {
   const main = streams[0]?.uri;
   return {
     ...cfg, site: app.localSites.of(cam.cfg), streams,
+    ...(cfg.notes && { notes: cfg.notes.map((n) => n.replace('Sur Hikvision, activez ONVIF', 'Activez ONVIF dans la caméra')) }),
     // lien à ouvrir dans VLC ou un enregistreur : l'identifiant y figure, le lecteur demandera le mot de passe
     rtspUrl: main ? main.replace(/^rtsp:\/\//i, `rtsp://${encodeURIComponent(cfg.username || 'admin')}@`) : null,
     // derrière un boîtier, ni le lien du flux ni l'interface de la caméra ne sont joignables d'ici
