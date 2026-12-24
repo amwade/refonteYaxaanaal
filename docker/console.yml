@@ -1,0 +1,22 @@
+# Console de l'éditeur, projet séparé de la plateforme : son image, ses données, ses ports. Installation : docker/console.sh
+name: yaxaanaal-console
+services:
+  console:
+    build: { context: .., dockerfile: docker/console.Dockerfile }
+    image: yaxaanaal-console
+    restart: unless-stopped
+    # Réseau du serveur : la console voit la vraie adresse des visiteurs, et le tunnel SSH reste « local »
+    network_mode: host
+    environment:
+      TZ: Africa/Dakar
+      YAX_SAAS_DONNEES: /donnees
+      YAX_SAAS_PORT: "4000" # HTTP, sur la machine seulement (premier compte par tunnel SSH)
+      YAX_SAAS_HTTPS_PORT: "9443"
+      YAX_SAAS_CERT: /tls/fullchain.pem
+      YAX_SAAS_CLE: /tls/privkey.pem
+    volumes:
+      - donnees:/donnees
+      - /opt/yaxaanaal-console-tls:/tls:ro # copie du certificat, faite par console-serveur.sh
+
+volumes:
+  donnees:

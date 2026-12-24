@@ -12,10 +12,13 @@ const dernier = (v) => String(v || '').split(',').pop().trim(); // ajouté par l
 
 function poste(req, relais) {
   const direct = adresse(req.socket.remoteAddress), h = req.headers, hote = String(h.host || '');
-  if (!ENTETES.some((n) => h[n] !== undefined)) {
-    // Local : même machine, sans relais, et par un nom de la machine (une page d'un autre site qui ferait pointer son nom
-    // vers 127.0.0.1 arrive avec ce nom)
-    return fiche(direct, false, hote, boucle(direct) && LOCAL.test(hote));
+  const tls = Boolean(req.socket.encrypted), annonce = ENTETES.some((n) => h[n] !== undefined);
+  // HTTPS fait par la console elle-même : les en-têtes annoncés par un poste qui n'est pas un relais connu sont ignorés
+  if (tls && !relais.includes(direct)) return fiche(direct, true, hote, false);
+  if (!annonce) {
+    // Local : même machine, sans relais, en HTTP, et par un nom de la machine (une page d'un autre site qui ferait pointer
+    // son nom vers 127.0.0.1 arrive avec ce nom)
+    return fiche(direct, tls, hote, !tls && boucle(direct) && LOCAL.test(hote));
   }
   if (!relais.includes(direct)) return fiche(direct, false, hote, false);
   const client = adresse(dernier(h['x-forwarded-for']));
