@@ -78,3 +78,5 @@ try {
 // Les simulateurs gardent le processus en vie : sans cet arrêt, l'essai attend jusqu'au délai du lanceur.
 sims.forEach((s) => s.kill());
 fin();
+// Ne se déclenche que si quelque chose retient encore le processus (vu sous Linux) : le dire, puis sortir
+setTimeout(() => { console.log('encore actif 20 s après la fin :', process.getActiveResourcesInfo().join(', ')); process.exit(); }, 20000).unref();
