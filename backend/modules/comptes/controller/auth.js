@@ -48,6 +48,7 @@ exports.auth = async (app, ctx) => {
         if (!sess) return app.send(res, 403, { error: 'Activez la double authentification pour continuer : elle est exigée des administrateurs', enroll2fa: true }, 'application/json', app.NO_STORE);
         if (a === '2fa' && b === 'disable' && !c && M === 'POST') { await app.auth.disableTotp(sess, await app.readJson(req), actor); return app.send(res, 200, { ok: true }, 'application/json', app.NO_STORE); }
         if (a === '2fa' && b === 'codes' && !c && M === 'POST') return app.send(res, 200, await app.auth.renewBackupCodes(sess, await app.readJson(req), actor), 'application/json', app.NO_STORE);
+        if (a === 'name' && !b && M === 'POST') return app.send(res, 200, await app.auth.setOwnName(sess, await app.readJson(req), actor), 'application/json', app.NO_STORE);
         if (a === 'email' && !b && M === 'POST') return app.send(res, 200, await app.auth.setOwnEmail(sess, await app.readJson(req), actor), 'application/json', app.NO_STORE);
         if (a === 'password' && M === 'POST') { await app.auth.changeOwn(sess, await app.readJson(req), actor); return app.send(res, 200, { ok: true }); }
         const by = { username: sess.username, name: sess.name, token: sess.token, actor };

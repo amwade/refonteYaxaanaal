@@ -12,8 +12,10 @@ check('barre : Control Center choisi et gardé sur le poste', e.$('.shell.busine
 e.cliquer('.choice:nth-child(2)'); await attendre(20);
 check('aucune erreur à l\'affichage', !e.erreurs.length, e.erreurs);
 e.cliquer('.profile'); await attendre(20);
-check('profil : les trois interfaces, celle du poste cochée', e.$$('.profile-option').slice(0, 3).map((b) => b.textContent).join('|').includes('Nexus ✓') && e.$('#modal').hasAttribute('open'));
-e.cliquer('texte:Connect Home'); await attendre(20);
+const entrees = () => e.$$('#modal .profile-option strong').map((b) => b.textContent).join('|');
+check('profil : informations, mot de passe, déconnexion seulement', e.$('#modal').hasAttribute('open') && entrees() === 'Mes informations personnelles|Modifier mon mot de passe|Se déconnecter', entrees());
+e.cliquer('#modal .modal-actions .btn'); await attendre(20);
+e.cliquer('.choice:nth-child(1)'); await attendre(20);
 check('Connect Home : barre horizontale, pas d\'Administration', e.$('.shell.home .home-nav') && !e.$('.sidebar') && !menus(e).includes('Administration') && e.win.localStorage.getItem('yax.ui') === 'home', menus(e));
 e.fermer();
 

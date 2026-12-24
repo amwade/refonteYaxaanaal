@@ -182,3 +182,9 @@ Modules avec `light:N` (variateur) ou `cover:N` (volet). Ajout par `POST /api/de
   `professional` (« Professionnel »), `public` (« Établissement public ») ou `null`. `GET /api/config` : `sites[].city`, `sites[].kind`, `sites[].kindLabel`.
 - `POST /api/settings { ui }` (`admin`) : `home`, `nexus`, `business` ou `null`. `GET /api/config` : `ui`. C'est l'interface d'un poste qui n'a
   rien choisi.
+
+## 11. Son propre nom
+
+- `POST /api/auth/name { name, current }` (session, tous les rôles) : nom et prénom du compte connecté, 60 caractères au plus, mot de passe
+  actuel exigé (403 sinon). Refusé à l'accès support, et le nom « Support fournisseur » est réservé. L'identifiant ne change pas. Réponse : la
+  fiche du compte, comme `POST /api/auth/email`. Journal de type `account` (privé) : ancien nom → nouveau.

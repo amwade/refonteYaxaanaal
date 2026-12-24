@@ -12,7 +12,7 @@ const releve = computed(() => (coupee.value ? 'Passerelle injoignable' : S.recuA
 
 <template>
   <div class="studio">
-    <div class="studio-brand"><img src="/img/logo-160.png" alt="" width="34" height="34"><div>Yaxaanaal <small>{{ SUPERVISION ? 'Supervision' : 'Espace client' }}</small></div></div>
+    <div class="studio-brand"><img src="/img/mark-80.png" alt="" width="34" height="34"><div>Yaxaanaal <small>{{ SUPERVISION ? 'Supervision' : 'Espace client' }}</small></div></div>
     <div class="choices" role="group" aria-label="Choix de l’interface">
       <button v-for="i in INTERFACES" :key="i.id" type="button" class="choice" :class="{ active: ui === i.id }" :aria-pressed="ui === i.id" @click="choisirInterface(i.id)">{{ i.label }}</button>
     </div>
