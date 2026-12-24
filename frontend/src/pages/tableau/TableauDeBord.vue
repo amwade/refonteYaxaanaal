@@ -6,7 +6,6 @@ import Entete from '../../ui/Entete.vue';
 import Kpi from '../../ui/Kpi.vue';
 import SectionTitre from '../../ui/SectionTitre.vue';
 import Tableau from '../../ui/Tableau.vue';
-import ApercuSecurite from '../../blocs/ApercuSecurite.vue';
 import BandesEtat from '../../blocs/BandesEtat.vue';
 import BilanSite from '../../blocs/BilanSite.vue';
 import BlocCompteur from '../../blocs/BlocCompteur.vue';
@@ -56,7 +55,6 @@ const lignes = computed(() => tries.value.map((d) => [d.name, lieuCourt(d) || '�
     <Graphique />
     <Tableau class="espace-haut" :cols="['Équipement', 'Pièce', 'État']" :lignes="lignes" vide="Aucun équipement sur ce site." />
     <BilanSite class="espace-haut" />
-    <ApercuSecurite />
   </template>
 
   <template v-else>
@@ -89,6 +87,5 @@ const lignes = computed(() => tries.value.map((d) => [d.name, lieuCourt(d) || '�
       <Evenements class="espace-haut" />
     </template>
     <BilanSite class="espace-haut" />
-    <ApercuSecurite />
   </template>
 </template>

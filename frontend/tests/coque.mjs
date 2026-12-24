@@ -4,13 +4,25 @@ import { attendre, check, compte, fin, ouvrir, releve } from './outils/ecran.mjs
 const menus = (e) => e.$$('.nav-btn[class] span').map((s) => s.textContent).join('|');
 let e = await ouvrir({ role: 'admin' });
 check('Nexus, administrateur : les dix menus dans l\'ordre', menus(e) === 'Tableau de bord|Sites et espaces|Domotique|Énergie|Automatisations|Sécurité|Alertes|Rapports|Maintenance|Administration', menus(e));
-check('menu latéral avec le logo, une seule fois', e.$$('.sidebar .logo img').length === 1 && e.$$('.logo').length === 1);
+check('logo une seule fois, dans la barre des interfaces', e.$$('.studio img').length === 1 && e.$$('.logo').length === 0);
+const choix = () => e.$$('.choice').map((b) => `${b.textContent}${b.getAttribute('aria-pressed') === 'true' ? ' ✓' : ''}`).join('|');
+check('barre : les trois interfaces, celle du poste enfoncée', choix() === 'Connect Home|Nexus ✓|Control Center', choix());
+e.cliquer('.choice:nth-child(3)'); await attendre(20);
+check('barre : Control Center choisi et gardé sur le poste', e.$('.shell.business') && e.win.localStorage.getItem('yax.ui') === 'business' && choix().endsWith('Control Center ✓'), choix());
+e.cliquer('.choice:nth-child(2)'); await attendre(20);
 check('aucune erreur à l\'affichage', !e.erreurs.length, e.erreurs);
 e.cliquer('.profile'); await attendre(20);
 check('profil : les trois interfaces, celle du poste cochée', e.$$('.profile-option').slice(0, 3).map((b) => b.textContent).join('|').includes('Nexus ✓') && e.$('#modal').hasAttribute('open'));
 e.cliquer('texte:Connect Home'); await attendre(20);
 check('Connect Home : barre horizontale, pas d\'Administration', e.$('.shell.home .home-nav') && !e.$('.sidebar') && !menus(e).includes('Administration') && e.win.localStorage.getItem('yax.ui') === 'home', menus(e));
 e.fermer();
+
+// « Sécurité du site » n'est sur aucun tableau de bord ; le menu Sécurité reste
+for (const o of [{ role: 'admin', ui: 'home' }, { role: 'admin', ui: 'nexus' }, { role: 'admin', ui: 'business' }, { app: 'supervision' }]) {
+  const t = await ouvrir(o);
+  check(`tableau de bord sans le bloc Sécurité du site (${o.app || o.ui})`, !t.texte().includes('Sécurité du site') && !t.texte().includes('Derniers passages') && menus(t).includes('Sécurité'));
+  t.fermer();
+}
 
 e = await ouvrir({ role: 'operator', ui: 'business' });
 check('opérateur : ni automatisations, ni rapports, ni maintenance, ni administration', menus(e) === 'Tableau de bord|Sites et espaces|Domotique|Énergie|Sécurité|Alertes', menus(e));

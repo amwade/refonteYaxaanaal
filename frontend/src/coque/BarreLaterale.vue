@@ -14,7 +14,6 @@ const suite = computed(() => (S.gw === 'down' ? 'Dernières valeurs affichées' 
 
 <template>
   <aside class="sidebar">
-    <div class="logo"><img src="/img/logo-160.png" alt="" width="34" height="34"><div><strong>Yaxaanaal</strong><small>{{ SUPERVISION ? 'Supervision' : 'Espace client' }}</small></div></div>
     <nav aria-label="Navigation"><div class="nav-label">Supervision</div><MenuPrincipal /></nav>
     <div class="sidebar-bottom">
       <div class="edge-card"><div class="edge-top"><span class="dot" :class="{ off: S.gw === 'down' || liaison === 'coupee' }"></span>{{ etat }}</div>Passerelle {{ S.cfg.siteName }} · RPC<br><span class="small">{{ suite }}</span></div>
