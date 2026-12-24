@@ -76,6 +76,9 @@ Passés les 23 et 24 décembre 2026, après le retrait de l'ancien code : suite 
 supervision et de la console, kit du compteur 5 sur 5. Exports ouverts depuis le banc : cinq PDF relus à l'image, les classeurs Excel
 (structure, feuilles et graphiques vérifiés, pas ouverts dans Excel) et les deux CSV.
 
+Sur GitHub (Linux, Node 24 et 26), essais du serveur et essais d'écran passent le 24 décembre 2026 sur `a14a87f` (exécution
+51523050654, lancée à la main : un envoi sur cette branche ne déclenche pas la CI).
+
 Sur un Mac sur batterie, lancer la suite avec `caffeinate -i` : une mise en veille pendant les essais fait expirer les sessions et
 remplit le résultat de faux écarts.
 
@@ -89,5 +92,5 @@ cités plus haut) et les données gardent leur format : revenir en arrière ne d
 
 ## Non vérifié
 - Vrai matériel (modules, compteur, caméras, centrale, terminaux), vrai téléphone, Safari et Firefox, lecteur d'écran.
-- Envois réels par Telegram et par e-mail, HTTPS derrière un vrai relais, serveur en ligne, Linux.
+- Envois réels par Telegram et par e-mail, HTTPS derrière un vrai relais, serveur en ligne, installation sous Linux (seuls les essais y ont tourné).
 - Capture d'un visage ou d'une empreinte menée à son terme sur un terminal.
