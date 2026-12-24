@@ -41,7 +41,7 @@ monophasé, production solaire, intensité et volets, ville et type du site, int
 | Plusieurs clients sur une même passerelle | Non fait : une passerelle par client. La console de l'éditeur tient les clients, abonnements, factures et un journal d'audit à part, sans accès aux données des passerelles |
 | Capture d'un visage ou d'une empreinte | Menée à son terme sur aucun terminal réel |
 | Contraste | Huit combinaisons de la maquette sous 4,5:1 (Connect Home et Control Center), gardées telles quelles |
-| Fusion dans `main` ou `develop`, déploiement | En attente de l'accord de l'utilisateur |
+| Fusion dans `main`, déploiement | En attente de l'accord de l'utilisateur (la fusion dans `develop` est faite) |
 
 ## Contrats
 La référence `backend/tests/contrat/reference.json` n'a pas été régénérée. L'essai `contrat.mjs` accepte les seuls champs ajoutés
