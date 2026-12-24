@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yaxaanaal : guide Super administrateur</title>
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<header class="couv">
+<img class="logo" src="img/logo.png" alt="">
+<p class="marque">Yaxaanaal · Guide d'utilisation</p>
+<h1>Super administrateur</h1>
+<p class="pour">Pour l'équipe qui édite Yaxaanaal et suit ses clients, leurs abonnements et leurs passerelles.</p>
+<p class="ref">Profil : Console SaaS de l'éditeur<br>Version de la plateforme décrite : 24 décembre 2026<br>Les captures montrent un site fictif, avec des appareils simulés.</p>
+</header>
+<nav class="sommaire"><h2 class="hors">Sommaire</h2>
+<ol><li><a href="#c1">Comprendre la console</a></li><li><a href="#c2">Se connecter</a></li><li><a href="#c3">Lire la vue globale</a></li><li><a href="#c4">Mettre un client en service</a></li><li><a href="#c5">Suivre les abonnements et les factures</a></li><li><a href="#c6">Suivre le parc et le support</a></li><li><a href="#c7">En cas de problème</a></li><li><a href="#c8">Ce que la console ne fait pas</a></li></ol>
+</nav>
+<main>
+<h2 id="c1">1. Comprendre la console</h2>
+<p>La console SaaS sert à suivre les clients de Yaxaanaal : formules, abonnements, factures, paiements, demandes de support et état de leurs passerelles. Elle est réservée à l'éditeur.</p>
+<ul>
+<li>Elle a sa propre adresse et ses propres comptes. Un compte d'espace client ne l'ouvre pas.</li>
+<li>Elle ne commande aucun équipement et n'affiche ni vidéo, ni mesure, ni nom de personne d'un client.</li>
+<li>Un seul profil existe, <i>Super admin</i>, avec tous les droits.</li>
+</ul>
+<h2 id="c2">2. Se connecter</h2>
+<figure class=""><div><img src="img/co-connexion.jpg" alt="Page de connexion de la console"></div><figcaption>Page de connexion de la console</figcaption></figure>
+<ol>
+<li>Ouvrez l'adresse de la console. En ligne, elle se termine par <code>:9443</code>.</li>
+<li>Saisissez l'identifiant administrateur et le mot de passe, puis <i>Continuer</i>.</li>
+<li>Si la double authentification est activée, saisissez le code de l'application ou un code de secours.</li>
+</ol>
+<p>La session se ferme après 30 minutes sans activité et au plus tard après 12 heures. Cinq essais faux bloquent la connexion pendant 5 minutes.</p>
+<h3>Votre compte et ceux de l'équipe</h3>
+<p>Le bouton <i>Super admin</i>, en haut à droite, ouvre <i>Mon compte</i>.</p>
+<figure class="fen"><div><img src="img/co-compte.jpg" alt="Compte et équipe de l'éditeur"></div><figcaption>Compte et équipe de l'éditeur</figcaption></figure>
+<ul>
+<li><i>Double authentification</i>, <i>Activer</i> : à faire sur chaque compte. Rangez les codes de secours hors du poste.</li>
+<li><i>Ajouter un compte</i> : un par personne. Gardez au moins deux comptes.</li>
+<li><i>Mot de passe</i>, en face d'une autre personne : le réinitialise. La console n'envoie pas de code par e-mail.</li>
+</ul>
+<p class="limite"><b>Attention.</b> S'il n'existe qu'un seul compte et que son mot de passe est perdu, seule la personne qui exploite le serveur peut rétablir l'accès.</p>
+<h2 id="c3">3. Lire la vue globale</h2>
+<figure class=""><div><img src="img/co-vue.jpg" alt="La vue globale de la console"></div><figcaption>La vue globale de la console</figcaption></figure>
+<ul>
+<li><i>Revenu mensuel</i> : somme des mensualités des abonnements actifs, hors essais.</li>
+<li><i>À encaisser</i> : factures créées et non réglées.</li>
+<li><i>Passerelles</i> : celles qui ont envoyé un relevé il y a moins de 15 minutes, sur celles qui en ont déjà envoyé un.</li>
+<li><i>À traiter</i> : factures en retard, passerelles hors ligne, tickets non résolus.</li>
+</ul>
+<h2 id="c4">4. Mettre un client en service</h2>
+<h3>1. Fixer les formules</h3>
+<p><i>Offres et quotas</i>, puis <i>Configurer</i>. Home, Business et Entreprise sont livrées sans prix. Une formule sans prix ne peut pas être attribuée.</p>
+<figure class="fen"><div><img src="img/co-formule.jpg" alt="Prix et quotas d'une formule"></div><figcaption>Prix et quotas d'une formule</figcaption></figure>
+<p>Un nouveau prix ne change pas les factures déjà créées. Une baisse de quota est refusée si un client la dépasse.</p>
+<h3>2. Ajouter le client</h3>
+<p><i>Clients</i>, puis <i>Ajouter un client</i>. L'abonnement commence à l'essai, avec une échéance à 14 jours.</p>
+<figure class="fen"><div><img src="img/co-client.jpg" alt="Un nouveau client"></div><figcaption>Un nouveau client</figcaption></figure>
+<h3>3. Raccorder sa passerelle</h3>
+<figure class="duo"><div><img src="img/co-fiche.jpg" alt="À gauche la fiche du client, à droite la création de la clé"><img src="img/co-raccorder.jpg" alt="À gauche la fiche du client, à droite la création de la clé"></div><figcaption>À gauche la fiche du client, à droite la création de la clé</figcaption></figure>
+<ol>
+<li>Ouvrez la fiche en choisissant le nom du client, puis <i>Raccorder une passerelle</i>.</li>
+<li>Donnez un nom à la passerelle, puis <i>Créer la clé</i>. La clé <code>YAXS1-</code> s'affiche une seule fois.</li>
+<li>Transmettez au client l'adresse de la console et la clé, par un canal sûr.</li>
+<li>Son administrateur ouvre <i>Administration</i>, <i>Passerelles et intégrations</i>, <i>Console de l'éditeur</i>, saisit les deux, puis <i>Activer le relevé</i>. Cette rubrique n'apparaît pas dans la présentation <i>Connect Home</i>.</li>
+<li>Vérifiez dans <i>Infrastructure</i> que la passerelle passe <i>En ligne</i>.</li>
+</ol>
+<figure class=""><div><img src="img/ad-releve.jpg" alt="Le même réglage, vu chez le client après activation"></div><figcaption>Le même réglage, vu chez le client après activation</figcaption></figure>
+<p>Clé perdue ou divulguée : <i>Retirer</i> la passerelle sur la fiche du client, puis en raccorder une nouvelle.</p>
+<h2 id="c5">5. Suivre les abonnements et les factures</h2>
+<figure class=""><div><img src="img/co-facturation.jpg" alt="Les factures et leur état"></div><figcaption>Les factures et leur état</figcaption></figure>
+<ol>
+<li><i>Facturation</i>, <i>Créer une facture</i> : une facture correspond à une mensualité d'un abonnement actif, une par jour et par client au plus.</li>
+<li>Envoyez la facture au client par vos propres moyens : la console ne l'envoie pas et ne produit pas de PDF.</li>
+<li>Quand l'argent est reçu, <i>Enregistrer un paiement</i> : virement, Mobile Money, carte ou espèces, pour le montant intégral.</li>
+<li><i>Abonnements</i>, <i>Gérer</i> : reportez la prochaine échéance. Elle ne se renouvelle pas seule.</li>
+</ol>
+<figure class="fen"><div><img src="img/co-paiement.jpg" alt="Enregistrer un paiement reçu"></div><figcaption>Enregistrer un paiement reçu</figcaption></figure>
+<p class="limite"><b>Attention.</b> Une facture et un paiement ne s'annulent pas. Vérifiez le client et le montant avant d'enregistrer.</p>
+<h3>Suspendre un client</h3>
+<p><i>Clients</i>, <i>Modifier</i>, puis <i>Abonnement</i> à <i>Suspendu</i>. La suspension est une information de gestion : elle n'arrête aucun équipement et ne ferme pas l'espace client.</p>
+<h2 id="c6">6. Suivre le parc et le support</h2>
+<figure class=""><div><img src="img/co-infrastructure.jpg" alt="L'état des passerelles et l'occupation des quotas"></div><figcaption>L'état des passerelles et l'occupation des quotas</figcaption></figure>
+<table>
+<thead><tr><th>État</th><th>Sens</th></tr></thead>
+<tr><td><i>En ligne</i></td><td>Dernier relevé reçu il y a moins de 15 minutes</td></tr>
+<tr><td><i>Hors ligne</i></td><td>Plus de relevé : passerelle éteinte, coupure d'Internet ou relevé désactivé par le client</td></tr>
+<tr><td><i>Non provisionné</i></td><td>Aucune passerelle du client n'a encore envoyé de relevé</td></tr>
+</table>
+<p><i>Support</i> : ouvrez un ticket au nom du client, puis <i>Prendre en charge</i> et <i>Résoudre</i>. Les clients ne créent pas de ticket eux-mêmes et ne reçoivent pas de message.</p>
+<p>Pour intervenir sur la plateforme d'un client, demandez à son administrateur d'ouvrir un <i>Accès support</i> dans <i>Utilisateurs et rôles</i>. La console ne donne pas cet accès.</p>
+<figure class=""><div><img src="img/co-support.jpg" alt="Les demandes de support"></div><figcaption>Les demandes de support</figcaption></figure>
+<p><i>Journal d'audit</i> garde les connexions et les actions, avec leur auteur. Il ne se modifie pas depuis la console.</p>
+<figure class=""><div><img src="img/co-journal.jpg" alt="Le journal d'audit"></div><figcaption>Le journal d'audit</figcaption></figure>
+<h2 id="c7">7. En cas de problème</h2>
+<table>
+<thead><tr><th>Ce que vous voyez</th><th>Ce qu'il faut faire</th></tr></thead>
+<tr><td>Une facture est refusée</td><td>L'abonnement du client n'est pas <i>Actif</i>, ou une facture existe déjà ce jour. Vérifiez dans <i>Abonnements</i> et <i>Facturation</i>.</td></tr>
+<tr><td><i>Non provisionné</i> après le raccordement</td><td>Le client n'a pas activé le relevé, ou l'adresse ou la clé est fausse. Il lit l'erreur sur sa page.</td></tr>
+<tr><td><i>Hors ligne</i></td><td>Demandez au client si la passerelle est allumée et si le relevé est toujours activé.</td></tr>
+<tr><td>Quota dépassé</td><td>Proposez une formule supérieure. Rien ne se bloque chez le client.</td></tr>
+<tr><td>Le premier compte ne se crée pas à distance</td><td>C'est voulu : il se crée sur le serveur de la console, ou à travers un tunnel SSH.</td></tr>
+</table>
+<h2 id="c8">8. Ce que la console ne fait pas</h2>
+<ul>
+<li>Paiement en ligne, prélèvement, relance.</li>
+<li>Envoi des factures, facture en PDF, avoir, paiement partiel.</li>
+<li>Renouvellement automatique des abonnements.</li>
+<li>Suppression d'un client.</li>
+<li>Blocage de la plateforme d'un client suspendu.</li>
+</ul>
+</main>
+<footer>Yaxaanaal, guide Super administrateur. © 2026 Ahmed M. WADE.</footer>
+</body>
+</html>
