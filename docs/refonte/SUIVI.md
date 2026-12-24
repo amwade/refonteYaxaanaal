@@ -29,7 +29,10 @@ Non vérifié sur le serveur : reconnexion des modules, boîtiers, caméras et t
 - Bouton de compte : informations personnelles (nom, adresse e-mail, double authentification), mot de passe, déconnexion.
   Route ajoutée : `POST /api/auth/name` ([CONTRATS.md](CONTRATS.md), § 11).
 
-Essais d'écran (13) et du serveur passés sur le Mac. Pas encore sur le serveur en conteneurs.
+Essais d'écran (13) et du serveur passés sur le Mac. Envoyés sur le serveur en conteneurs le même jour (`194c365`).
+
+- Console de l'éditeur : installation en conteneur préparée (`docker/console.sh`, port 9443, [CONSOLE_SAAS.md](CONSOLE_SAAS.md)),
+  répétée dans une machine Linux locale avec un certificat d'essai. **Pas encore installée sur le serveur.**
 
 ## État au 23 décembre 2026
 

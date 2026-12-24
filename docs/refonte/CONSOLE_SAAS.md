@@ -4,7 +4,25 @@ Application à part, réservée à l'éditeur de Yaxaanaal : clients, formules, 
 
 Elle n'a rien en commun avec la passerelle d'un client à l'exécution : autre programme, autre port, autres comptes, autres données. La passerelle ne la charge pas et ne sert pas ses pages. Un administrateur chez un client n'a aucun droit sur elle.
 
-## Installation
+## Sur le serveur, en conteneur
+Installation à côté de la plateforme en conteneurs, sans la toucher : projet Docker `yaxaanaal-console`, code dans `/opt/yaxaanaal-console`, données dans le volume `yaxaanaal-console_donnees`. Elle reprend le certificat de la plateforme (`docker/https.sh` doit avoir été lancé) et s'ouvre sur `https://<nom>:9443/`.
+
+Depuis le Mac, dépôt enregistré :
+
+```bash
+bash docker/console.sh <adresse du serveur> <nom>.duckdns.org   # installer ou mettre à jour
+bash docker/console.sh <adresse du serveur> --retour            # revenir à la version d'avant, données gardées
+```
+
+Puis le **premier compte**, tout de suite : `ssh -L 4000:127.0.0.1:4000 root@<adresse>`, et ouvrir `http://127.0.0.1:4000` sur le Mac. Il ne peut pas se créer par l'adresse publique. Activer la double authentification dans *Mon compte*.
+
+- La console fait elle-même le HTTPS (port 9443, ouvert dans le pare-feu du serveur s'il est actif). Le port 4000 n'écoute que sur le serveur. Un pare-feu de l'hébergeur, s'il y en a un, se règle à la main.
+- Certificat renouvelé par certbot : repris et console relancée par `/etc/letsencrypt/renewal-hooks/deploy/yaxaanaal-console.sh`. Les sessions ouvertes se ferment à ce moment.
+- Sauvegarde chaque jour (`/etc/cron.daily/yaxaanaal-console`) et avant chaque mise à jour, 30 copies dans `/root/yaxaanaal-console-sauvegardes`. **Elles restent sur le même serveur** : en copier une ailleurs régulièrement, par exemple `scp "root@<adresse>:/root/yaxaanaal-console-sauvegardes/*.tar.gz" <dossier>`.
+- Restaurer : arrêter la console (`docker compose -f /opt/yaxaanaal-console/docker/console.yml stop`), extraire l'archive dans le dossier du volume (`docker volume inspect -f '{{.Mountpoint}}' yaxaanaal-console_donnees`), relancer (`… start`).
+- Pas d'en-tête HSTS : sur le même nom, il fermerait le port HTTP 8080 de la plateforme. Les cookies ne distinguent pas les ports : console et plateforme partagent le même nom tant qu'elles n'ont pas chacune leur domaine.
+
+## Installation à la main
 Node 22 ou plus, aucune dépendance npm pour le serveur. Les écrans se construisent une fois, puis à chaque mise à jour :
 
 ```bash
@@ -18,9 +36,12 @@ cd .. && node backend/saas/serveur.js            # http://127.0.0.1:4000
 | `YAX_SAAS_ADRESSE` | adresse d'écoute | 127.0.0.1 |
 | `YAX_SAAS_DONNEES` | dossier des données | `backend/saas/data` |
 | `YAX_SAAS_RELAIS` | adresses du relais HTTPS, séparées par des virgules | `127.0.0.1,::1` |
+| `YAX_SAAS_HTTPS_PORT` | second port, en HTTPS fait par la console (sans relais) | aucun |
+| `YAX_SAAS_CERT`, `YAX_SAAS_CLE` | chaîne complète et clé, lues au démarrage | aucun |
+| `YAX_SAAS_HTTPS_ADRESSE` | adresse d'écoute en HTTPS | `0.0.0.0` |
 
 ### Relais HTTPS
-La console ne fait pas le HTTPS elle-même. À distance, elle refuse tout ce qui n'arrive pas en HTTPS par un relais connu (403). Avec nginx :
+À distance, la console refuse tout ce qui n'arrive pas en HTTPS (403) : soit le sien (variables ci-dessus), soit celui d'un relais connu. Avec nginx :
 
 ```nginx
 location / {
@@ -52,7 +73,7 @@ Tout est dans le dossier des données, en 0600, hors du dépôt git :
 | `audit.jsonl` | journal d'audit, jamais modifié ni effacé par la console |
 | `usage.json` | dernier relevé de chaque passerelle, refait en 5 min s'il est perdu |
 
-Aucune sauvegarde automatique : copier ce dossier chaque jour. Un fichier abîmé empêche le démarrage au lieu de repartir à vide. Un seul programme à la fois par dossier.
+Lancée à la main, la console ne sauvegarde rien : copier ce dossier chaque jour (en conteneur, c'est fait, voir plus haut). Un fichier abîmé empêche le démarrage au lieu de repartir à vide. Un seul programme à la fois par dossier.
 
 ## Utilisation
 1. **Offres et quotas** : fixer le prix et les quotas d'une formule. Home, Business et Entreprise sont livrées « À définir » ; une formule non configurée ne peut pas être attribuée.
@@ -106,11 +127,11 @@ Session exigée, sauf la connexion et `POST /api/usage` (clé en `Authorization:
 - Annulation d'une facture ou d'un paiement, avoir, paiement partiel, suppression d'un client.
 - Renouvellement automatique : l'échéance d'un abonnement se change à la main, aucune facture n'est créée seule.
 - Effet d'une suspension sur la passerelle du client, message à la console quand un client retire le réglage (elle passe « Hors ligne » après 15 min).
-- Mot de passe oublié par e-mail, plusieurs profils, service systemd ou conteneur.
+- Mot de passe oublié par e-mail, plusieurs profils, service systemd, sauvegarde automatique hors du serveur.
 
 ## Essais
 ```bash
-node backend/tests/unite/saas-gestion.mjs ; node backend/tests/unite/saas-http.mjs ; node backend/tests/unite/saas-usage.mjs
+node backend/tests/unite/saas-gestion.mjs ; node backend/tests/unite/saas-http.mjs ; node backend/tests/unite/saas-usage.mjs ; node backend/tests/unite/saas-tls.mjs
 BANC_URL=http://127.0.0.1:<port du banc> node backend/tests/api/console-saas.mjs
 cd frontend && node tests/outils/construire.mjs saas saas-connexion && node tests/console-saas.mjs
 ```
