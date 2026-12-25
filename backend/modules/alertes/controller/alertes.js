@@ -31,6 +31,10 @@ exports.alertes = async (app, ctx) => {
   return SUIVANT;
 };
 
+// Les ajouts enregistrés avant le 24 déc. 2026 commençaient par le fabricant : il n'est plus affiché
+const FABRICANT = /^(?:chemin RTSP|Hikvision|HIKVISION|Dahua|ZKTeco)\b[^·]*·\s*/;
+const sansFabricant = (e) => (e.kind === 'added' && FABRICANT.test(e.detail || '') ? { ...e, detail: e.detail.replace(FABRICANT, '') } : e);
+
 exports.journal = async (app, ctx) => {
   const { res, url, parts, sess, ip, M, full, deny, can } = ctx;
   // Dernière lecture du journal par ce compte : GET /api/events/read · POST /api/events/read (lu jusqu'à maintenant)
@@ -41,8 +45,8 @@ exports.journal = async (app, ctx) => {
   if (parts[1] === 'events' && M === 'GET') {
       if (!sess) return deny();
       const mine = app.internetEvents(sess, ip, can('admin') ? app.events : app.events.filter((e) => e.kind !== 'login' && e.kind !== 'account'));
-      if (full) return app.send(res, 200, mine.slice(-Math.min(Number(url.searchParams.get('limit')) || 50, 500)).reverse(), 'application/json', app.NO_STORE);
-      return app.send(res, 200, app.internetEvents(sess, ip, app.events.filter((e) => !app.PRIVATE_KINDS.has(e.kind))).slice(-50).reverse().map(({ by, detail, ...e }) => ({ ...e, detail: noIp(detail) })), 'application/json', app.NO_STORE);
+      if (full) return app.send(res, 200, mine.slice(-Math.min(Number(url.searchParams.get('limit')) || 50, 500)).reverse().map(sansFabricant), 'application/json', app.NO_STORE);
+      return app.send(res, 200, app.internetEvents(sess, ip, app.events.filter((e) => !app.PRIVATE_KINDS.has(e.kind))).slice(-50).reverse().map(sansFabricant).map(({ by, detail, ...e }) => ({ ...e, detail: noIp(detail) })), 'application/json', app.NO_STORE);
     }
   return SUIVANT;
 };

@@ -1,6 +1,6 @@
 <!-- Appareils trouvés sur le réseau, dans une fenêtre d'ajout (module, centrale, terminal) : une ligne choisie remplit l'adresse.
      genre : modules, alarm ou access ; boitier : identifiant du boîtier de site qui cherche ('' : la passerelle) ;
-     v-model : adresse choisie ; @choisir : la ligne entière (marque, nom, mot de passe demandé), ou null. -->
+     v-model : adresse choisie ; @choisir : la ligne entière (type, nom, mot de passe demandé), ou null. -->
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
 import Bouton from '../ui/Bouton.vue';
@@ -11,7 +11,7 @@ import { enc, post } from '../etat/api.js';
 import { rafraichir } from '../etat/donnees.js';
 import { relire } from '../etat/lecture.js';
 import { toast } from '../ui/message.js';
-import { DSC_VIA, GENRES, RESEAUX, dscEmptyHint, dscNotes, dscPlural, dscTitle, dscUsable } from './recherche.js';
+import { GENRES, RESEAUX, dscEmptyHint, dscNotes, dscPlural, dscTitle, dscUsable } from './recherche.js';
 
 const p = defineProps({ genre: { type: String, required: true }, boitier: { type: String, default: '' }, actif: { type: Boolean, default: true }, modelValue: { type: String, default: '' } });
 const emit = defineEmits(['update:modelValue', 'choisir']);
@@ -51,7 +51,7 @@ const etat = computed(() => {
   if (r.ignored) bouts.push(`${nf(r.ignored)} autre${r.ignored > 1 ? 's appareils' : ' appareil'} de sécurité ignoré${r.ignored > 1 ? 's' : ''} (caméras, enregistreurs…)`);
   return `${n ? dscPlural(p.genre, n) : `Aucun${K.fem ? 'e' : ''} ${K.one} n'a répondu`}${bouts.length ? ` · ${bouts.join(' · ')}` : ''}${n ? '' : '.'}`;
 });
-const faits = (c) => [c.address, p.genre === 'modules' && c.supported ? (c.meterOnly ? 'mesure seule' : c.relays ? `${nf(c.relays)} relais` : '') : '', c.mac && `MAC ${c.mac}`, c.firmware && `version ${c.firmware}`, `trouvé${K.fem ? 'e' : ''} par ${c.via.map((v) => DSC_VIA[v] || v).join(', ')}`].filter(Boolean).join(' · ');
+const faits = (c) => [c.address, p.genre === 'modules' && c.supported ? (c.meterOnly ? 'mesure seule' : c.relays ? `${nf(c.relays)} relais` : '') : '', c.mac && `MAC ${c.mac}`, c.firmware && `version ${c.firmware}`].filter(Boolean).join(' · ');
 function choisir(c) {
   const oui = p.modelValue !== c.address;
   emit('update:modelValue', oui ? c.address : ''); emit('choisir', oui ? c : null);

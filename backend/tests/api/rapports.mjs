@@ -40,15 +40,20 @@ r = await call(oper, 'POST', '/settings', { address: 'Rue 1' });
 check('réglage : opérateur refusé', r.status === 403, r.status);
 r = await call(gest, 'POST', '/settings', { address: 'Avenue Cheikh Anta Diop, Dakar', phone: '+221 33 800 00 00' });
 check('réglage : adresse et téléphone enregistrés', r.status === 200 && r.body.sites[0].address === 'Avenue Cheikh Anta Diop, Dakar' && r.body.sites[0].phone === '+221 33 800 00 00', r.body?.sites?.[0]);
+r = await call(oper, 'POST', '/settings', { clientId: 'CL-1' });
+check('ID client : refusé à l\'opérateur (403)', r.status === 403, r.status);
+r = await call(gest, 'POST', '/settings', { clientId: '  CL-2026/014 ' });
+check('ID client : enregistré sans espaces autour', r.status === 200 && r.body.sites[0].clientId === 'CL-2026/014', r.body?.sites?.[0]);
+for (const v of ['<b>x</b>', 'x'.repeat(31), 12]) { r = await call(gest, 'POST', '/settings', { clientId: v }); check(`ID client invalide refusé (${String(v).slice(0, 8)})`, r.status === 400, r.status); }
 r = await call(gest, 'POST', '/settings', { phone: 'appelez-moi' });
 check('réglage : téléphone invalide refusé', r.status === 400, r.status);
 r = await call(gest, 'POST', '/settings', { address: 'x'.repeat(161) });
 check('réglage : adresse trop longue refusée', r.status === 400, r.status);
 check('réglage : refus sans effet sur la valeur gardée', (await call(admin, 'GET', '/config')).body.sites[0].address === 'Avenue Cheikh Anta Diop, Dakar');
 const vue = await call(gest, 'GET', '/config?vue=supervision');
-check('vue réduite (supervision) : ni adresse, ni téléphone, ni logo', !/address|phone|hasLogo|Cheikh/.test(vue.text), vue.text.slice(0, 200));
+check('vue réduite (supervision) : ni adresse, ni téléphone, ni logo', !/address|phone|hasLogo|clientId|CL-2026|Cheikh/.test(vue.text), vue.text.slice(0, 200));
 const anon = await call(null, 'GET', '/config');
-check('sans session : ni adresse ni téléphone', !/Cheikh|221 33/.test(anon.text));
+check('sans session : ni adresse ni téléphone', !/Cheikh|221 33|CL-2026/.test(anon.text));
 
 // ----- Logo -----
 r = await raw(oper, 'POST', '/site-logo', png(40, 20), 'image/png');
@@ -83,7 +88,7 @@ const ev = await call(admin, 'GET', '/events?limit=60');
 check('journal : réglage et logo notés, sans les octets de l\'image', /Paramètres du site modifiés/.test(ev.text) && /Logo du site/.test(ev.text) && !/iVBOR/.test(ev.text));
 
 // ----- Retour à l'état d'avant -----
-await call(gest, 'POST', '/settings', { address: avant.address || '', phone: avant.phone || '' });
+await call(gest, 'POST', '/settings', { clientId: avant.clientId || '', address: avant.address || '', phone: avant.phone || '' });
 const apres = (await call(admin, 'GET', '/config')).body.sites[0];
-check('banc remis dans son état', (apres.address || '') === (avant.address || '') && (apres.phone || '') === (avant.phone || '') && !apres.hasLogo);
+check('banc remis dans son état', (apres.clientId || '') === (avant.clientId || '') && (apres.address || '') === (avant.address || '') && (apres.phone || '') === (avant.phone || '') && !apres.hasLogo);
 fin();

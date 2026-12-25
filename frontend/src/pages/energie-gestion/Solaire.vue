@@ -19,7 +19,7 @@ const l = useLecture(() => avecSite('/solar'), 15000);
 const s = computed(() => l.v), ok = computed(() => Boolean(s.value?.configured));
 const kwh = (n, d = 0) => (n == null ? '–' : `${nf(n, d)} kWh`);
 const etat = computed(() => (!ok.value ? 'Aucun compteur de production' : s.value.online ? 'Compteur en ligne' : s.value.state === 'waiting' ? 'En attente de raccordement' : 'Compteur hors ligne'));
-const liaison = computed(() => { const x = s.value; return [x.name, x.online ? 'En ligne' : x.state === 'waiting' ? 'En attente de raccordement' : x.lastSeen ? `Hors ligne, dernier relevé ${quand(x.lastSeen)}` : 'Hors ligne', x.brand, x.modelLabel, x.protocol].filter(Boolean).join(' · '); });
+const liaison = computed(() => { const x = s.value; return [x.name, x.online ? 'En ligne' : x.state === 'waiting' ? 'En attente de raccordement' : x.lastSeen ? `Hors ligne, dernier relevé ${quand(x.lastSeen)}` : 'Hors ligne', x.modelLabel, x.protocol].filter(Boolean).join(' · '); });
 const mois = computed(() => { const x = s.value; return [['Production du mois', kwh(x.monthKwh), 'mesurée par le compteur'], ['Consommé sur place', x.selfUse ? kwh(x.selfUse.kwh) : '–', x.selfUse ? `${nf(x.selfUse.pct)} % de la production du mois` : 'demande un compteur principal en ligne'],
   ['Rendu au réseau', kwh(x.injectedKwh), x.injectedKwh == null ? 'non mesuré' : 'ce mois-ci'], ['Puissance installée', x.peakKwp == null ? '–' : `${nf(x.peakKwp, x.peakKwp % 1 ? 1 : 0)} kWc`, x.peakKwp == null ? 'non renseignée' : 'saisie à la configuration']]; });
 </script>

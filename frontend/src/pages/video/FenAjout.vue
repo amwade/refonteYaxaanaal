@@ -40,7 +40,7 @@ async function ajouter() {
 </script>
 
 <template>
-  <FormFenetre reste large titre="Ajouter une caméra" texte="Toutes marques. La passerelle lit elle-même la marque, le modèle et les flux vidéo (ONVIF, sinon RTSP), et essaie la connexion avant l'ajout." :ok="groupe ? `Ajouter les ${nf(n)} caméras` : 'Détecter et ajouter'" :attente="groupe ? 'Ajout en cours…' : 'Connexion à la caméra…'" :annuler="e.etats.size ? 'Fermer' : 'Annuler'" :disabled="!possible" :envoyer="ajouter">
+  <FormFenetre reste large titre="Ajouter une caméra" texte="Toutes marques. La passerelle lit elle-même les flux vidéo (ONVIF, sinon RTSP), et essaie la connexion avant l'ajout." :ok="groupe ? `Ajouter les ${nf(n)} caméras` : 'Détecter et ajouter'" :attente="groupe ? 'Ajout en cours…' : 'Connexion à la caméra…'" :annuler="e.etats.size ? 'Fermer' : 'Annuler'" :disabled="!possible" :envoyer="ajouter">
     <ChoixBoitier v-model="f.via" quoi="La caméra" />
     <section v-if="possible" class="recherche">
       <div class="panel-head vid-titre"><h3 class="no-margin">{{ f.via ? 'Caméras trouvées sur le site' : 'Caméras trouvées sur le réseau' }}</h3><Bouton ico="search" :occupe="e.cherche" :disabled="e.encours" @click="chercher">{{ e.cherche ? 'Recherche…' : 'Rechercher de nouveau' }}</Bouton></div>
@@ -58,7 +58,7 @@ async function ajouter() {
     <div class="champs"><Champ v-slot="{ id }" libelle="Identifiant"><input :id="id" v-model="f.username" autocomplete="off" spellcheck="false"></Champ><Champ v-slot="{ id }" libelle="Mot de passe"><input :id="id" v-model="f.password" type="password" autocomplete="new-password"></Champ></div>
     <ChampEspace v-model="f.room" />
     <ChampSite v-model="f.site" />
-    <p class="aide">Sur Hikvision, ONVIF est souvent désactivé : la caméra sera alors ajoutée par son flux RTSP. Pour tout récupérer, activez ONVIF dans la caméra (Réseau, Paramètres avancés, Protocole d'intégration).</p>
+    <p class="aide">ONVIF est souvent désactivé d'origine : la caméra sera alors ajoutée par son flux RTSP. Pour tout récupérer, activez ONVIF dans la caméra (Réseau, Paramètres avancés, Protocole d'intégration).</p>
     <p v-if="e.bilan" class="small" :class="{ warn: e.bilan.attention }" role="status">{{ e.bilan.texte }}</p>
     <template #gauche><Bouton v-if="e.encours" class="vid-gauche" ico="stop" :disabled="e.arret" @click="arreter">{{ e.arret ? 'Arrêt après les caméras en cours…' : 'Arrêter' }}</Bouton></template>
   </FormFenetre>

@@ -1,5 +1,5 @@
 <!-- Rapports et exports (page reports) : les six cartes de la maquette ; leurs boutons téléchargent le vrai fichier avec les choix du
-     dessous (mois, site, compteur, jours, équipements), remplis d'office. -->
+     dessous (mois, site, compteur et pas, jours, équipements), remplis d'office. -->
 <script setup>
 import { computed, reactive, ref } from 'vue';
 import Bouton from '../../ui/Bouton.vue';
@@ -7,27 +7,28 @@ import Champ from '../../ui/Champ.vue';
 import Entete from '../../ui/Entete.vue';
 import Ico from '../../ui/Ico.vue';
 import Panneau from '../../ui/Panneau.vue';
+import ChoixCompteur from './ChoixCompteur.vue';
 import ChoixMesures from './ChoixMesures.vue';
 import { enc, telecharger } from '../../etat/api.js';
-import { S, compteur } from '../../etat/donnees.js';
+import { S } from '../../etat/donnees.js';
 import { compteLimite } from '../../etat/session.js';
-import { nomSite, plusieursSites, siteId, sites } from '../../etat/site.js';
+import { plusieursSites, siteId, sites } from '../../etat/site.js';
 import { toast } from '../../ui/message.js';
-import { douzeMois, jourIso } from './exports.js';
+import { douzeMois } from './exports.js';
 
 const CARTES = [['energy', 'zap', 'Rapport énergétique', 'Mesures, puissance et consommation'], ['meter', 'activity', 'Compteur principal', 'Mesures par phase'], ['power', 'zap', 'Qualité électrique', 'Tensions et fréquence'],
   ['access', 'lock', 'Contrôle d’accès', 'Passages anonymisés'], ['attendance', 'clock', 'Pointage', 'Présences par service'], ['savings', 'leaf', 'Économies', 'Énergie évitée et estimation']];
-const mois = douzeMois(), aujourdhui = jourIso(Date.now());
-const f = reactive({ mois: mois[0][0], site: siteId.value, compteur: compteur.value?.id || '', jours: 30, du: jourIso(Date.now() - 29 * 86400000), au: aujourdhui });
-const compteurs = computed(() => S.tous.meters), idCompteur = computed(() => f.compteur || compteur.value?.id || compteurs.value[0]?.id || '');
-const mesures = ref(null), prepare = ref('');
+const mois = douzeMois();
+const f = reactive({ mois: mois[0][0], site: siteId.value, jours: 30 });
+const compteurs = computed(() => S.tous.meters);
+const mesures = ref(null), donnees = ref(null), prepare = ref('');
 const duSite = computed(() => (plusieursSites.value && f.site ? `&site=${enc(f.site)}` : ''));
-const trancheOk = computed(() => Boolean(f.du && f.au && f.du <= f.au && (new Date(f.au) - new Date(f.du)) / 86400000 < 400));
-const minuit = (j, plus = 0) => { const d = new Date(`${j}T00:00:00`); d.setDate(d.getDate() + plus); return d.getTime(); };
 
 const FICHIER = {
   energy: (x) => { if (mesures.value.erreur) throw new Error(mesures.value.erreur); return telecharger(`/export.${x}?${mesures.value.q}`); },
-  meter: (x) => { if (x === 'csv') { if (!trancheOk.value) throw new Error('Tranches du compteur : début avant la fin, 400 jours au plus.'); return telecharger(`/meters/${enc(idCompteur.value)}/export.csv?from=${minuit(f.du)}&to=${minuit(f.au, 1)}`); } return telecharger(`/meters/${enc(idCompteur.value)}/report.${x}?month=${enc(f.mois)}`); },
+  // PDF et Excel : le rapport du mois, le classeur avec une feuille au pas choisi ; CSV : les données de la période choisie
+  meter: (x) => { const c = donnees.value; if (x === 'csv') return FICHIER.donnees(x); if (x === 'xlsx' && !c.pas) throw new Error(c.erreur); return telecharger(`/meters/${enc(c.id)}/report.${x}?month=${enc(f.mois)}${x === 'xlsx' ? `&step=${c.pas}` : ''}`); },
+  donnees: (x) => { const c = donnees.value; if (c.erreur) throw new Error(c.erreur); return telecharger(x === 'csv' ? `/meters/${enc(c.id)}/export.csv?${c.q}` : `/meters/${enc(c.id)}/export.xlsx?${c.q}`); },
   power: (x) => telecharger(`/power/report.${x}?month=${enc(f.mois)}${duSite.value}`),
   savings: (x) => telecharger(`/savings/report.${x}?month=${enc(f.mois)}${duSite.value}`),
   access: (x) => (x === 'pdf' ? telecharger('/access/export.pdf', { corps: { days: f.jours } }) : telecharger('/access/export.xlsx', { corps: { days: f.jours } })),
@@ -51,12 +52,8 @@ async function prendre(id, x) {
       <Champ v-slot="{ id }" libelle="Mois"><select :id="id" v-model="f.mois" name="mois"><option v-for="[k, t] in mois" :key="k" :value="k">{{ t }}</option></select></Champ>
       <Champ v-if="plusieursSites" v-slot="{ id }" libelle="Site" aide="Qualité électrique et économies."><select :id="id" v-model="f.site" name="site"><option v-if="!compteLimite" value="">Ensemble des sites</option><option v-for="s in sites" :key="s.id" :value="s.id">{{ s.name }}</option></select></Champ>
       <Champ v-if="!compteLimite" v-slot="{ id }" libelle="Contrôle d'accès" aide="Le PDF ne contient aucun nom. Le classeur Excel est le journal complet, avec les personnes."><select :id="id" v-model="f.jours" name="jours"><option v-for="n in [7, 30, 90]" :key="n" :value="n">{{ n }} derniers jours</option></select></Champ>
-      <template v-if="compteurs.length">
-        <Champ v-if="compteurs.length > 1" v-slot="{ id }" libelle="Compteur"><select :id="id" :value="idCompteur" name="compteur" @change="f.compteur = $event.target.value"><option v-for="m in compteurs" :key="m.id" :value="m.id">{{ plusieursSites ? `${m.name} · ${nomSite(m.site)}` : m.name }}</option></select></Champ>
-        <Champ v-slot="{ id }" libelle="CSV du compteur, du" aide="Tranches de 10 minutes, 400 jours au plus." :erreur="trancheOk ? '' : 'Début avant la fin, 400 jours au plus.'"><input :id="id" v-model="f.du" name="du" type="date" :max="f.au"></Champ>
-        <Champ v-slot="{ id }" libelle="CSV du compteur, au"><input :id="id" v-model="f.au" name="au" type="date" :min="f.du" :max="aujourdhui"></Champ>
-      </template>
     </div>
   </Panneau>
+  <ChoixCompteur v-if="compteurs.length" ref="donnees" :prepare="prepare" @prendre="(x) => prendre('donnees', x)" />
   <ChoixMesures ref="mesures" />
 </template>

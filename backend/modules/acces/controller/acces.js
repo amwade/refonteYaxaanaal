@@ -127,7 +127,7 @@ exports.acces = async (app, ctx) => {
           if (!b && M === 'POST') {
             const body = await app.readJson(req), site = app.localSites.check(body.site);
             body.via = app.checkVia(body.via, "Contrôle d'accès");
-            if (app.HOSTED && body.brand === 'zkteco') return sendA(409, { error: "Contrôle d'accès : les terminaux ZKTeco ne sont pas encore pris en charge sur un serveur en ligne" });
+            if (app.HOSTED && body.brand === 'zkteco') return sendA(409, { error: "Contrôle d'accès : les terminaux qui appellent la passerelle ne sont pas encore pris en charge sur un serveur en ligne" });
             const t = await app.access.addTerminal(body, actor);
             if (site) { app.setSite(t.id, site); app.saveConfig(); }
             return sendA(201, { ...t, site: site || MAIN_SITE });

@@ -32,7 +32,7 @@ const infoPhoto = computed(() => (u.value?.face ? `Photo ${(u.value.face.source 
 const empreintes = computed(() => {
   const m = new Map();
   for (const x of u.value?.fingers || []) m.set(x.finger, [...(m.get(x.finger) || []), x]);
-  return [...m].sort((a, b) => a[0] - b[0]).map(([n, xs]) => ({ n, nom: DOIGTS[n], detail: xs.map((x) => [x.brandLabel, x.source, jourDe(x.at)].filter(Boolean).join(' · ')).join(' ; ') }));
+  return [...m].sort((a, b) => a[0] - b[0]).map(([n, xs]) => ({ n, nom: DOIGTS[n], detail: xs.map((x) => [x.source, jourDe(x.at)].filter(Boolean).join(' · ')).join(' ; ') }));
 });
 const ETATS = { ok: ['good', 'à jour'], pending: ['', 'envoi en cours'], error: ['bad', 'erreur'], removing: ['', 'retrait en cours'], none: ['', "pas d'accès"] };
 const nomDe = (id) => terminaux.value.find((t) => t.id === id)?.name || id;

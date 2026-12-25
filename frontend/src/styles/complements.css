@@ -35,6 +35,9 @@ a:focus-visible,textarea:focus-visible,summary:focus-visible,[tabindex]:focus-vi
 .warn{color:#b46f0d}.nexus .warn{color:#f4c276}
 .bad,.hausse{color:#c2410c}.nexus .bad,.nexus .hausse{color:#ff9a7a}
 .hausse{font-size:12px;font-weight:650}
+/* Inactif, en attente : gris franc, distinct du vert d'« actif » et d'« en ligne » dans les trois interfaces */
+.pill.neutre{color:#55606e;background:#64748b24}.nexus .pill.neutre{color:#b9c4d0}.dot.neutre{background:#8a95a3}
+.device:not(.on) .state-label:not(.warn,.bad){color:#55606e}.nexus .device:not(.on) .state-label:not(.warn,.bad){color:#b9c4d0}
 .pill.bad{color:#b42318;background:#ef444422}.nexus .pill.bad{color:#ff9a94}
 .state-label.warn,.device.on .state-label.warn{color:#b46f0d}.nexus .state-label.warn,.nexus .device.on .state-label.warn{color:#f4c276}
 .device-logo.attention{color:#f59e0b}.device-logo.normal{color:var(--accent)}
@@ -55,6 +58,9 @@ a:focus-visible,textarea:focus-visible,summary:focus-visible,[tabindex]:focus-vi
 /* Bandeaux : boutons à droite */
 .offline-banner>svg{color:#f59e0b}
 .banniere-actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+/* Supervision : interrupteur témoin, sans clic ; pâli quand l'état n'est pas confirmé (hors ligne) */
+.switch.temoin{display:inline-block;vertical-align:middle;cursor:default}
+.switch.temoin.incertain{opacity:.55}
 .fige .switch,.fige input[type=range]{pointer-events:none;opacity:.55}
 
 /* Listes longues : la zone s'arrête à 400 px et défile, barre toujours visible, en-tête fixe */
@@ -62,7 +68,7 @@ a:focus-visible,textarea:focus-visible,summary:focus-visible,[tabindex]:focus-vi
 .panel.table-wrap{max-height:436px} /* 400 px de tableau et les marges du panneau */
 .table-wrap thead th{position:sticky;top:0;z-index:1}
 .defile{max-height:400px;overflow:auto;padding-right:6px}
-.entier{max-height:none}
+.entier,.panel.table-wrap.entier{max-height:none}
 .table-wrap,.defile,.subnav,.home-nav,.sidebar{scrollbar-color:var(--muted) transparent}
 .table-wrap::-webkit-scrollbar,.defile::-webkit-scrollbar{width:9px;height:9px}
 .table-wrap::-webkit-scrollbar-thumb,.defile::-webkit-scrollbar-thumb{background:var(--border);border-radius:9px;border:2px solid transparent;background-clip:padding-box}
@@ -179,4 +185,41 @@ summary{cursor:pointer;font-weight:650;font-size:13px}
   .devices-grid>.device{grid-template-columns:minmax(0,1fr);min-width:0}
   .devices-grid>.device .btn{white-space:normal}
   .filterbar.dom-filtres:has(select:nth-of-type(3)) input{flex-basis:100%}
+}
+
+/* Barre des interfaces, reprise de la maquette. La colonne de menu et la hauteur de page en tiennent compte. */
+.studio{height:66px;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:0 24px;background:#0b1625;color:#e2edf8;position:sticky;top:0;z-index:20;border-bottom:1px solid #2b4058}
+.studio-brand{display:flex;align-items:center;gap:10px;font-weight:750;white-space:nowrap;min-width:180px}
+.studio-brand img{width:34px;height:34px;object-fit:cover;border-radius:9px}
+.studio-brand small{font-weight:400;line-height:1.5;color:#9fb2c7;display:block;font-size:11px}
+.choices{display:flex;gap:5px;padding:5px;border:1px solid #304259;border-radius:12px;background:#101d32}
+.choice{border:0;padding:9px 16px;border-radius:8px;background:transparent;font-size:13px;font-weight:650;color:#a5b6ca;white-space:nowrap;cursor:pointer}
+.choice:hover{color:#e2edf8}
+.choice.active{background:#16a6a0;color:#071d27}
+.studio-status{font-size:12px;color:#adc1d3;white-space:nowrap;min-width:180px;text-align:right}
+.studio-status::before{content:"";display:inline-block;width:8px;height:8px;background:#a3d65c;border-radius:50%;margin-right:7px}
+.studio-status.coupee::before{background:#ff8a80}
+.studio-status.vide::before{display:none}
+.studio + .shell{min-height:calc(100vh - 66px)}
+@media(min-width:761px){.studio + .shell .sidebar{top:66px;height:calc(100vh - 66px)}}
+@media(max-width:1100px){.studio-status{display:none}.studio-brand{min-width:0}}
+@media(max-width:760px){
+  .studio{height:auto;flex-wrap:wrap;padding:9px 12px;gap:8px;justify-content:center;position:relative}
+  .studio-brand img{width:25px;height:25px}
+  .studio-brand small{display:none}
+  .choices{width:100%;justify-content:space-between}
+  .choice{padding:10px 5px;flex:1;font-size:12px}
+}
+/* Téléphone : « kWh consommés aujourd'hui » est plus long que la température de la maquette et passait sur le texte */
+@media(max-width:760px){.home-hero{grid-template-columns:1fr;min-height:0}.hero-metric{margin-top:14px;text-align:left}}
+/* Supervision au téléphone : l'état et l'interrupteur se lisent sans défiler ; le lieu passe sous le nom, la puissance sous l'état, le type reste dans la fiche */
+.lieu-tel{display:none}
+@media(max-width:760px){
+  .table-temoins :is(th,td):is(:nth-child(2),:nth-child(3),:nth-child(5)){display:none}
+  .table-temoins :is(th,td){padding-left:6px;padding-right:6px}
+  .table-temoins .device-logo{display:none}
+  .table-temoins .lieu-tel{display:block;font-weight:400}
+  .table-temoins td,.table-temoins .pill{white-space:normal}
+  .panel.table-temoins{padding-left:10px;padding-right:10px}
+  .table-temoins thead th:last-child{font-size:0} /* « Interrupteur » : lu par les lecteurs d'écran, trop large pour la colonne */
 }

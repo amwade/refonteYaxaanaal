@@ -67,7 +67,7 @@ if (process.env.CONTRAT_ECRIRE === '1') {
   let ecarts = 0;
   // Plages du jour : liste vide un jour fermé (dimanche sur le banc), alors que la référence a été relevée un jour ouvert
   const DU_JOUR = /(^|\.)today\.ranges\[\]\[\]$/, FERME = new Date().getDay() === 0;
-  const AJOUTS = /(^|\.)(objectiveKwh$|objective($|\.)|options\.sensors($|\[|\.)|(user|accounts\[\])\.internet($|\.)|sites\[\]\.(address|phone|hasLogo)$|report\.parts($|\[|\.)|codeLock$|(^|alerts)\[\]\.(key|ack|canSnooze)($|\.)|escalation($|\.))/; // champs ajoutés exprès depuis la référence : objectif du mois, capteurs des scénarios, exception d'accès depuis Internet d'un compte, adresse, téléphone et logo d'un site, code de commande d'un équipement (codeLock), prise en charge et escalade des alertes
+  const AJOUTS = /(^|\.)(objectiveKwh$|objective($|\.)|options\.sensors($|\[|\.)|(user|accounts\[\])\.internet($|\.)|sites\[\]\.(clientId|address|phone|hasLogo)$|report\.parts($|\[|\.)|codeLock$|(^|alerts)\[\]\.(key|ack|canSnooze)($|\.)|escalation($|\.))/; // champs ajoutés exprès depuis la référence : objectif du mois, capteurs des scénarios, exception d'accès depuis Internet d'un compte, ID client, adresse, téléphone et logo d'un site, code de commande d'un équipement (codeLock), prise en charge et escalade des alertes
   const ecart = (nom, detail) => { ecarts += 1; check(nom, false, detail); };
   for (const [nom, a] of Object.entries(ref.lectures)) {
     const b = obtenu.lectures[nom];

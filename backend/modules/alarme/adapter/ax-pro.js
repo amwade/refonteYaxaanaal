@@ -133,7 +133,7 @@ class HikAlarmClient {
     const { username, password } = this.cfg;
     const capR = await this.raw('GET', `/ISAPI/Security/sessionLogin/capabilities?username=${encodeURIComponent(username)}`, { auth: false });
     if (capR.status === 404 || capR.status === 405) {
-      throw Object.assign(new Error("Pas d'interface ISAPI à cette adresse : est-ce bien une centrale d'alarme Hikvision (AX PRO, AX Hybrid PRO) ?"), { notAlarm: true });
+      throw Object.assign(new Error("Aucune centrale d'alarme compatible à cette adresse : vérifiez l'adresse IP."), { notAlarm: true });
     }
     if (capR.status !== 200) throw new Error(`La centrale a répondu HTTP ${capR.status} à la demande de connexion`);
     const x = capR.text, t = (n) => text(x, n);
@@ -142,7 +142,7 @@ class HikAlarmClient {
       iterations: num(t('iterations')) || 1, isIrreversible: t('isIrreversible') === 'true', sessionIDVersion: t('sessionIDVersion')
     };
     if (!cap.sessionID || !cap.challenge) {
-      throw Object.assign(new Error("Réponse de connexion inattendue : cet appareil n'est pas reconnu comme une centrale d'alarme Hikvision"), { notAlarm: true });
+      throw Object.assign(new Error("Réponse de connexion inattendue : cet appareil n'est pas reconnu comme une centrale d'alarme compatible"), { notAlarm: true });
     }
     // Compte déjà verrouillé par la centrale (trop d'essais) : surtout ne pas réessayer
     if (t('lockStatus') === 'lock') {
@@ -191,7 +191,7 @@ class HikAlarmClient {
 
   async getJson(path, what) {
     const r = await this.call('GET', `${path}${path.includes('?') ? '&' : '?'}format=json`);
-    if (r.status === 404) throw Object.assign(new Error("Cet appareil Hikvision n'est pas une centrale d'alarme (pas d'API SecurityCP)"), { notAlarm: true });
+    if (r.status === 404) throw Object.assign(new Error("Cet appareil n'est pas une centrale d'alarme compatible"), { notAlarm: true });
     if (r.status !== 200) throw isapiError(r, what);
     try { return JSON.parse(r.text); } catch { throw new Error(`Réponse illisible de la centrale (${what})`); }
   }

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yaxaanaal : guide Supervision</title>
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<header class="couv">
+<img class="logo" src="img/logo.png" alt="">
+<p class="marque">Yaxaanaal · Guide d'utilisation</p>
+<h1>Supervision</h1>
+<p class="pour">Pour toute personne qui consulte l'état du site sur un écran, sans compte.</p>
+<p class="ref">Profil : Personne sans compte<br>Version de la plateforme décrite : 24 décembre 2026<br>Les captures montrent un site fictif, avec des appareils simulés.</p>
+</header>
+<nav class="sommaire"><h2 class="hors">Sommaire</h2>
+<ol><li><a href="#c1">Ouvrir la supervision</a></li><li><a href="#c2">Ce que vous voyez</a></li><li><a href="#c3">Les écrans à laisser affichés</a></li><li><a href="#c4">Ce que la supervision ne fait pas</a></li><li><a href="#c5">En cas de problème</a></li></ol>
+</nav>
+<main>
+<h2 id="c1">1. Ouvrir la supervision</h2>
+<p>La supervision montre l'état du site en direct. Elle s'ouvre avec l'adresse de la plateforme, sans compte, depuis le réseau du site.</p>
+<ul>
+<li>Depuis l'extérieur du site, une connexion est toujours demandée.</li>
+<li>L'administrateur peut aussi exiger une connexion sur le réseau du site.</li>
+</ul>
+<figure class=""><div><img src="img/sup-tableau.jpg" alt="Le tableau de bord de la supervision"></div><figcaption>Le tableau de bord de la supervision</figcaption></figure>
+<p>En haut, le bandeau noir donne le choix de la présentation (<i>Connect Home</i>, <i>Nexus</i>, <i>Control Center</i>) et l'heure du dernier relevé. Le nom du site, à gauche, permet de changer de site s'il y en a plusieurs. Les données sont les mêmes dans les trois présentations.</p>
+<h2 id="c2">2. Ce que vous voyez</h2>
+<table>
+<thead><tr><th>Menu</th><th>Contenu</th></tr></thead>
+<tr><td><i>Tableau de bord</i></td><td>Puissance du moment, énergie du jour, état de l'alarme, liste des équipements, bilan du jour et du mois</td></tr>
+<tr><td><i>Sites et espaces</i></td><td>Les pièces du site et leurs équipements</td></tr>
+<tr><td><i>Domotique</i></td><td>L'état de chaque équipement et de son interrupteur, la température, l'humidité et les mouvements des capteurs</td></tr>
+<tr><td><i>Énergie</i></td><td>Compteur principal, consommations, qualité électrique, groupe électrogène</td></tr>
+<tr><td><i>Sécurité</i></td><td>Images des caméras, état des zones d'alarme, état des portes</td></tr>
+</table>
+<figure class=""><div><img src="img/sup-energie.jpg" alt="Le compteur principal, phase par phase"></div><figcaption>Le compteur principal, phase par phase</figcaption></figure>
+<h3>Lire l'état d'un équipement</h3>
+<p>L'interrupteur montre la position du relais. Il ne se manœuvre pas depuis cet écran.</p>
+<table>
+<thead><tr><th>Ce que vous voyez</th><th>Ce que cela veut dire</th></tr></thead>
+<tr><td><i>Actif</i>, en vert</td><td>L'équipement est en marche pendant les horaires du site</td></tr>
+<tr><td><i>Actif hors horaires</i>, en orange</td><td>L'équipement est en marche alors que le site est fermé</td></tr>
+<tr><td><i>Inactif</i>, en gris</td><td>L'équipement est éteint, son module répond</td></tr>
+<tr><td><i>Hors ligne</i>, en orange</td><td>Le module ne répond plus ; l'interrupteur pâli montre qu'on ne connaît pas son état</td></tr>
+</table>
+<h3>Contrôle d'accès, sans nom</h3>
+<p>Les passages affichent le moyen d'identification, la porte, l'heure et le résultat. Aucun nom, matricule ni numéro de badge n'apparaît. Le pointage se limite aux nombres de présences, de retards et d'absences.</p>
+<figure class=""><div><img src="img/sup-acces.jpg" alt="Les passages, sans nom de personne"></div><figcaption>Les passages, sans nom de personne</figcaption></figure>
+<h3>Sur un téléphone</h3>
+<p>Le menu passe en bas de l'écran. Faites-le glisser vers la gauche pour voir les autres rubriques.</p>
+<figure class="tel"><div><img src="img/sup-tel.jpg" alt="La supervision sur un téléphone"></div><figcaption>La supervision sur un téléphone</figcaption></figure>
+<h2 id="c3">3. Les écrans à laisser affichés</h2>
+<ul>
+<li><b>Mur de caméras</b> : <i>Sécurité</i>, <i>Vidéosurveillance</i>, puis <i>Mur de caméras</i>. Plusieurs caméras sur un écran, avec défilement automatique et plein écran.</li>
+<li><b>Affichage mural</b> : ajoutez <code>/mural</code> à l'adresse de la plateforme. Grands chiffres, lisibles à quelques mètres. L'adresse se saisit à la main.</li>
+</ul>
+<h2 id="c4">4. Ce que la supervision ne fait pas</h2>
+<ul>
+<li>Aucune commande, même avec un compte : ni équipement, ni alarme, ni porte.</li>
+<li>Sans connexion, aucune alerte et aucun journal.</li>
+<li>Aucun réglage, aucun rapport à télécharger.</li>
+</ul>
+<p>Si vous avez un compte, <i>Se connecter</i> ajoute les alertes et le journal. Pour commander un équipement, choisissez <i>Ouvrir l'espace client</i> : toutes les fonctions de votre rôle y sont. Pensez à vous déconnecter d'un écran placé dans un lieu de passage.</p>
+<h2 id="c5">5. En cas de problème</h2>
+<table>
+<thead><tr><th>Ce que vous voyez</th><th>Ce qu'il faut faire</th></tr></thead>
+<tr><td>« La passerelle ne répond pas »</td><td>Les valeurs sont anciennes. La page réessaie toutes les 5 secondes ; prévenez l'administrateur si cela dure.</td></tr>
+<tr><td>Un équipement <i>Hors ligne</i></td><td>Son module ne répond plus : coupure de courant ou de Wi-Fi à cet endroit.</td></tr>
+<tr><td>Un tiret à la place d'un chiffre</td><td>La mesure n'existe pas. Ce n'est pas une panne de l'écran.</td></tr>
+<tr><td>Une page de connexion s'affiche</td><td>Vous êtes hors du réseau du site, ou l'administrateur exige une connexion.</td></tr>
+</table>
+</main>
+<footer>Yaxaanaal, guide Supervision. © 2026 Ahmed M. WADE.</footer>
+</body>
+</html>

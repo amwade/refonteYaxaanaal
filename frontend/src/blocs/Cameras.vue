@@ -1,16 +1,15 @@
 <!-- Caméras du site (fonction cameraSection) : une vignette, le nom, la pièce, et « Détails » qui agrandit.
-     Marque et modèle : espace client seulement, jamais sur la supervision. -->
+     Ni marque ni modèle. -->
 <script setup>
 import { computed } from 'vue';
 import Bouton from '../ui/Bouton.vue';
 import Vignette from './Vignette.vue';
-import { SUPERVISION } from '../etat/api.js';
 import { cameras } from '../etat/donnees.js';
 import { ouvrir } from '../ui/fenetres.js';
 
 const p = defineProps({ limite: { type: Number, default: 0 }, liste: { type: Array, default: null }, direct: { type: String, default: 'sub' }, rythme: { type: Number, default: 2000 } });
 const vues = computed(() => { const l = p.liste || cameras.value; return p.limite ? l.slice(0, p.limite) : l; });
-const sous = (c) => [c.room, !SUPERVISION && [c.manufacturer, c.model].filter(Boolean).join(' '), c.method === 'rtsp' ? 'RTSP' : c.method === 'onvif' ? 'ONVIF' : ''].filter(Boolean).join(' · ') || 'Caméra du site';
+const sous = (c) => [c.room, c.method === 'rtsp' ? 'RTSP' : c.method === 'onvif' ? 'ONVIF' : ''].filter(Boolean).join(' · ') || 'Caméra du site';
 </script>
 
 <template>

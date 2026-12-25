@@ -639,7 +639,7 @@ class Economies {
     });
   }
   // En-tête commun des rapports : nom, adresse, téléphone, logo, repères du site (site null : ensemble des sites)
-  siteInfo(site) { return this.identity ? this.identity(site) : { name: this.siteName() || 'Site principal', address: '', phone: '', logo: null, hours: '', plan: '', price: '', counts: {} }; }
+  siteInfo(site) { return this.identity ? this.identity(site) : { name: this.siteName() || 'Site principal', clientId: '', address: '', phone: '', logo: null, hours: '', plan: '', price: '', counts: {} }; }
   pdf(ym, now = Date.now(), m = this.month(ym, now), pw = this.powerReport(m.from, m.to)) {
     const site = m.sites ? null : m.site;
     return rapport.buildPdf({ m, site: this.siteInfo(site), pw, meters: this.meterReport(m.from, m.to), prevDays: this.prevDays(ym, now, site), now });

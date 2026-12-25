@@ -489,7 +489,7 @@ async function probeCamera({ host, username = 'admin', password = '', onvifPort 
   if (!out.method) {
     if (onvifDenied || rtspDenied) {
       throw Object.assign(new Error('Identifiant ou mot de passe refusé par la caméra. Vérifiez-les avant de réessayer : ' +
-        'après plusieurs essais erronés, beaucoup de caméras bloquent le compte (30 min sur Hikvision).'), { notAuthorized: true });
+        'après plusieurs essais erronés, beaucoup de caméras bloquent le compte, parfois 30 min.'), { notAuthorized: true });
     }
     const down = scan.every((r) => !r.ok && !r.protectedEndpoint && r.code === scan[0].code) && scan[0].code && NET_DOWN.has(scan[0].code);
     if (down && scan[0].code !== 'ECONNREFUSED') throw new Error(`${host} : ${scan[0].reason}. ${(!route.getStore() && outsideLanHint(host)) || `Vérifiez l'adresse IP, et que la caméra est allumée et branchée sur le même réseau que ${route.getStore() ? 'le boîtier de site' : 'la passerelle'}.`}`);
@@ -498,7 +498,7 @@ async function probeCamera({ host, username = 'admin', password = '', onvifPort 
       'Vérifiez l\'adresse IP, et que ONVIF ou RTSP est activé dans la caméra.');
   }
   if (onvifDenied) {
-    notes.push('ONVIF a refusé ces identifiants : la caméra a été ajoutée par son flux RTSP. Sur Hikvision, activez ONVIF ' +
+    notes.push('ONVIF a refusé ces identifiants : la caméra a été ajoutée par son flux RTSP. Activez ONVIF dans la caméra ' +
       "et créez un utilisateur ONVIF (Configuration → Réseau → Paramètres avancés → Protocole d'intégration).");
   }
 

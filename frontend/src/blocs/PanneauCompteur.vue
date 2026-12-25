@@ -23,7 +23,7 @@ const part = (f) => `${totalW.value > 0 && f.w > 0 ? Math.min(100, Math.max(3, (
 const facteur = computed(() => (e.value.totalKva > 0 && p.m.powerKw != null ? Math.min(1, p.m.powerKw / e.value.totalKva) : null));
 const ETATS = { ok: ['good', 'En ligne'], offline: ['bad', 'Hors ligne'], waiting: ['', 'En attente de raccordement'], wait: ['', 'En attente de mesure'] };
 const etat = computed(() => ETATS[p.m.state] || ETATS.wait);
-const sous = computed(() => [p.m.brand, p.m.modelLabel, p.m.protocol].filter(Boolean).join(' · ') || 'Arrivée électrique du site');
+const sous = computed(() => [p.m.modelLabel, p.m.protocol].filter(Boolean).join(' · ') || 'Arrivée électrique du site');
 
 const occupe = ref(false);
 async function changerType(ev) {

@@ -27,7 +27,7 @@ async function ajouter() {
 </script>
 
 <template>
-  <FormFenetre large titre="Ajouter une centrale d'alarme" texte="Hikvision AX PRO ou AX Hybrid PRO. Le modèle, les partitions, les détecteurs et les périphériques sont lus sur la centrale." ok="Connecter et ajouter" attente="Connexion à la centrale…" :disabled="!pret" :envoyer="ajouter">
+  <FormFenetre large titre="Ajouter une centrale d'alarme" texte="Les partitions, les détecteurs et les périphériques sont lus sur la centrale." ok="Connecter et ajouter" attente="Connexion à la centrale…" :disabled="!pret" :envoyer="ajouter">
     <ChoixBoitier v-model="f.via" quoi="La centrale" />
     <RechercheReseau v-model="f.host" genre="alarm" :boitier="f.via" :actif="pret" />
     <Champ v-slot="{ id }" libelle="Adresse IP de la centrale"><input :id="id" v-model="f.host" placeholder="Ex. 192.168.1.30" autocomplete="off" spellcheck="false" autofocus></Champ>

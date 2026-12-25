@@ -16,7 +16,7 @@ const p = defineProps({ ctx: { type: Object, default: null } });
 const id = p.ctx?.id || choisi.value.id;
 const s = computed(() => sites.value.find((x) => x.id === id) || choisi.value);
 const nombre = (v) => (v === '' || v == null ? null : Number(v));
-const lu = (x) => ({ objectiveKwh: x.objectiveKwh ?? '', tariffPerKwh: (x.manualTariff !== undefined ? x.manualTariff : x.tariffPerKwh) ?? '', siteName: x.name || '', city: x.city || '', kind: x.kind || '', address: x.address || '', phone: x.phone || '' });
+const lu = (x) => ({ objectiveKwh: x.objectiveKwh ?? '', tariffPerKwh: (x.manualTariff !== undefined ? x.manualTariff : x.tariffPerKwh) ?? '', siteName: x.name || '', city: x.city || '', kind: x.kind || '', clientId: x.clientId || '', address: x.address || '', phone: x.phone || '' });
 const avant = lu(s.value), f = reactive({ ...avant });
 const abonne = computed(() => (s.value.tariffPlan ? s.value.tariffPerKwh : null));
 const equivalent = computed(() => { const o = Number(f.objectiveKwh), t = Number(abonne.value ?? f.tariffPerKwh); return o > 0 && t > 0 ? `Soit environ ${nf(o * t)} ${monnaie.value} par mois au tarif actuel. ` : ''; });
@@ -53,7 +53,8 @@ async function enregistrer() {
       <Champ v-slot="{ id: c }" libelle="Ville"><input :id="c" v-model="f.city" name="city" maxlength="60" autocomplete="address-level2" placeholder="non renseignée"></Champ>
       <Champ v-slot="{ id: c }" libelle="Téléphone"><input :id="c" v-model="f.phone" name="phone" type="tel" maxlength="24" autocomplete="tel" placeholder="non renseigné"></Champ>
     </div>
-    <Champ v-slot="{ id: c }" libelle="Adresse" aide="Adresse, téléphone et logo figurent en tête des rapports PDF et Excel. Un champ vide n'est pas affiché."><input :id="c" v-model="f.address" name="address" maxlength="160" autocomplete="street-address" placeholder="non renseignée"></Champ>
+    <Champ v-slot="{ id: c }" libelle="ID client" aide="Votre référence pour ce client : numéro de contrat ou de dossier. 30 signes au plus."><input :id="c" v-model="f.clientId" name="clientId" maxlength="30" autocomplete="off" placeholder="non renseigné"></Champ>
+    <Champ v-slot="{ id: c }" libelle="Adresse" aide="ID client, adresse, téléphone et logo figurent en tête des rapports PDF et Excel. Un champ vide n'est pas affiché."><input :id="c" v-model="f.address" name="address" maxlength="160" autocomplete="street-address" placeholder="non renseignée"></Champ>
     <LogoSite :site="s" />
     <p class="aide no-margin">Horaires d'ouverture : Domotique, Horaires et plannings. Abonnement Senelec ou Woyofal : Énergie, Senelec et Woyofal.</p>
   </FormFenetre>

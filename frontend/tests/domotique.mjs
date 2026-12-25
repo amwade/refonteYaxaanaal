@@ -40,7 +40,7 @@ if (!partie || partie === 'devices') {
   e.fermer();
 
   e = await ouvrir({ page: 'devices', ui: 'business', api: { 'GET /devices': parc(dev({ online: false, lastError: 'délai dépassé' })) } });
-  check('Control Center : colonnes de la maquette', e.$$('.table-wrap')[0].querySelectorAll('th').length === 6 && e.$$('.table-wrap')[0].querySelector('thead').textContent === 'ÉquipementMarque / protocoleEspaceÉtatPuissanceAction', e.$$('.table-wrap')[0].querySelector('thead').textContent);
+  check('Control Center : colonnes de la maquette', e.$$('.table-wrap')[0].querySelectorAll('th').length === 6 && e.$$('.table-wrap')[0].querySelector('thead').textContent === 'ÉquipementType / protocoleEspaceÉtatPuissanceAction', e.$$('.table-wrap')[0].querySelector('thead').textContent);
   check('Control Center : capteurs et compteur à la suite', e.$$('.table-wrap')[0].querySelectorAll('tbody tr').length === 7);
   e.remplir('.filterbar select[aria-label="État"]', 'Hors ligne'); await attendre(20);
   check('filtre Hors ligne', e.$$('.table-wrap')[0].querySelectorAll('tbody tr').length === 1);
@@ -78,7 +78,7 @@ if (!partie || partie === 'devices') {
   check('fiche : historique de 24 h', e.appels.some((a) => a.chemin === '/devices/clim-salle-1/history' && a.recherche === '?hours=24') && e.$('#modal .courbe'));
   e.cliquer(bouton(e, '30 jours')); await attendre(40); e.cliquer(bouton(e, 'Tension')); await attendre(20);
   check('fiche : 30 jours, par heure', e.appels.some((a) => a.recherche === '?hours=720') && t().includes('Tension (V) par tranche de 1 h'), t().slice(-600));
-  check('fiche : module, marque et adresse dans l\'espace client', t().includes('Shelly') && t().includes('127.0.0.1:8084') && bouton(e, 'Page du module'));
+  check('fiche : adresse et page du module dans l\'espace client, sans marque', !/Shelly/.test(t()) && t().includes('127.0.0.1:8084') && bouton(e, 'Page du module'));
   e.cliquer(bouton(e, 'Ajouter le relais 2')); await e.jusqua(() => e.appel('POST /devices/:id/channels')); await attendre(30);
   check('fiche : autre relais ajouté', e.texte('#toast').includes('renommez-les'));
   propre('fiche', e); e.fermer();
@@ -164,12 +164,33 @@ if (!partie || partie === 'devices') {
 
   // --- États et supervision
   e = await ouvrir({ page: 'devices', api: { 'GET /devices': [], 'GET /sensors': [], 'GET /meters': [] } }); check('aucun équipement : quoi faire', e.texte('.main .empty').includes('« Ajouter un appareil »')); propre('vide', e); e.fermer();
-  e = await ouvrir({ app: 'supervision', page: 'devices' });
-  check('supervision : tableau en lecture seule', e.texte('.head p') === 'Lecture seule' && e.$('.table-wrap thead').textContent === 'ÉquipementPièceÉtat' && !e.$('.switch') && !e.$('.head .btn'));
-  await fiche(e, 'Climatiseur salle 1'); check('supervision : fiche sans marque, adresse ni commande', !/Shelly|127\.0\.0\.1|HTTP/.test(t()) && !e.$('#modal .switch') && !bouton(e, 'Modifier') && !bouton(e, 'Programmer') && e.$('#modal .courbe'), t()); propre('supervision', e); e.fermer();
-  e = await ouvrir({ app: 'supervision', page: 'devices', role: 'admin', api: { 'GET /devices': parc(marche()) } });
-  check('supervision avec session : interrupteurs et Éteindre, sans ajout', e.$$('.device .switch').length === 4 && e.$('.module-table .btn') && !e.$('.head .btn') && !/Shelly/.test(e.texte())); await fiche(e, 'Climatiseur salle 1');
-  check('supervision avec session : fiche sans réglage', e.$('#modal .switch') && !bouton(e, 'Modifier') && !/Shelly|127\.0/.test(t())); propre('supervision avec session', e); e.fermer();
+  // Interrupteurs témoins : l'état se voit, rien ne se commande, avec ou sans session, dans les trois interfaces
+  const commandes = (x) => x.appels.filter((a) => !a.cle.startsWith('GET ') && !a.chemin.startsWith('/auth')).map((a) => a.cle);
+  for (const role of ['', 'operator', 'admin']) {
+    const qui = role ? `supervision, session ${role}` : 'supervision sans session';
+    e = await ouvrir({ app: 'supervision', page: 'devices', ...(role && { role }), api: { 'GET /devices': parc(marche(), dev({ online: false }, 'lampe-hall')) } });
+    const s = e.$$('.device .switch');
+    check(`${qui} : tous les modules, capteurs et compteur, lecture seule`, e.texte('.head p') === 'Lecture seule' && e.$$('.device').length === 7 && !e.$('.head .btn') && !/Shelly|127\.0/.test(e.texte()), e.$$('.device').length);
+    check(`${qui} : interrupteurs témoins, état juste`, s.length === 4 && s.every((x) => x.tagName === 'SPAN' && !x.hasAttribute('tabindex')) && s.some((x) => x.classList.contains('on') && x.getAttribute('aria-label') === 'Climatiseur salle 1 : activé') && s.some((x) => x.classList.contains('incertain') && x.getAttribute('aria-label').endsWith('état non confirmé')), s.map((x) => x.getAttribute('aria-label')));
+    s.forEach((x) => e.cliquer(x)); await attendre(30);
+    check(`${qui} : un clic n'envoie rien, pas de « Éteindre »`, !commandes(e).length && !ouverte(e) && !e.$$('.main .btn').some((b) => /^Éteindre/.test(b.textContent.trim())), commandes(e));
+    await fiche(e, 'Climatiseur salle 1');
+    check(`${qui} : fiche en lecture`, e.$('#modal .switch.temoin.on') && !e.$('#modal button.switch') && !bouton(e, 'Modifier') && !bouton(e, 'Programmer') && e.$('#modal .courbe') && !/Shelly|127\.0|HTTP/.test(t()), t()); propre(qui, e); e.fermer();
+  }
+  e = await ouvrir({ app: 'supervision', page: 'devices', ui: 'business' });
+  check('supervision, tableau : liste entière, lieu et puissance repris sous le nom et l\'état pour le téléphone', e.$('.table-wrap').matches('.entier.table-temoins') && e.$$('.table-wrap tbody td:first-child .lieu-tel').length >= 3 && [...e.$$('.table-wrap tbody td:nth-child(4) .lieu-tel')].every((x) => /W$|^–$/.test(x.textContent)), [...e.$$('.lieu-tel')].map((x) => x.textContent));
+  check('supervision, tableau : colonne Interrupteur, témoins seulement', e.$('.table-wrap thead').textContent.endsWith('PuissanceInterrupteur') && e.$$('.table-wrap .switch.temoin').length === 4 && !e.$('button.switch'), e.$('.table-wrap thead').textContent); propre('supervision, tableau', e); e.fermer();
+  e = await ouvrir({ app: 'supervision', page: 'devices', role: 'admin', api: { 'GET /devices': parc(marche({ control: 'dimmer', level: 40 })) } });
+  check('supervision : intensité montrée, curseur bloqué', e.$('.device input[type=range]').disabled && e.texte('.devices-grid').includes('40 %')); e.fermer();
+  // Couleur d'un état : inactif en gris, jamais le vert d'actif et d'en ligne, ni l'orange d'une panne
+  for (const app of ['client', 'supervision']) {
+    const eteint = dev({ status: { ...dev().status, output: false } });
+    e = await ouvrir({ app, page: 'devices', ui: 'business', api: { 'GET /devices': [eteint, marche({}, 'lampe-hall'), dev({ online: false, id: 'x', name: 'Module muet' })] } });
+    const p = (nom) => e.$$('.table-wrap tbody tr').find((x) => x.textContent.includes(nom)).querySelector('.pill');
+    check(`${app}, tableau : inactif gris, actif vert, hors ligne orange`, p('Climatiseur salle 1').className === 'pill neutre' && p('Climatiseur salle 1').textContent.includes('Inactif') && ['pill good', 'pill warn'].includes(p('Lampe hall').className) && p('Module muet').className === 'pill warn', e.$$('.table-wrap tbody .pill').map((x) => `${x.className} ${x.textContent}`)); e.fermer();
+  }
+  e = await ouvrir({ page: 'devices', api: { 'GET /devices': parc(marche()) } });
+  check('cartes : point gris pour inactif seulement', e.$$('.device .state-label .dot').length === 4 && e.$$('.device .state-label .dot').every((x) => /Inactif/.test(x.parentElement.textContent) === x.classList.contains('neutre')), e.$$('.device .state-label').map((x) => x.textContent)); e.fermer();
   // --- Lieux : bâtiment en haut, regroupement, état écrit, coupure de courant
   e = await ouvrir({ page: 'devices' });
   const bat = 'select[aria-label="Bâtiment"]';

@@ -39,10 +39,9 @@ export function iconePiece(nom) {
   return /salon|séjour|sejour|réunion|reunion|attente/.test(n) ? 'sofa' : /chambre|dortoir/.test(n) ? 'bed' : /cuisine|cafétéria|réfectoire/.test(n) ? 'kitchen' : /technique|serveur|local|atelier/.test(n) ? 'server' : 'door';
 }
 
-// Marque et protocole : montrés dans l'espace client, jamais sur la supervision
-export const marque = () => (SUPERVISION ? '' : 'Shelly');
+// Le protocole est montré dans l'espace client, jamais sur la supervision. Aucune marque, nulle part.
 export const protocole = (d) => (SUPERVISION ? '' : d.internet ? 'WebSocket · Internet' : d.via ? 'HTTP · boîtier de site' : 'HTTP · réseau local');
-export const ligneMarque = (d) => [marque(), lieuCourt(d) || (SUPERVISION ? d.typeLabel : '')].filter(Boolean).join(' · ') || d.typeLabel || '';
+export const sousTitre = (d) => lieuCourt(d) || d.typeLabel || '';
 
 const minuit = () => new Date().setHours(0, 0, 0, 0);
 export const quand = (ts) => (ts >= minuit() ? hhmm(ts) : ts >= minuit() - 86400000 ? `hier ${hhmm(ts)}` : `le ${new Date(ts).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`);

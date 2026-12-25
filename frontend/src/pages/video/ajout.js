@@ -5,7 +5,7 @@ import { nf, plural } from '../../commun/outils.js';
 import { enc, post } from '../../etat/api.js';
 import { S } from '../../etat/donnees.js';
 
-export const titreTrouvee = (c) => [c.brand, c.model].filter(Boolean).join(' ') || 'Caméra';
+export const titreTrouvee = () => 'Caméra';
 export const ajoutable = (c) => c.onLan && !c.known && c.activated !== false;
 const accord = (n, mot) => `${nf(n)} ${plural(n, mot)}`;
 

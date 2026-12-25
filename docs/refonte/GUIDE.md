@@ -31,6 +31,7 @@ frontend/src/
   commun/live.js                      lecteur vidéo
   console/                            console de l'éditeur, application à part (`npm run build:console`)
   connexion/, certificat/, mural/, murcameras/, photo/, seules/   pages hors de la coque
+  horizon/                            cadre, champs, illustrations et thème des deux pages de connexion (espace client et console)
 ```
 
 Un groupe exporte `pages = { 'energy-meter': Composant }` (clés de `coque/navigation.js`) et `fenetres = { compteur: Composant }`. `index.js` sert
@@ -70,10 +71,10 @@ Pas de nouvelle classe si la maquette en a une : `panel`, `setting-row`, `site-r
 
 ## 5. Droits
 
-- `niveau` : 0 supervision sans session, 1 opérateur, 2 gestionnaire, 3 administrateur ; `droits.operer`, `droits.gerer`, `droits.administrer`. Une commande
+- `niveau` : 0 supervision sans session, 1 opérateur, 2 gestionnaire, 3 administrateur ; `droits.operer`, `droits.gerer`, `droits.administrer`. `droits.commander` : commandes d'appareils, jamais vrai sur la supervision. Une commande
   que le rôle ne permet pas n'est pas affichée (comme `limiter()` de la maquette) ; un réglage visible mais interdit est désactivé.
-- `SUPERVISION` (vrai sur `/`) : vue réduite. Jamais de nom de personne, d'auteur, d'adresse, d'identifiant ni de marque de module. Avec une session, la
-  supervision est au niveau 1 au plus.
+- `SUPERVISION` (vrai sur `/`) : vue réduite. Jamais de nom de personne, d'auteur, d'adresse, d'identifiant ni de marque de matériel (aucun écran n'en montre, avec ou sans session). Avec une session, la
+  supervision est au niveau 1 au plus (alertes et journal) et ne commande rien : `ui/Interrupteur.vue` y devient un témoin sans clic (`.switch.temoin`).
 - `compteLimite` : compte limité à certains sites ; le serveur lui ferme certaines routes (403) : montrer le message, sans boucle.
   `restricted: true` sur une caméra, une centrale ou un terminal : contenu non autorisé depuis Internet, seulement l'état.
 - `EN_LIGNE` : passerelle sur un serveur loué ; pas de recherche sur son réseau, ajout par un boîtier ou par Internet.
@@ -161,8 +162,9 @@ mois, corrections, horaires par service, export. Supervision sans session : aucu
 le réglage), événements avec « Nouveau », Tout marquer comme lu ; destinataires, Telegram, e-mail, escalade, interrupteur général, essai d'envoi ; tous les rapports et exports (six cartes de la
 maquette, puis les choix de période et d'équipements) ; rapports programmés.
 
-**administration** (`sites`, `maintenance`, `interventions`, `settings`, `users`, `system`). Sites de la passerelle (réglages, ville, type, adresse, téléphone, logo, objectif, ajout, rattachement, retrait) et autres
+**administration** (`sites`, `maintenance`, `interventions`, `settings`, `users`, `system`). Sites de la passerelle (réglages, ville, type, ID client, adresse, téléphone, logo, objectif, ajout, rattachement, retrait) et autres
 passerelles (console centrale, clés, commandes) ; inventaire et diagnostic ; interventions ; HTTPS, boîtiers de site, connecteurs, rattachement à une console, interface par
 défaut ; comptes, rôles, sites permis, accès depuis Internet, double authentification exigée, accès support ; état de la plateforme, sauvegardes, restauration ; mon compte.
 
 **pages seules** : `/connexion`, `/certificat`, `/mural`, page hors ligne, page de l'outil de raccordement : mêmes variables de couleur, logo en haut, sans menu.
+Exception : `/connexion` et la connexion de la console de l'éditeur suivent `Login_Horizon/` (`src/horizon/`), avec leur propre choix Clair ou Sombre.

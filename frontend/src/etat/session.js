@@ -7,7 +7,7 @@ import { toast } from '../ui/message.js';
 export const NIVEAUX = ['Supervision', 'Opérateur', 'Gestionnaire', 'Administrateur'];
 export const session = reactive({ me: null, connue: false });
 
-// Supervision : 0 sans session, 1 avec (commandes et alertes, vue toujours réduite). Espace client : selon le rôle.
+// Supervision : 0 sans session, 1 avec (alertes et journal ; aucune commande, vue toujours réduite). Espace client : selon le rôle.
 export const niveau = computed(() => {
   if (!session.me) return 0;
   return SUPERVISION ? 1 : { operator: 1, manager: 2, admin: 3 }[session.me.role] || 1;
@@ -16,6 +16,7 @@ export const niveau = computed(() => {
 export const libelleProfil = computed(() => NIVEAUX[session.me ? { operator: 1, manager: 2, admin: 3 }[session.me.role] || 1 : 0]);
 export const droits = {
   get operer() { return niveau.value >= 1; },
+  get commander() { return !SUPERVISION && niveau.value >= 1; }, // équipements, sorties et portes : jamais depuis la supervision
   get gerer() { return niveau.value >= 2; },
   get administrer() { return niveau.value >= 3; }
 };
@@ -40,7 +41,7 @@ export function quitterPour(adresse) { if (partie) return; partie = true; locati
 siSessionPerdue(() => {
   if (!session.connue) return;
   if (!SUPERVISION) quitterPour('/connexion?expire=1');
-  else if (session.me) { poserSession(null); toast('Session expirée : reconnectez-vous pour commander.'); }
+  else if (session.me) { poserSession(null); toast('Session expirée : reconnectez-vous pour voir les alertes.'); }
 });
 
 export async function lireSession() {

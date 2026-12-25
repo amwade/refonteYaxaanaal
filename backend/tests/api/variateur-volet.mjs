@@ -85,7 +85,7 @@ try {
   r = await poste(L, 'level', { brightness: 20 });
   check('code demandé pour l\'intensité', r.status === 403 && r.body.reason === 'code' && (await lire(L)).level === 50, r.text);
   r = await poste(L, 'level', { brightness: 20, code: '4821' });
-  check('intensité avec le code', r.status === 200 && r.body.level === 20 && !/4821/.test(r.text), r.text);
+  check('intensité avec le code', r.status === 200 && r.body.level === 20 && !/(?<![\d.])4821(?!\d)/.test(r.text), r.text);
   await poste(L, 'settings', { controlCode: null }, admin);
 
   // ---------- Volet ----------

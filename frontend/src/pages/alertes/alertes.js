@@ -49,7 +49,7 @@ export function ecran(a) {
 // Ce que l'alerte permet de faire tout de suite, puis l'écran de réglage
 export function actions(a) {
   const d = S.tous.devices.find((x) => x.id === a.deviceId), l = [];
-  if (a.action === 'off' && d && droits.operer) l.push({ t: 'Éteindre maintenant', faire: () => basculer({ kind: 'dev', id: d.id, on: true, label: d.name }) });
+  if (a.action === 'off' && d && droits.commander) l.push({ t: 'Éteindre maintenant', faire: () => basculer({ kind: 'dev', id: d.id, on: true, label: d.name }) });
   if (a.action === 'schedule' && d && droits.gerer) {
     l.push({ t: 'Éteindre à chaque fermeture du site', faire: async () => {
       try { const r = await post(`/devices/${enc(d.id)}/planning`, { planning: { mode: 'site', offAfter: 0, on: false } }); toast(`${r.name} : arrêt à chaque fermeture du site${r.nextAction ? `, prochain ${calWhen(r.nextAction.ts)}` : ''}`); await rafraichir(); } catch (e) { toast(e.message); }

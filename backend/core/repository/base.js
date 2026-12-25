@@ -3,7 +3,7 @@
 // partent dans l'ordre, une transaction chacune, et sont retentées tant que la base ne répond pas.
 const { Pool } = require('pg');
 const { S3 } = require('./s3');
-const { cible, CREATION, TABLES_LISTE, TABLES_LIGNES, TABLES_DOCUMENT } = require('./schema');
+const { cible, dureeMs, CREATION, TABLES_LISTE, TABLES_LIGNES, TABLES_DOCUMENT } = require('./schema');
 
 const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const horodatage = (ligne) => { try { const t = JSON.parse(ligne).ts; return Number.isFinite(t) ? new Date(t) : null; } catch { return undefined; } };
@@ -51,12 +51,18 @@ class Base {
     // Mesures : la base garde tout, la mémoire seulement la durée que la passerelle utilise
     const config = JSON.parse(this.fichiers.get('config.json')?.texte || '{}');
     this.retentionMs = ((config.retentionDays || 30) + 1) * 86400000;
-    for (const t of TABLES_LIGNES) {
-      const recentes = t.startsWith('mesures.') ? ' AND ts >= $2' : '';
-      const r = await this.pool.query(`SELECT chemin, donnees::text AS d FROM ${t} WHERE espace = $1${recentes} ORDER BY chemin, n`, recentes ? [this.espace, new Date(Date.now() - this.retentionMs)] : e);
+    const lignes = (r) => {
       for (const { chemin, d } of r.rows) {
         if (!this.fichiers.has(chemin)) this.fichiers.set(chemin, { lignes: [] });
         this.fichiers.get(chemin).lignes.push(d);
+      }
+    };
+    for (const t of TABLES_LIGNES) {
+      if (!t.startsWith('mesures.')) { lignes(await this.pool.query(`SELECT chemin, donnees::text AS d FROM ${t} WHERE espace = $1 ORDER BY chemin, n`, e)); continue; }
+      const chemins = (await this.pool.query(`SELECT DISTINCT chemin FROM ${t} WHERE espace = $1`, e)).rows;
+      for (const { chemin } of chemins) {
+        lignes(await this.pool.query(`SELECT chemin, donnees::text AS d FROM ${t} WHERE espace = $1 AND chemin = $2 AND ts >= $3 ORDER BY n`,
+          [this.espace, chemin, new Date(Date.now() - dureeMs(chemin, this.retentionMs))]));
       }
     }
     for (const { chemin } of (await this.pool.query('SELECT chemin FROM acces.fichiers WHERE espace = $1', e)).rows) {
@@ -154,7 +160,10 @@ class Base {
     if (!this.fichiers.has(chemin)) this.fichiers.set(chemin, { lignes: [] });
     const garde = this.fichiers.get(chemin).lignes;
     garde.push(...lignes);
-    if (c0.table.startsWith('mesures.')) while (garde.length && horodatage(garde[0]) < Date.now() - this.retentionMs) garde.shift();
+    if (c0.table.startsWith('mesures.')) {
+      const limite = Date.now() - dureeMs(chemin, this.retentionMs);
+      while (garde.length && horodatage(garde[0]) < limite) garde.shift();
+    }
     return this.ajouterOperation(() => this.transaction((c) => this.insererLignes(c, c0.table, chemin, lignes)));
   }
 

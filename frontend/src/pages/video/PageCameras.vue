@@ -16,9 +16,9 @@ import { compteLimite, droits } from '../../etat/session.js';
 import { AFFICHAGES, affichage, camera, choisirAffichage, noteVideo } from './textes.js';
 import Reconnaissance from './Reconnaissance.vue';
 
-// Au-delà d'un écran de vignettes : recherche par nom, pièce, et dans l'espace client par marque et modèle
+// Au-delà d'un écran de vignettes : recherche par nom, pièce
 const recherche = ref('');
-const vues = computed(() => { const q = recherche.value.trim().toLowerCase(); return q ? cameras.value.filter((c) => [c.name, c.room, ...(SUPERVISION ? [] : [c.manufacturer, c.model])].filter(Boolean).join(' ').toLowerCase().includes(q)) : cameras.value; });
+const vues = computed(() => { const q = recherche.value.trim().toLowerCase(); return q ? cameras.value.filter((c) => [c.name, c.room].filter(Boolean).join(' ').toLowerCase().includes(q)) : cameras.value; });
 const enLigne = computed(() => cameras.value.filter((c) => c.online).length);
 const sous = computed(() => {
   const n = cameras.value.length;

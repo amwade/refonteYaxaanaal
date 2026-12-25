@@ -19,7 +19,7 @@ function collect(meters, id, ym, now, ctx = {}) {
   return { id, name: m.cfg.name, phaseCount: phasesOf(m.cfg), ym, label: monthLabel(ym), from, to, complete: now >= to, contract: meters.contract(m), currency: meters.currency(),
     period: meters.period(m, from, to, now), prev: meters.period(m, p.from, p.to, now), prevLabel: monthLabel(shift(ym, -1)),
     days: meters.daily(m, from, end, now), profile: meters.profile(m, from, end, now),
-    week: meters.period(m, Math.max(from, end - 7 * 86400000), end, now), tracked: ctx.trackedKwh ?? null };
+    week: meters.period(m, Math.max(from, end - 7 * 86400000), end, now), tracked: ctx.trackedKwh ?? null, phases: meters.phaseStats(m, from, end, now) };
 }
 
 // Constats chiffrés ; chaque phrase s'appuie sur une mesure
@@ -54,6 +54,11 @@ function interpret(d, now) {
   }
   if (p.pf != null) out.push(`Facteur de puissance moyen du mois : ${nf(p.pf, 2)} (énergie active sur énergie apparente)${c.pfMin != null ? (p.pf < c.pfMin ? `, sous le minimum réglé de ${nf(c.pfMin, 2)}` : `, au-dessus du minimum réglé de ${nf(c.pfMin, 2)}`) : ''}.`);
   if (p.imbAvg != null) out.push(`Déséquilibre des courants entre phases : ${p.imbAvg} % en moyenne, ${p.imbMax} % au plus fort${c.imbalanceMaxPct != null && p.imbMax > c.imbalanceMaxPct ? `, au-dessus du maximum réglé de ${c.imbalanceMaxPct} %` : ''}.`);
+  const ph = d.phases?.rows || [], somme = ph.reduce((a, x) => a + (x.avgKw || 0), 0);
+  if (ph.length === 3 && ph.every((x) => x.avgKw != null) && somme > 0) {
+    const top = ph.reduce((a, x) => (x.avgKw > a.avgKw ? x : a));
+    out.push(`Phase la plus chargée : ${top.name}, ${nf(top.avgKw, 1)} kW en moyenne, soit ${Math.round((top.avgKw / somme) * 100)} % de la puissance des trois phases.`);
+  }
   if (d.tracked != null && p.kwh > 0 && p.coverage >= 80) {
     if (d.tracked > p.kwh) out.push(`Les équipements suivis (${nf(d.tracked, 0)} kWh) dépassent le compteur général (${nf(p.kwh, 0)} kWh) : mesures à contrôler.`);
     else out.push(`Équipements suivis par un module : ${nf(d.tracked, 0)} kWh, soit ${Math.round((d.tracked / p.kwh) * 100)} % du compteur général ; ${nf(p.kwh - d.tracked, 0)} kWh ne sont pas suivis (équipements suivis seulement).`);
@@ -68,6 +73,12 @@ function interpret(d, now) {
   } else out.push("Puissance souscrite non renseignée : aucun dépassement ne peut être signalé.");
   return out;
 }
+
+// Une ligne par phase du type choisi (L, ou L1 à L3) ; moyennes de 10 min
+const PHASE_COLS = ['Phase', 'Moyenne (kW)', 'Maximum (kW)', 'Tension min (V)', 'Tension max (V)', 'Courant moy. (A)', 'Courant max (A)'];
+const PHASE_COLORS = ['#0E7F7A', '#2F6BC9', '#6E8A1E']; // teintes de l'écran, assombries pour le papier
+const phaseRows = (d) => (d.phases?.rows || []).map((x) => [x.name, x.avgKw, x.maxKw, x.vMin, x.vMax, x.avgA, x.maxA]);
+const phaseNote = (d) => `Moyennes sur 10 min, d'après ${nf(d.phases.windows, 0)} tranche${d.phases.windows > 1 ? 's' : ''} du mois où le détail par phase est enregistré.`;
 
 const titre = (d) => (d.name === 'Compteur général' ? `Compteur général · ${d.label}` : `Compteur général « ${d.name} » · ${d.label}`);
 
@@ -98,10 +109,17 @@ function buildPdf(d, site, now) {
     { name: 'Puissance maximale', color: C.accent, kind: 'bar', values: d.days.map((x) => x.maxKw) },
     ...(c.subscribedKw ? [{ name: 'Puissance souscrite', color: C.red, kind: 'line', dash: [4, 2], values: d.days.map(() => c.subscribedKw) }] : [])] });
   if ((d.profile || []).some((x) => x.avgKw != null)) {
-    mise.chart({ title: 'Profil par heure du jour : puissance du mois', unit: 'kW', cats: d.profile.map((x) => String(x.hour)), xLabel: 'heure du jour', series: [
+    mise.chart({ title: 'Puissance par heure du jour', unit: 'kW', cats: d.profile.map((x) => String(x.hour)), xLabel: 'heure du jour', series: [
       { name: 'Moyenne', color: C.accent, kind: 'bar', values: d.profile.map((x) => x.avgKw) },
       { name: 'Maximum (moyenne sur 10 min)', color: C.orange, kind: 'line', values: d.profile.map((x) => x.maxKw) },
       ...(c.subscribedKw ? [{ name: 'Puissance souscrite', color: C.red, kind: 'line', dash: [4, 2], values: d.profile.map(() => c.subscribedKw) }] : [])] });
+  }
+  if (d.phases) {
+    mise.h2(d.phaseCount === 1 ? 'Mesures de la phase' : 'Mesures par phase', 110);
+    mise.table(PHASE_COLS.map((h, i) => (i ? { h, w: 1.6, align: 'right' } : { h, w: 1 })), phaseRows(d).map((r) => r.map((v, i) => (i ? (v == null ? '' : nf(v, i < 3 || i > 4 ? 2 : 1)) : v))));
+    mise.bullets([phaseNote(d)], { size: 8.5 });
+    if (d.phaseCount === 3) mise.chart({ title: 'Puissance moyenne de chaque phase, par heure du jour', unit: 'kW', cats: d.phases.rows[0].hours.map((_, h) => String(h)), xLabel: 'heure du jour',
+      series: d.phases.rows.map((x, i) => ({ name: x.name, color: PHASE_COLORS[i], kind: 'line', values: x.hours })) });
   }
   mise.h2('Détail par jour', 80);
   mise.table([{ h: 'Jour', w: 2.6 }, { h: 'Énergie (kWh)', w: 1.6, align: 'right' }, { h: 'Pointe (kWh)', w: 1.6, align: 'right' }, { h: 'Hors pointe (kWh)', w: 1.8, align: 'right' },
@@ -137,11 +155,13 @@ function sheets(d, site, now) {
   const profSheet = { name: 'Profil par heure', title: `Profil par heure · ${d.label}`, subtitle: `${site.name} · puissance en kW, moyenne sur 10 min`,
     columns: [{ header: 'Heure du jour', width: 15 }, { header: 'Puissance moyenne (kW)', type: 'n1', width: 24 }, { header: 'Puissance maximale (kW)', type: 'n1', width: 25 }, { header: 'Tranches mesurées', type: 'int', width: 20 }],
     rows: (d.profile || []).map((x) => [`${String(x.hour).padStart(2, '0')} h`, x.avgKw, x.maxKw, x.n]) };
+  const phaseSheet = d.phases && { name: 'Par phase', title: `${d.phaseCount === 1 ? 'Mesures de la phase' : 'Mesures par phase'} · ${d.label}`, subtitle: `${site.name} · ${phaseNote(d)}`,
+    columns: PHASE_COLS.map((header, i) => (i ? { header, type: i === 3 || i === 4 ? 'n1' : 'n3', width: 22 } : { header, width: 10 })), rows: phaseRows(d) };
   const cover = freeCover({ site, title: titre(d), period: `${d.label}${d.complete ? '' : ' (mois en cours)'}`, now, landmarks: siteLandmarks(site).filter((x) => x.value),
     kpis: kpis(d), bullets: interpret(d, now), charts: [
       { kind: 'col', title: 'Énergie par jour', yTitle: 'kWh', data: 'Par jour', cat: 0, series: [{ col: 1, color: '09788F' }, { col: 2, color: 'F2B655' }] },
       { kind: 'line', title: 'Puissance maximale par jour', yTitle: 'kW', data: 'Par jour', cat: 0, series: [{ col: 4, color: '09788F' }, ...(c.subscribedKw ? [{ col: 5, color: 'C2282D' }] : [])] }] });
-  return [cover, bilan, daySheet, profSheet];
+  return [cover, bilan, daySheet, profSheet, ...(phaseSheet ? [phaseSheet] : [])];
 }
 
 module.exports = { collect, interpret, kpis, buildPdf, sheets, monthRange, monthLabel };

@@ -8,12 +8,26 @@ de déploiement ni d'envoi vers l'ancien dépôt sans son accord.
 - **Référence** : `Yaxaanaal_V8/reference/index.html` (espace client et supervision, trois interfaces : Connect Home, Nexus, Control Center)
   et `console.html` (console de l'éditeur, application à part). Mêmes menus, mêmes positions, mêmes couleurs, mêmes classes CSS, même
   balisage. La charte « C+ sobre », le thème clair ou sombre et `frontend/pages/style.css` décrits plus bas sont l'**ancien** design.
+- **Pages de connexion (24 déc. 2026)**, demande de l'utilisateur : exactement celles du dossier `Login_Horizon/` (client et super administrateur, clair et sombre) ;
+  code dans `frontend/src/horizon/`, essai `frontend/tests/horizon.mjs`. Elles l'emportent sur `Yaxaanaal_V8/reference/` pour ces deux pages.
 - **Où écrire** : guide `docs/refonte/GUIDE.md` (structure du front, composants, place de chaque fonction), contrats des fonctions serveur
   ajoutées `docs/refonte/CONTRATS.md`, avancement `docs/refonte/SUIVI.md`. Une seule interface : plus de double écriture dans `frontend/pages/`.
 - **Aucune fonction perdue** : ce que l'ancienne interface faisait et que la maquette ne montre pas est gardé, présenté avec les composants de
   la maquette. Routes et réponses existantes inchangées (les textes des messages disent « espace client » et les nouveaux menus).
-- **Marques des modules** : la maquette les montre (« Shelly · Salon ») ; elles s'affichent pour une session de l'espace client, jamais sur la
-  supervision sans session, ni dans les messages envoyés et les exports.
+- **Aucune marque de matériel** (demande de l'utilisateur, 24 déc. 2026, qui l'emporte sur la maquette « Shelly · Salon ») : ni à l'écran, ni dans le
+  journal, les messages d'erreur, les alertes, les envois, les exports ou les noms donnés d'office, pour les modules, compteurs, caméras, centrales et
+  terminaux. Les références de fabricant des caméras, centrales et terminaux ne s'affichent pas non plus ; les modules gardent leur modèle sans marque
+  (« 1PM Gen3 »). L'API et la configuration gardent les champs `brand`, `manufacturer` et `model`, jamais affichés. Gardiens : `frontend/tests/coque.mjs`
+  (aucun écran ne cite une marque), `backend/tests/{unite,api}/marques.mjs`.
+- **Supervision sans aucune commande (24 déc. 2026)**, demande de l'utilisateur, l'emporte sur toute règle plus bas qui y permet des interrupteurs avec une session : tous les
+  équipements y sont montrés avec leur interrupteur et leur état, jamais cliquables (`droits.commander` toujours faux sur `/`, `.switch.temoin`). Une session n'y ajoute que les alertes et le journal.
+- **Couleurs d'état (24 déc. 2026)**, demande de l'utilisateur : *Inactif* en gris (`neutre`), jamais la couleur d'*Actif* ou d'*En ligne* (vert) ; orange pour hors ligne et hors horaires.
+- **Compteur principal (24 déc. 2026)** : type monophasé ou triphasé choisi à l'ajout, sans choix d'office ni déduction ; courbes, détails, rapports et CSV suivent ce type.
+  Tranches de 10 min avec `ph` (kW, V, A par phase) depuis cette version ; rien n'est reconstruit pour les mesures plus anciennes.
+- **Données du compteur au pas choisi (24 déc. 2026)** : 5, 10, 15 min, 1 h, 1 jour ou à définir (`compteur-export.js`, `ChoixCompteur.vue`). Les tranches de 5 min (`<id>.5min.jsonl`) ne servent
+  qu'aux exports ; maximum, dépassements, factures et rapport du mois restent sur 10 min.
+- **En-tête des rapports (24 déc. 2026)** : logo du client à gauche, Yaxaanaal à droite, nom, ID client (`clientId`), adresse et téléphone au centre, en PDF comme en Excel. Ces champs ne vont jamais à la supervision.
+- **Guides par profil** : `docs/guides/` (`node docs/guides/generer.mjs`), à tenir à jour avec l'écran.
 - **État (23 déc. 2026)** : lots 0 à 8 faits. La passerelle ne sert que `frontend/dist/` (503 sinon), il n'y a plus de `?v8=1` ni de repli.
   Écrans dans `frontend/src/{entrees,coque,ui,blocs,etat,pages,styles,console}` ; `commun/outils.js` et `commun/live.js` sont les seuls
   restes de `commun/`. Le vocabulaire « back-office » est remplacé par « espace client » ; les menus sont ceux de `coque/navigation.js`.

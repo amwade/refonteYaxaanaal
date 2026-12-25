@@ -16,7 +16,7 @@ import { aller } from '../../coque/navigation.js';
 import { cap1, dur, hhmm, kwh, nf, uptime } from '../../commun/outils.js';
 import { SUPERVISION, enc, post } from '../../etat/api.js';
 import { S, rafraichir } from '../../etat/donnees.js';
-import { enMarche, estVolet, etatCourt, etatLong, lieu, marque, protocole } from '../../etat/equipements.js';
+import { enMarche, estVolet, etatCourt, etatLong, lieu, protocole } from '../../etat/equipements.js';
 import { useLecture } from '../../etat/lecture.js';
 import { basculer, cleRelais, enCours, reglerNiveau } from '../../etat/relais.js';
 import { compteLimite, droits } from '../../etat/session.js';
@@ -28,7 +28,7 @@ const p = defineProps({ ctx: { type: Object, required: true } });
 const d = computed(() => S.tous.devices.find((x) => x.id === p.ctx.id) || null);
 const s = computed(() => d.value?.status || {});
 const client = !SUPERVISION;
-const sous = computed(() => [d.value.typeLabel, lieu(d.value), marque(d.value), d.value.modelLabel, d.value.firmware && `version ${d.value.firmware}`].filter(Boolean).join(' · '));
+const sous = computed(() => [d.value.typeLabel, lieu(d.value), d.value.modelLabel, d.value.firmware && `version ${d.value.firmware}`].filter(Boolean).join(' · '));
 const notes = computed(() => notesEquipement(d.value, { client }));
 
 // Commandes
@@ -36,7 +36,7 @@ const occupe = computed(() => enCours.has(cleRelais('dev', d.value.id, d.value.c
 const niveau = ref(d.value?.level ?? 0);
 watch(() => d.value?.level, (v) => { niveau.value = v ?? 0; });
 const regler = (v) => reglerNiveau(d.value, v).finally(() => { niveau.value = d.value?.level ?? 0; });
-const reglable = computed(() => droits.operer && d.value.online && d.value.control);
+const reglable = computed(() => droits.commander && d.value.online && d.value.control);
 const curseur = computed(() => d.value.level != null && (!estVolet(d.value) || d.value.cover?.canPosition));
 
 // Mesures du moment et du jour ; une valeur que le module ne donne pas reste un tiret
@@ -88,7 +88,7 @@ async function ajouterRelais() {
   <Fenetre v-if="!d" titre="Équipement introuvable" texte="Il n'est plus sur la plateforme, ou votre compte n'y a pas accès."><template #actions><Bouton @click="fermer">Fermer</Bouton></template></Fenetre>
   <Fenetre v-else large :titre="d.name" :texte="sous">
     <LigneReglage titre="État" :texte="etatLong(d)">
-      <Interrupteur v-if="d.relay && droits.operer" :actif="enMarche(d)" :libelle="d.name" :disabled="!d.online" :occupe="occupe" @basculer="basculer({ kind: 'dev', id: d.id, sub: d.channel, on: enMarche(d), label: d.name })" />
+      <Interrupteur v-if="d.relay" :actif="enMarche(d)" :libelle="d.name" :disabled="!d.online" :occupe="occupe" @basculer="basculer({ kind: 'dev', id: d.id, sub: d.channel, on: enMarche(d), label: d.name })" />
       <Pastille v-else :ton="etatCourt(d).ton">{{ etatCourt(d).texte }}</Pastille>
     </LigneReglage>
     <LigneReglage v-if="d.control" :titre="estVolet(d) ? 'Ouverture' : 'Luminosité'" :texte="d.level == null ? (estVolet(d) ? 'Position inconnue : volet pas encore calibré.' : 'Intensité inconnue.') : `${nf(niveau)} %`">

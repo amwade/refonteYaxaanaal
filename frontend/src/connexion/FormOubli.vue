@@ -2,6 +2,8 @@
 import { ref } from 'vue';
 import { appel, etat, montrer } from './etat.js';
 import { useEnvoi } from './useEnvoi.js';
+import Saisie from '../horizon/Saisie.vue';
+import Trait from '../horizon/Trait.vue';
 
 const emit = defineEmits(['envoye', 'recu', 'retour']);
 const form = ref(null);
@@ -16,12 +18,12 @@ defineExpose({ preparer(identifiant) { form.value.reset(); form.value.login.valu
 
 <template>
   <!-- Mot de passe oublié : code envoyé par e-mail (Alertes, Destinataires) -->
-  <form id="f-forgot" ref="form" class="seule-form" :hidden="etat.vue !== 'forgot'" @submit.prevent="valider">
-    <div class="seule-titre"><h1>Mot de passe oublié</h1><p>Un code de réinitialisation est envoyé à l'adresse e-mail du compte. Il est valable 30 minutes.</p></div>
-    <div class="field"><label for="forgot-login">Identifiant ou adresse e-mail</label><input id="forgot-login" name="login" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="254"></div>
-    <p class="form-erreur" role="alert" :hidden="!erreur">{{ erreur }}</p>
-    <button class="btn primary" :disabled="occupe">{{ occupe ? 'Vérification…' : 'Envoyer le code' }}</button>
-    <button type="button" class="text-btn" id="to-reset" @click="emit('recu', form.login.value.trim())">J'ai déjà reçu un code</button>
-    <button type="button" class="text-btn" data-to-login="" @click="emit('retour')">Revenir à la connexion</button>
+  <form id="f-forgot" ref="form" :hidden="etat.vue !== 'forgot'" @submit.prevent="valider">
+    <h2>Mot de passe oublié ?</h2><p>Recevez un code de récupération à l'adresse e-mail associée à votre compte. Il est valable 30 minutes.</p>
+    <div class="champs"><Saisie id="forgot-login" libelle="Identifiant ou adresse e-mail" name="login" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="254" /></div>
+    <p class="refus" role="alert" :hidden="!erreur">{{ erreur }}</p>
+    <button class="primary" :disabled="occupe">{{ occupe ? 'Vérification…' : 'Envoyer le code' }}<Trait v-if="!occupe" n="arrow" /></button>
+    <button type="button" class="secondary" data-to-login="" @click="emit('retour')">Retour à la connexion</button>
+    <div class="liens"><button id="to-reset" type="button" class="link" @click="emit('recu', form.login.value.trim())">J'ai déjà reçu un code</button></div>
   </form>
 </template>

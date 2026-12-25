@@ -1,4 +1,4 @@
-// Supervision (/) : lecture libre sur le réseau local, commandes avec une session. Seules les pages de lecture sont livrées ici.
+// Supervision (/) : lecture seule, libre sur le réseau local ; une session ajoute les alertes et le journal. Seules les pages de lecture sont livrées ici.
 import { createApp } from 'vue';
 import '../styles/maquette.css';
 import '../styles/complements.css';

@@ -1,6 +1,7 @@
 'use strict';
 // Mise en page des rapports PDF : en-tête du site, titres, paragraphes, indicateurs, tableaux, courbes et barres.
 // S'appuie sur core/pdf.js (aucune dépendance). Unités en points, y vers le bas.
+const fs = require('node:fs'), path = require('node:path');
 const { Pdf, A4, textWidth, wrap, loadImage } = require('./pdf');
 
 // Couleurs d'impression : mêmes rôles que le thème clair de l'interface (texte, accent, orange réservé au hors horaires)
@@ -18,6 +19,21 @@ function niceMax(v) {
   return 10 * p;
 }
 
+// Logo de Yaxaanaal, lu une fois : à droite de l'en-tête de tous les rapports (copie de frontend/public/img/logo-320.png)
+let editeur = null;
+function logoEditeur() {
+  if (!editeur) { const buf = fs.readFileSync(path.join(__dirname, 'logo-yaxaanaal.png')); editeur = { type: 'png', buf, img: loadImage(buf) }; }
+  return editeur;
+}
+
+// Texte coupé par « … » pour tenir dans une largeur
+function couper(t, w, size, bold) {
+  if (textWidth(t, size, bold) <= w) return t;
+  let s = t;
+  while (s.length > 1 && textWidth(`${s}…`, size, bold) > w) s = s.slice(0, -1);
+  return `${s.trimEnd()}…`;
+}
+
 class Mise {
   constructor({ title, author = 'Yaxaanaal', subject = '', footerLeft = '', editedAt = Date.now() }) {
     this.pdf = new Pdf({ title, author, subject });
@@ -30,22 +46,25 @@ class Mise {
   ensure(h) { if (this.y + h > BOTTOM) this.newPage(); }
   gap(h) { this.y += h; }
 
-  // En-tête : logo, nom du site centré, adresse et téléphone, titre du rapport, période, repères
+  // En-tête : logo du client à gauche, logo de Yaxaanaal à droite, entre les deux le nom du site, l'ID client, l'adresse et le
+  // téléphone ; dessous le titre du rapport, la période et les repères
   header({ site, title, period, edited, landmarks = [] }) {
-    const p = this.page;
-    if (site.logo) {
-      try {
-        const img = loadImage(Buffer.from(site.logo.data, 'base64'));
-        const k = Math.min(150 / img.width, 54 / img.height), w = img.width * k, h = img.height * k;
-        p.image(img, (A4.w - w) / 2, this.y, w, h);
-        this.y += h + 10;
-      } catch { /* logo illisible : ignoré */ }
-    }
-    this.y += 20;
-    const lines = wrap(site.name, 22, true, WIDTH);
-    for (const l of lines) { p.text(A4.w / 2, this.y, l, { size: 22, bold: true, align: 'center' }); this.y += 26; }
-    const info = [site.address, site.phone].filter(Boolean).join('  ·  ');
-    if (info) { for (const l of wrap(info, 10, false, WIDTH)) { p.text(A4.w / 2, this.y, l, { size: 10, color: C.soft, align: 'center' }); this.y += 14; } }
+    const p = this.page, H = 58, top = this.y;
+    const poser = (img, maxW, droite) => {
+      const k = Math.min(maxW / img.width, H / img.height), w = img.width * k, h = img.height * k;
+      p.image(img, droite ? A4.w - MARGIN - w : MARGIN, top + (H - h) / 2, w, h);
+      return w;
+    };
+    let gauche = 0;
+    try { if (site.logo) gauche = poser(loadImage(Buffer.from(site.logo.data, 'base64')), 120, false); } catch { /* logo illisible : ignoré */ }
+    const cote = Math.max(gauche, poser(logoEditeur().img, H, true)) + 14, large = WIDTH - 2 * cote; // même marge des deux côtés : texte au centre de la page
+    const lignes = wrap(site.name, 18, true, large).map((t) => [t, 22, { size: 18, bold: true }]);
+    if (site.clientId) lignes.push([`ID client : ${site.clientId}`, 15, { size: 10, bold: true, color: C.accent }]);
+    for (const x of [site.address, site.phone]) if (x) lignes.push(...wrap(x, 10, false, large).map((t) => [t, 13, { size: 10, color: C.soft }]));
+    const h = lignes.reduce((n, l) => n + l[1], 0);
+    let y = top + Math.max(0, (H - h) / 2);
+    for (const [t, pas, style] of lignes) { p.text(A4.w / 2, y + pas - 5, t, { ...style, align: 'center' }); y += pas; }
+    this.y = Math.max(top + H, y) + 6;
     this.y += 6;
     p.line(MARGIN, this.y, A4.w - MARGIN, this.y, { color: C.line });
     this.y += 24;
@@ -117,12 +136,7 @@ class Mise {
   // Tableau : cols = [{ h, w (part de la largeur), align }], rows = [[...]] ; en-tête répété à chaque page, texte coupé au besoin
   table(cols, rows, { size = 8.5, rowH = 16 } = {}) {
     const total = cols.reduce((a, c) => a + c.w, 0), widths = cols.map((c) => (c.w / total) * WIDTH);
-    const fit = (t, w, bold) => {
-      let s = String(t ?? '');
-      if (textWidth(s, size, bold) <= w - 8) return s;
-      while (s.length > 1 && textWidth(`${s}…`, size, bold) > w - 8) s = s.slice(0, -1);
-      return `${s}…`;
-    };
+    const fit = (t, w, bold) => couper(String(t ?? ''), w - 8, size, bold);
     const head = () => {
       this.ensure(rowH * 2);
       this.page.rect(MARGIN, this.y, WIDTH, rowH + 2, { fill: C.band });
@@ -223,13 +237,19 @@ class Mise {
   }
 
   build() {
+    // Nom de site très long : c'est lui qui est coupé, jamais le nom du rapport qui le suit
+    const gauche = (place) => {
+      const [site, ...suite] = this.footerLeft.split(' · '), fin = suite.length ? ` · ${suite.join(' · ')}` : '';
+      return couper(site, Math.max(40, place - textWidth(fin, 8)), 8) + fin;
+    };
     const edited = new Date(this.editedAt).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
     return this.pdf.build({ footer: (page, n, total) => {
       page.line(MARGIN, A4.h - 38, A4.w - MARGIN, A4.h - 38, { color: C.line });
-      page.text(MARGIN, A4.h - 25, this.footerLeft, { size: 8, color: C.soft });
-      page.text(A4.w - MARGIN, A4.h - 25, `Page ${n} sur ${total}  ·  édité le ${edited}`, { size: 8, color: C.soft, align: 'right' });
+      const droite = `Page ${n} sur ${total}  ·  édité le ${edited}`;
+      page.text(MARGIN, A4.h - 25, gauche(WIDTH - textWidth(droite, 8) - 16), { size: 8, color: C.soft });
+      page.text(A4.w - MARGIN, A4.h - 25, droite, { size: 8, color: C.soft, align: 'right' });
     } });
   }
 }
 
-module.exports = { Mise, C, MARGIN, WIDTH, nf, niceMax };
+module.exports = { Mise, C, MARGIN, WIDTH, nf, niceMax, logoEditeur };

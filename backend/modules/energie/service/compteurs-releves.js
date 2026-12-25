@@ -2,6 +2,7 @@
 // Compteurs généraux : accès au module (réseau local, boîtier de site ou liaison par Internet) et relevés
 const { ShellyClient } = require('../adapter/shelly');
 const { Meters, DEFAULTS, peakShare } = require('./compteurs');
+const donnees = require('./compteur-export');
 const { entry } = require('./tarifs');
 const { MODELS } = require('../../recherche/adapter/decouverte-appareils');
 
@@ -45,8 +46,8 @@ app.meterClient = (cfg) => (app.isLink(cfg.host) ? app.liens.client(app.linkIdOf
 // montre ni marque ni information technique. Modèle inconnu de la table : null, jamais le code du fabricant.
 app.meterModule = (cfg, info) => ({ host: app.isLink(cfg.host) ? null : cfg.host, internet: app.isLink(cfg.host), via: cfg.via || null, boxName: cfg.via ? app.boxName(cfg.via) : null,
   brand: 'Shelly', modelLabel: MODELS[info?.app]?.[0] || null, protocol: app.isLink(cfg.host) ? 'WebSocket par Internet' : cfg.via ? 'HTTP par boîtier de site' : 'HTTP' });
-// Rapport mensuel d'un compteur : format « pdf » ou « xlsx », { file, name, type }
-app.meterReportFile = function meterReportFile(id, ym, format, now = Date.now()) {
+// Rapport mensuel d'un compteur : format « pdf » ou « xlsx », { file, name, type } ; step : pas de la feuille « Mesures » ajoutée au classeur
+app.meterReportFile = function meterReportFile(id, ym, format, now = Date.now(), step = null) {
   const rapport = require('./rapport-compteur');
   const ymOk = app.economies.check(ym, now), site0 = app.localSites.of(app.meters.cfg(id));
   let trackedKwh = null;
@@ -54,17 +55,17 @@ app.meterReportFile = function meterReportFile(id, ym, format, now = Date.now())
   const d = rapport.collect(app.meters, id, ymOk, now, { trackedKwh }), site = app.siteIdentity(app.localSites.of(app.meters.cfg(id)));
   const base = `yaxaanaal-compteur-${app.slugify(d.name)}-${d.ym}`;
   if (format === 'pdf') return { buffer: rapport.buildPdf(d, site, now), name: `${base}.pdf`, type: 'application/pdf' };
-  return { buffer: require('../../../core/xlsx').buildWorkbook(rapport.sheets(d, site, now)), name: `${base}.xlsx`, type: app.XLSX_MIME };
+  const sheets = rapport.sheets(d, site, now);
+  if (step) sheets.push(donnees.monthSheet(app.meters, app.meters.get(id), { from: d.from, to: d.to, step }, site.name, now));
+  return { buffer: require('../../../core/xlsx').buildWorkbook(sheets), name: `${base}.xlsx`, type: app.XLSX_MIME };
 };
-// Tranches de 10 min d'un compteur sur une période, en CSV (séparateur « ; », virgule décimale, ouvert tel quel par Excel en français)
-app.meterCsv = function meterCsv(id, from, to, now = Date.now()) {
-  const m = app.meters.get(id), c = app.meters.contract(m);
-  const fr = (x, d) => (x == null ? '' : String(Math.round(x * 10 ** d) / 10 ** d).replace('.', ','));
-  const list = m.windows.filter((w) => w.ts >= from && w.ts < to);
-  const lines = ['Début de la tranche;Puissance moyenne (kW);Puissance maximale (kW);Énergie (kWh);Dont heures de pointe (kWh);Puissance apparente (kVA);Déséquilibre des courants (%)',
-    ...list.map((w) => [new Date(w.ts).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }), fr(w.avgW / 1000, 2), fr(w.maxW / 1000, 2), fr(w.wh / 1000, 3), fr(w.peakWh / 1000, 3), fr(w.va == null ? null : w.va / 1000, 2), w.imb ?? ''].join(';'))];
-  const day = (t) => new Date(t).toISOString().slice(0, 10);
-  return { buffer: Buffer.from(`﻿${lines.join('\r\n')}\r\n`, 'utf8'), name: `yaxaanaal-compteur-${app.slugify(m.cfg.name)}-${day(from)}-${day(to - 1)}.csv`, type: 'text/csv; charset=utf-8' };
+// Données d'un compteur sur une période, une ligne par pas, en « csv » ou en « xlsx ». Sans pas : le CSV d'origine, par tranche de 10 min
+app.meterDataFile = function meterDataFile(id, { from, to, step }, format, now = Date.now()) {
+  const m = app.meters.get(id), q = { from, to, step: step || { minutes: 10 } };
+  const day = (t) => new Date(t).toISOString().slice(0, 10), base = `yaxaanaal-compteur-${app.slugify(m.cfg.name)}-${day(from)}-${day(to - 1)}${step ? `-${donnees.stepLabel(step).replace(/\s/g, '')}` : ''}`;
+  if (format === 'xlsx') return { buffer: donnees.workbook(app.meters, m, q, app.siteIdentity(app.localSites.of(m.cfg)), now), name: `${base}.xlsx`, type: app.XLSX_MIME };
+  const rows = step ? donnees.read(app.meters, m, q, now) : donnees.aggregate(app.meters, m, q, now);
+  return { buffer: donnees.csv(donnees.columns(m, q.step, !step), rows), name: `${base}.csv`, type: 'text/csv; charset=utf-8' };
 };
 // Rapport mensuel du courant (coupures, tensions) d'un site ou de toute la passerelle
 app.powerReportFile = function powerReportFile(ym, site, format, now = Date.now()) {
@@ -92,13 +93,14 @@ app.meterView = function meterView(id, full) {
   v.shed = app.shedder ? { mode: app.shedder.settings(id).mode, count: app.shedder.activeCount(id) } : null;
   v.lastError = full ? v.lastError : null;
   v.link = v.link ? { state: v.link.state, since: v.link.since } : null;
-  if (full) Object.assign(v, app.meterModule(cfg, app.meters.get(id).info));
+  // since, fineSince : première tranche de 10 min et première tranche de 5 min gardées (choix du pas des données)
+  if (full) { const m = app.meters.get(id); Object.assign(v, app.meterModule(cfg, m.info), { since: m.windows[0]?.ts ?? null, fineSince: m.fineSince }); }
   return v;
 };
 };
 
 exports.demarrer = (app) => {
-app.meters = new Meters({ config: app.config, save: app.saveConfig, dataDir: app.DATA_DIR, client: app.meterClient, logEvent: app.logEvent,
+app.meters = new Meters({ config: app.config, save: app.saveConfig, dataDir: app.DATA_DIR, client: app.meterClient, logEvent: app.logEvent, fine: true,
   linkState: (cfg) => (app.isLink(cfg.host) ? app.liens.state(app.linkIdOf(cfg.host)) : null), currency: () => app.config.currency || 'FCFA',
   subscription: (cfg) => {
     const plan = app.localSites.plan(app.localSites.of(cfg));

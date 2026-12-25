@@ -142,7 +142,7 @@ try {
   // ---------- 2. Parcours ----------
   c = await lancer();
   let x = await page('connexion', { v: '' }, '/connexion?expire=1');
-  check('connexion : session expirée annoncée', x.texte('.offline-banner') === 'Session expirée : reconnectez-vous.' && x.texte('h1') === 'Connexion');
+  check('connexion : session expirée annoncée', x.texte('.note') === 'Session expirée : reconnectez-vous.' && x.texte('.panel h2') === 'Console de gestion');
   x.saisir({ username: 'essai', password: 'mauvais-mot' }); await x.envoyer();
   check('mauvais mot de passe : dit, sans quitter la page', /encore 4 essais/.test(x.texte('#err')) && !x.navigations.length, x.texte('#err'));
   x.saisir({ password: MOT }); await x.envoyer();
@@ -219,7 +219,7 @@ try {
   check('session finie : retour à la connexion', p.navigations.length === 2);
   check('aucune erreur ni avertissement pendant le parcours', p.journal.length === 0, p.journal);
   x = await page('connexion', { v: '' }, '/connexion'); x.saisir({ username: 'essai', password: MOT }); await x.envoyer();
-  check('connexion : code demandé', x.texte('h1') === 'Double authentification' && x.$('[name=code]'));
+  check('connexion : code demandé', x.texte('.panel h2') === 'Double authentification' && x.$('[name=code]'));
   x.saisir({ code: secours }); await x.envoyer();
   check('code de secours accepté', x.navigations.length === 1, x.texte('#err') || '');
   p = await page('saas', x.cookie);
@@ -229,7 +229,7 @@ try {
   p = await page('saas', x.cookie);
   check('premier chargement impossible : erreur et nouvel essai', /Console injoignable/.test(p.texte('#rows .empty')) && p.texte('#rows .btn') === 'Réessayer');
   x = await page('connexion');
-  check('connexion : console arrêtée dite, nouvel essai', /Console injoignable/.test(x.texte('#err')) && x.texte('.btn') === 'Réessayer');
+  check('connexion : console arrêtée dite, nouvel essai', /Console injoignable/.test(x.texte('#err')) && x.texte('.panel .primary') === 'Réessayer');
 } catch (err) { ko += 1; console.log('ÉCHEC essai interrompu', err); } finally {
   for (const w of fenetres) w.close();
   for (const d of temporaires) rmSync(d, { recursive: true, force: true });

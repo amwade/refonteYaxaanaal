@@ -12,7 +12,7 @@ import { droits } from '../../etat/session.js';
 import { S } from '../../etat/magasin.js';
 
 const p = defineProps({ liste: { type: Array, required: true } });
-const cols = computed(() => ['Espace', { t: 'Équipements', droite: true }, { t: 'En marche', droite: true }, { t: 'Hors ligne', droite: true }, { t: 'Puissance', droite: true }, { t: 'Aujourd’hui', droite: true }, ...(droits.operer ? [{ t: 'Action', droite: true }] : [])]);
+const cols = computed(() => ['Espace', { t: 'Équipements', droite: true }, { t: 'En marche', droite: true }, { t: 'Hors ligne', droite: true }, { t: 'Puissance', droite: true }, { t: 'Aujourd’hui', droite: true }, ...(droits.commander ? [{ t: 'Action', droite: true }] : [])]);
 const somme = (ds) => ({ n: ds.length, marche: ds.filter(enMarche).length, hors: ds.filter((d) => !d.online && !attendRaccordement(d)).length, w: ds.some((d) => puissance(d) != null) ? ds.reduce((a, d) => a + (puissance(d) || 0), 0) : null,
   wh: ds.reduce((a, d) => a + (d.todayWh || 0), 0), relais: ds.filter((d) => d.relay && enMarche(d)).length, ids: ds.map((d) => d.id) });
 const lignes = computed(() => {
@@ -33,6 +33,6 @@ const lignes = computed(() => {
   <SectionTitre titre="Totaux par espace" />
   <Tableau :cols="cols" :nombre="lignes.length" titre="Totaux par espace">
     <tr v-for="l in lignes" :key="l.cle"><td :class="{ 'dom-piece': l.sous }"><b v-if="l.batiment">{{ l.nom }}</b><template v-else>{{ l.nom }}</template></td><td class="droite">{{ l.n }}</td><td class="droite">{{ l.marche }}</td><td class="droite" :class="{ warn: l.hors }">{{ l.hors }}</td><td class="droite">{{ watts(l.w) }}</td><td class="droite">{{ kwh(l.wh) }} kWh</td>
-      <td v-if="droits.operer" class="droite"><Bouton v-if="l.relais" :aria-label="l.titre" :disabled="S.gw === 'down'" @click="ouvrir('eteindre', { titre: l.titre, ids: l.ids })">Éteindre</Bouton><template v-else>–</template></td></tr>
+      <td v-if="droits.commander" class="droite"><Bouton v-if="l.relais" :aria-label="l.titre" :disabled="S.gw === 'down'" @click="ouvrir('eteindre', { titre: l.titre, ids: l.ids })">Éteindre</Bouton><template v-else>–</template></td></tr>
   </Tableau>
 </template>

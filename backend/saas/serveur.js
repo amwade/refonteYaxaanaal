@@ -4,11 +4,15 @@
 // autres comptes, autres données. La passerelle ne la charge jamais et ne sert jamais ses pages.
 //   node backend/saas/serveur.js
 // YAX_SAAS_PORT      port d'écoute (4000)
-// YAX_SAAS_ADRESSE   adresse d'écoute (127.0.0.1) ; le HTTPS est fait par un relais placé devant
+// YAX_SAAS_ADRESSE   adresse d'écoute (127.0.0.1) ; le HTTPS est fait par un relais placé devant, ou par la console
 // YAX_SAAS_DONNEES   dossier des données (backend/saas/data)
 // YAX_SAAS_RELAIS    adresses du relais HTTPS, séparées par des virgules (127.0.0.1,::1)
+// Sans relais, la console fait elle-même le HTTPS sur un second port, ouvert à l'extérieur :
+// YAX_SAAS_HTTPS_PORT, YAX_SAAS_CERT (chaîne complète), YAX_SAAS_CLE, YAX_SAAS_HTTPS_ADRESSE (0.0.0.0)
+// Le certificat est lu au démarrage : relancer la console après un renouvellement.
 // Installation, premier compte et relais : docs/refonte/CONSOLE_SAAS.md
 const http = require('http');
+const https = require('https');
 const net = require('net');
 const path = require('path');
 const fs = require('fs');
@@ -24,10 +28,25 @@ if (relais.some((x) => !net.isIP(x))) arreter('YAX_SAAS_RELAIS : des adresses IP
 let app;
 try { app = creerConsole({ dossier, relais }); } catch (e) { arreter(e.message); }
 
-const serveur = http.createServer(app.gerer);
-serveur.headersTimeout = 10000;
-serveur.requestTimeout = 30000;
-serveur.on('error', (e) => arreter(e.code === 'EADDRINUSE' ? `Le port ${port} est déjà pris : une autre console tourne peut-être déjà (YAX_SAAS_PORT pour en changer).` : e.message));
+const regler = (s, p, variable) => {
+  s.headersTimeout = 10000;
+  s.requestTimeout = 30000;
+  s.on('error', (e) => arreter(e.code === 'EADDRINUSE' ? `Le port ${p} est déjà pris : une autre console tourne peut-être déjà (${variable} pour en changer).` : e.message));
+  return s;
+};
+
+// HTTPS demandé mais incomplet ou illisible : la console ne démarre pas, plutôt que de rester fermée à l'extérieur sans le dire
+let securise = null;
+const portHttps = Number(process.env.YAX_SAAS_HTTPS_PORT || 0), adresseHttps = process.env.YAX_SAAS_HTTPS_ADRESSE || '0.0.0.0';
+if (process.env.YAX_SAAS_HTTPS_PORT) {
+  if (!Number.isInteger(portHttps) || portHttps < 1 || portHttps > 65535 || portHttps === port) arreter('YAX_SAAS_HTTPS_PORT : un nombre de 1 à 65535, différent de YAX_SAAS_PORT.');
+  try {
+    securise = https.createServer({ cert: fs.readFileSync(process.env.YAX_SAAS_CERT), key: fs.readFileSync(process.env.YAX_SAAS_CLE) }, app.gerer);
+  } catch (e) { arreter(`Certificat illisible (YAX_SAAS_CERT, YAX_SAAS_CLE) : ${e.code || e.message}`); }
+  regler(securise, portHttps, 'YAX_SAAS_HTTPS_PORT').listen(portHttps, adresseHttps, () => console.log(`Console SaaS en HTTPS : port ${portHttps}`));
+}
+
+const serveur = regler(http.createServer(app.gerer), port, 'YAX_SAAS_PORT');
 serveur.listen(port, adresse, () => {
   console.log(`Console SaaS : http://${net.isIPv6(adresse) ? `[${adresse}]` : adresse}:${port}`);
   console.log(`Données : ${dossier}`);
@@ -40,6 +59,8 @@ for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => {
   if (fini) return;
   fini = true;
   app.fermer();
+  securise?.close();
+  securise?.closeAllConnections();
   serveur.close(() => process.exit(0));
   serveur.closeAllConnections();
 });

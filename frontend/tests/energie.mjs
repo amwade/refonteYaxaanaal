@@ -10,6 +10,7 @@ const panneau = (e, titre) => e.$$('.panel').find((x) => x.querySelector('h2')?.
 // \s prend aussi les espaces fines des nombres : « 12 400 » se compare avec une espace simple
 const lire = (el) => (el?.textContent || '').replace(/\s+/g, ' ').trim();
 const champ = (e, libelle) => { const l = e.$$('#modal label').find((x) => x.textContent.trim().startsWith(libelle)); return l && e.doc.getElementById(l.getAttribute('for')); };
+const type = (e, n) => { const r = e.$(`#modal input[name=phases][value="${n}"]`); r.checked = true; r.dispatchEvent(new e.win.Event('change', { bubbles: true })); };
 const titres = (e) => e.$$('.main .panel h2, .main .section-head h2').map((h) => h.textContent.trim()).join(' | ');
 const relu = (e, chemin, n) => e.appels.filter((a) => a.methode === 'GET' && a.chemin === chemin).length > n;
 
@@ -60,12 +61,12 @@ await partie('compteur', async () => {
   const reglage = { 'GET /meters': compteurs(EN_LIGNE), 'POST /meters/:id/settings': ({ corps }) => (corps.host === '10.9.9.9' ? { statut: 502, corps: { error: 'Connexion impossible : pas de réponse.' } } : { ok: true }), 'DELETE /meters/:id': { ok: true } };
   e = await ouvrir({ page: 'energy-meter', api: reglage });
   e.cliquer('texte:Configurer'); await attendre(30);
-  check('configurer : champs de la maquette, fabricant, modèle et protocole lus', e.$$('#modal .field label').slice(0, 5).map((l) => l.textContent).join('|') === 'Nom|Type de compteur|Fabricant|Modèle / référence|Protocole' && champ(e, 'Fabricant').readOnly && champ(e, 'Fabricant').value === 'Shelly' && champ(e, 'Modèle').value === 'Pro 3EM', e.$$('#modal .field label').map((l) => l.textContent));
+  check('configurer : champs de la maquette, modèle et protocole lus, sans marque', e.$$('#modal .field label').slice(0, 5).map((l) => l.textContent).join('|') === 'Nom|Modèle / référence|Protocole|Le compteur est|Adresse IP' && e.texte('#modal legend') === 'Type de compteur' && e.$('#modal input[name=phases]:checked').value === '3' && champ(e, 'Modèle / référence').readOnly && !/Shelly|Fabricant/.test(e.$('#modal').textContent) && champ(e, 'Modèle').value === 'Pro 3EM', e.$$('#modal .field label').map((l) => l.textContent));
   e.remplir(champ(e, 'Nom'), '  TGBT  '); e.soumettre(); await e.jusqua(() => e.appel('POST /meters/:id/settings') && !e.$('#modal').hasAttribute('open'));
   check('configurer : nom sans espaces, adresse, type inchangé non envoyé', JSON.stringify(e.appel('POST /meters/:id/settings').corps) === JSON.stringify({ name: 'TGBT', host: '127.0.0.1:8085', password: '', via: '' }), e.appel('POST /meters/:id/settings').corps);
   check('configurer : message', e.texte('#toast') === 'Compteur principal enregistré');
   e.cliquer('texte:Configurer'); await attendre(30);
-  e.remplir(champ(e, 'Type de compteur'), '1'); e.remplir(champ(e, 'Adresse IP'), '10.9.9.9'); e.soumettre(); await e.jusqua(() => e.texte('#modal').includes('Connexion impossible'));
+  type(e, 1); await attendre(10); check('configurer : effet du changement de type dit', e.texte('#modal').includes('Le détail par phase repart')); e.remplir(champ(e, 'Adresse IP'), '10.9.9.9'); e.soumettre(); await e.jusqua(() => e.texte('#modal').includes('Connexion impossible'));
   check('configurer : passage en monophasé envoyé, refus affiché', e.appel('POST /meters/:id/settings').corps.phases === 1 && e.texte('#modal').includes('Connexion impossible') && e.$('#modal').hasAttribute('open'));
   e.remplir(champ(e, 'Nom'), ' '); e.soumettre(); await attendre(20);
   check('configurer : nom exigé', e.texte('#modal').includes('Donnez un nom'));
@@ -85,12 +86,34 @@ await partie('compteur', async () => {
   check('nouvelle adresse : code remis à la fenêtre de raccordement', e.texte('#modal h2').includes('Code de raccordement') && e.$$('#modal textarea').map((x) => x.value).join('|') === 'YAXM1-essai|wss://essai/m/x' && !e.erreurs.length, [e.texte('#modal').slice(0, 200), e.erreurs]);
   e.fermer();
 
+  // Courbes selon le type : total et trois phases, ou phase unique ; tranches d'avant le détail par phase laissées vides
+  const T = Math.floor(Date.now() / 600000) * 600000, tranches = (f) => ({ hours: 24, from: T - 86400000, to: T, peakStart: '19:00', peakEnd: '23:00', subscribedKw: null, alertPct: 90,
+    points: Array.from({ length: 12 }, (_, i) => ({ ts: T - (12 - i) * 600000, avgKw: 6, maxKw: 7, phases: i < 4 ? null : f })) });
+  const mesures = (x) => x.$$('.courbes-mesure .segment').map((b) => b.textContent).join('|'), bloc = (x) => lire(x.$('.courbes-compteur'));
+  const trois = [{ kw: 1, v: 229, a: 4.4 }, { kw: 2, v: 231, a: 8.7 }, { kw: 3, v: 233, a: 13 }];
+  e = await ouvrir({ page: 'energy-meter', api: { 'GET /meters': complet, 'GET /meters/:id/curve': tranches(trois) } }); await e.jusqua(() => e.$('.courbes-compteur svg'));
+  check('triphasé : quatre mesures, total d\'abord', mesures(e) === 'Puissance|Puissance par phase|Tension|Courant' && bloc(e).includes('MoyenneMaximum'), mesures(e));
+  e.cliquer('texte:Puissance par phase'); await attendre(20);
+  check('triphasé : L1, L2, L3 et leurs chiffres', bloc(e).includes('L1L2L3') && bloc(e).includes('L22,00 kW2,00 kW2,00 kW') && bloc(e).includes('Triphasé, une courbe par phase'), bloc(e));
+  check('triphasé : début du détail dit, rien d\'inventé avant', bloc(e).includes('Détail par phase enregistré depuis le'), bloc(e));
+  e.cliquer('texte:Tension'); await attendre(20); check('triphasé : tension de chaque phase', bloc(e).startsWith('Tension dans le temps') && bloc(e).includes('L3233,0 V233,0 V233,0 V'), bloc(e));
+  e.cliquer('texte:Profil par heure'); await e.jusqua(() => bloc(e).includes('30 derniers jours')); check('profil : total seulement', mesures(e) === '', mesures(e));
+  check('courbes : aucune erreur', !e.erreurs.length, e.erreurs); e.fermer();
+  e = await ouvrir({ page: 'energy-meter', api: { 'GET /meters': compteurs({ ...EN_LIGNE, phaseCount: 1 }), 'GET /meters/:id/curve': tranches([{ kw: 6, v: 228, a: 26.3 }]) } }); await e.jusqua(() => e.$('.courbes-compteur svg'));
+  check('monophasé : ni puissance par phase, ni L1 à L3', mesures(e) === 'Puissance|Tension|Courant', mesures(e));
+  e.cliquer('texte:Courant'); await attendre(20); check('monophasé : une seule courbe', bloc(e).includes('Monophasé, phase unique') && bloc(e).includes('Phase L26,3 A') && !bloc(e).includes('L1L2'), bloc(e)); e.fermer();
+  e = await ouvrir({ page: 'energy-meter', api: { 'GET /meters': complet, 'GET /meters/:id/curve': tranches([trois[0]]) } }); await e.jusqua(() => e.$('.courbes-compteur svg'));
+  e.cliquer('texte:Tension'); await attendre(20); check('détail d\'un autre type : écarté et dit', bloc(e).includes('Pas encore de détail par phase') && !e.$('.courbes-compteur svg'), bloc(e)); e.fermer();
+
   // Sans compteur : dit, ajout réservé à l'administrateur
   const ajout = { 'GET /meters': [], 'POST /meters': ({ corps }) => (corps.internet ? lien : corps.host === '10.1.1.1' ? { statut: 422, corps: { error: 'Ce module ne mesure pas en triphasé' } } : { ...compteurs()[0], name: corps.name }) };
   e = await ouvrir({ page: 'energy-meter', api: ajout });
   check('sans compteur : dit, chiffres des équipements suivis, pas de bloc vide', e.texte('.main-meter').includes('Aucun compteur sur ce site') && e.texte('.main-meter').includes('équipements suivis') && titres(e) === 'Compteur principal | Consommation électrique', titres(e));
   e.cliquer('texte:Ajouter le compteur'); await attendre(30);
-  e.remplir(champ(e, 'Nom'), 'Arrivée EDF'); e.remplir(champ(e, 'Type de compteur'), '1'); e.soumettre(); await attendre(20);
+  check('ajout : monophasé ou triphasé proposés, rien de coché d\'avance', e.$$('#modal input[name=phases]').length === 2 && !e.$('#modal input[name=phases]:checked') && e.texte('#modal fieldset').includes('Monophasé (L + N)') && e.texte('#modal fieldset').includes('Triphasé (L1, L2, L3)'));
+  e.remplir(champ(e, 'Nom'), 'Arrivée EDF'); e.remplir(champ(e, 'Adresse IP'), '10.1.1.2'); e.soumettre(); await attendre(20);
+  check('ajout : type exigé avant l\'envoi', !e.appel('POST /meters') && e.texte('#modal').includes('Choisissez le type de compteur'));
+  e.remplir(champ(e, 'Adresse IP'), ''); type(e, 1); e.soumettre(); await attendre(20);
   check('ajout : adresse exigée avant l\'envoi', !e.appel('POST /meters') && e.texte('#modal').includes("Saisissez l'adresse IP"));
   e.remplir(champ(e, 'Adresse IP'), '10.1.1.1'); e.soumettre(); await e.jusqua(() => e.texte('#modal').includes('triphasé'));
   check('ajout refusé : message du serveur', e.texte('#modal').includes('Ce module ne mesure pas en triphasé'));
@@ -100,7 +123,7 @@ await partie('compteur', async () => {
   check('ajout : fenêtre vierge, sans le mot de passe précédent', champ(e, 'Mot de passe').value === '' && champ(e, 'Adresse IP').value === '');
   e.remplir(champ(e, 'Le compteur est'), 'internet'); await attendre(20);
   check('ajout par Internet : ni adresse ni mot de passe demandés', !champ(e, 'Adresse IP') && e.texte('#modal').includes("l'outil de raccordement"));
-  e.soumettre(); await e.jusqua(() => e.appel('POST /meters')?.corps.internet);
+  type(e, 3); e.soumettre(); await e.jusqua(() => e.appel('POST /meters')?.corps.internet);
   check('ajout par Internet : corps envoyé', JSON.stringify(e.appel('POST /meters').corps) === JSON.stringify({ name: 'Compteur principal', site: 'principal', phases: 3, internet: true }), e.appel('POST /meters').corps);
   e.fermer();
   for (const role of ['manager', 'operator']) { e = await ouvrir({ page: 'energy-meter', role, api: { 'GET /meters': [] } }); check(`sans compteur, ${role} : pas d'ajout proposé`, !e.$$('button').some((b) => b.textContent.includes('Ajouter')) && e.texte('.main-meter').includes('Aucun compteur')); e.fermer(); }

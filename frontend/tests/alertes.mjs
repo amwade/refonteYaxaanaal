@@ -230,7 +230,7 @@ await partie('channels', async () => {
 
 await partie('reports', async () => {
   const cfg = releve('/config'), sites = [cfg.sites[0], { ...cfg.sites[0], id: 'annexe', name: 'Annexe', main: false }], fichier = { fichier: true };
-  const routes = Object.fromEntries(['GET /export.pdf', 'GET /export.xlsx', 'GET /export.csv', 'GET /meters/:id/report.pdf', 'GET /meters/:id/report.xlsx', 'GET /meters/:id/export.csv', 'GET /power/report.pdf', 'GET /power/report.xlsx', 'GET /savings/report.pdf', 'GET /savings/report.xlsx', 'POST /access/export.pdf', 'POST /access/export.xlsx', 'POST /access/attendance/export.xlsx'].map((k) => [k, fichier]));
+  const routes = Object.fromEntries(['GET /export.pdf', 'GET /export.xlsx', 'GET /export.csv', 'GET /meters/:id/report.pdf', 'GET /meters/:id/report.xlsx', 'GET /meters/:id/export.csv', 'GET /meters/:id/export.xlsx', 'GET /power/report.pdf', 'GET /power/report.xlsx', 'GET /savings/report.pdf', 'GET /savings/report.xlsx', 'POST /access/export.pdf', 'POST /access/export.xlsx', 'POST /access/attendance/export.xlsx'].map((k) => [k, fichier]));
   let e = await ouvrir({ page: 'reports', role: 'manager', api: routes });
   await e.jusqua(() => e.$('.report-card'));
   check('six cartes de la maquette, mêmes boutons', lignes(e, '.report-card').map((t) => t.replace(/\s/g, '')).join('|') === ['Rapport énergétiqueMesures, puissance et consommationPDFExcelCSV', 'Compteur principalMesures par phasePDFExcelCSV', 'Qualité électriqueTensions et fréquencePDFExcel', 'Contrôle d’accèsPassages anonymisésPDFExcel', 'PointagePrésences par serviceExcel', 'ÉconomiesÉnergie évitée et estimationPDFExcel'].join('|').replace(/\s/g, ''), lignes(e, '.report-card'));
@@ -239,9 +239,18 @@ await partie('reports', async () => {
   let a = await prendre(0, 'PDF'), q = new URLSearchParams(a.recherche);
   check('énergie : marche du premier coup, 7 jours par heure', a.chemin === '/export.pdf' && q.get('step') === '60' && q.get('slot') === 'all' && !q.has('devices') && Math.round((q.get('to') - q.get('from')) / 86400000) === 7, a);
   for (const [c, x, chemin] of [[0, 'Excel', '/export.xlsx'], [0, 'CSV', '/export.csv'], [1, 'PDF', '/meters/compteur-compteur-principal/report.pdf'], [1, 'Excel', '/meters/compteur-compteur-principal/report.xlsx'], [2, 'PDF', '/power/report.pdf'], [2, 'Excel', '/power/report.xlsx'], [5, 'PDF', '/savings/report.pdf'], [5, 'Excel', '/savings/report.xlsx']]) {
-    a = await prendre(c, x); check(`${chemin}`, a.chemin === chemin && (c === 0 || a.recherche === `?month=${ym}`), a);
+    a = await prendre(c, x); check(`${chemin}`, a.chemin === chemin && (c === 0 || a.recherche === `?month=${ym}${c === 1 && x === 'Excel' ? '&step=60' : ''}`), a);
   }
   a = await prendre(1, 'CSV'); q = new URLSearchParams(a.recherche); check('compteur en CSV : 30 jours entiers', a.chemin.endsWith('/export.csv') && Math.round((q.get('to') - q.get('from')) / 86400000) === 30 && new Date(Number(q.get('from'))).getHours() === 0, a);
+  check('compteur : pas proposés, 1 h d\'office', [...e.$('select[name=pas]').options].map((o) => o.textContent).join('|') === '5 min|10 min|15 min|1 heure|1 jour|À définir…' && q.get('step') === '60', a.recherche);
+  const donnees = async (format) => { const k = e.appels.length; e.cliquer(`texte:Données en ${format}`); await e.jusqua(() => e.appels.slice(k).some((y) => /export/.test(y.chemin))); await attendre(20); return dernier(); };
+  for (const [v, titre] of [['5', '5 min'], ['15', '15 min'], ['1d', '1 jour']]) { e.remplir('select[name=pas]', v); await attendre(10); a = await donnees('Excel'); check(`compteur, ${titre} : Excel au pas choisi`, a.chemin.endsWith('/export.xlsx') && new URLSearchParams(a.recherche).get('step') === v, a); }
+  e.remplir('select[name=pas]', 'libre'); await attendre(20); e.remplir('input[name=nombre]', '2'); e.remplir('select[name=unite]', 'h'); await attendre(20); a = await donnees('CSV');
+  check('pas à définir : 2 heures = 120 minutes', new URLSearchParams(a.recherche).get('step') === '120', a.recherche);
+  e.remplir('select[name=unite]', 'j'); await attendre(20); a = await prendre(1, 'Excel'); check('pas à définir : 2 jours, aussi dans le classeur du mois', a.recherche === `?month=${ym}&step=2d`, a.recherche);
+  e.remplir('select[name=unite]', 'min'); e.remplir('input[name=nombre]', '7'); await attendre(20); const avantRefus = e.appels.length; e.cliquer([...e.$$('.report-card')[1].querySelectorAll('.btn')].find((b) => b.textContent === 'Excel')); await attendre(30);
+  check('pas non multiple de 5 : dit, rien demandé', e.texte().includes('Pas à définir : multiple de 5 minutes') && e.appels.length === avantRefus && [...e.$$('.btn')].filter((b) => b.textContent.startsWith('Données en')).every((b) => b.disabled));
+  e.remplir('select[name=pas]', '15'); await attendre(20); check('pas fin sans mesure de 5 min : expliqué', e.texte().includes('Le détail de 5 min commence à s\'enregistrer') && e.texte().includes('choisissez 10 min, 1 h ou 1 jour'));
   a = await prendre(3, 'PDF'); check('accès en PDF : 30 jours, en POST', a.methode === 'POST' && a.chemin === '/access/export.pdf' && pareil(a.corps, { days: 30 }));
   e.remplir('select[name=jours]', '90'); await attendre(10); a = await prendre(3, 'Excel'); check('accès en Excel : 90 jours', a.chemin === '/access/export.xlsx' && pareil(a.corps, { days: 90 }), a);
   const avant = e.$('select[name=mois]').options[1].value; e.remplir('select[name=mois]', avant); await attendre(10);
@@ -257,9 +266,16 @@ await partie('reports', async () => {
 
   e = await ouvrir({ page: 'reports', api: { ...routes, 'GET /config': { ...cfg, sites }, 'GET /meters': [], 'GET /power/report.pdf': { statut: 400, corps: { error: 'Mois invalide' } } } });
   await e.jusqua(() => e.$('.report-card'));
+  check('sans compteur : pas de bloc de données', !e.$('select[name=pas]'));
   check('sans compteur : dit, boutons inactifs', e.$$('.report-card')[1].textContent.includes('Aucun compteur principal') && [...e.$$('.report-card')[1].querySelectorAll('.btn')].every((b) => b.disabled));
   e.cliquer(e.$$('.report-card')[2].querySelector('.btn')); await e.jusqua(() => e.doc.body.textContent.includes('Mois invalide'));
   check('plusieurs sites : site affiché ; refus dit', e.appel('GET /power/report.pdf').recherche.endsWith('&site=principal') && e.doc.body.textContent.includes('Mois invalide'));
+  e.fermer();
+  const compteurs = releve('/meters').map((m) => ({ ...m, since: Date.now() - 90 * 86400000, fineSince: Date.now() - 2 * 86400000 }));
+  e = await ouvrir({ page: 'reports', api: { ...routes, 'GET /meters': compteurs, 'GET /meters/:id/export.csv': { statut: 409, corps: { error: 'Pas de mesure à ce pas' } } } }); await e.jusqua(() => e.$('select[name=pas]'));
+  check('1 heure : nombre de lignes, aucune réserve', /Au plus 7\d\d lignes?\./.test(e.texte()) && !e.texte().includes('Le détail de 5 min est gardé'));
+  e.remplir('select[name=pas]', '5'); await attendre(20); check('5 min : depuis quand, et quoi choisir avant', e.texte().includes('Le détail de 5 min est gardé depuis le') && e.texte().includes('Pour les mesures plus anciennes'));
+  e.cliquer('texte:Données en CSV'); await e.jusqua(() => e.doc.body.textContent.includes('Pas de mesure à ce pas')); check('refus du serveur affiché', e.texte('#toast').includes('Pas de mesure à ce pas'));
   e.fermer();
   e = await ouvrir({ page: 'reports', moi: compte('manager', { sites: ['local:principal'] }), api: routes }); await e.jusqua(() => e.$('.report-card'));
   check('compte limité : accès et pointage fermés, dit', [3, 4].every((i) => [...e.$$('.report-card')[i].querySelectorAll('.btn')].every((b) => b.disabled)) && e.texte().includes('Fermé à un compte limité'));

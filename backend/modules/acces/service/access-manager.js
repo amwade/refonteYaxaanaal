@@ -235,12 +235,12 @@ class AccessManager {
     const brand = String(b.brand || 'auto');
     const location = String(b.location || '').trim().slice(0, 60);
     let cfg;
-    if (brand === 'zkteco' && via) throw httpError(400, 'Un ZKTeco appelle lui-même la passerelle : il ne passe pas par un boîtier de site');
+    if (brand === 'zkteco' && via) throw httpError(400, 'Ce type de terminal appelle lui-même la passerelle : il ne passe pas par un boîtier de site');
     if (brand === 'zkteco') {
       const sn = String(b.serial || '').trim();
       if (this.config.accessTerminals.some((c) => c.serial === sn && c.brand === 'zkteco')) throw httpError(409, 'Ce terminal est déjà enregistré');
       const det = this.zk.detected.get(sn);
-      if (!det) throw httpError(400, `Aucun terminal ZKTeco de numéro de série « ${sn || '?'} » n'appelle la passerelle. Réglez d'abord son serveur ADMS (adresse de la passerelle, port ${this.port}), puis attendez qu'il apparaisse dans « Terminaux détectés ».`);
+      if (!det) throw httpError(400, `Aucun terminal de numéro de série « ${sn || '?'} » n'appelle la passerelle. Réglez d'abord son serveur ADMS (adresse de la passerelle, port ${this.port}), puis attendez qu'il apparaisse dans « Terminaux détectés ».`);
       cfg = { brand: 'zkteco', host: det.ip, port: null, ...ZkAccess.info(det) };
       Object.assign(this.zk.state(sn), { lastSeen: det.lastSeen, ip: det.ip }); // il vient d'appeler : en ligne dès l'ajout
     } else {
@@ -252,7 +252,7 @@ class AccessManager {
       const username = String(b.username || '').trim() || 'admin', password = String(b.password ?? '');
       if (!password) throw httpError(400, 'Mot de passe du terminal requis');
       const order = brand === 'auto' ? await this.sniff(addr.host, addr.port, via) : DRIVERS[brand] ? [brand] : [];
-      if (!order.length) throw httpError(400, `${addr.host} : terminal non reconnu (ni Hikvision ni Dahua). Pour un ZKTeco, choisissez la marque ZKTeco.`);
+      if (!order.length) throw httpError(400, `${addr.host} : terminal non reconnu. S'il appelle lui-même la passerelle, choisissez le raccordement « Le terminal appelle la passerelle ».`);
       let info = null, found = null;
       for (const br of order) {
         try { info = await DRIVERS[br].probe({ host: addr.host, port: addr.port, username, password, via }); found = br; break; }
@@ -262,10 +262,11 @@ class AccessManager {
           throw httpError(400, e.message);
         }
       }
-      if (!found) throw httpError(400, `${addr.host} : terminal non reconnu (ni Hikvision ni Dahua)`);
+      if (!found) throw httpError(400, `${addr.host} : terminal non reconnu`);
       cfg = { brand: found, host: addr.host, port: addr.port, ...(via ? { via } : {}), username, password, ...info };
     }
-    const name = String(b.name || '').trim().slice(0, 60) || [BRANDS[cfg.brand], cfg.model].filter(Boolean).join(' ') || 'Terminal';
+    let name = String(b.name || '').trim().slice(0, 60);
+    if (!name) { name = 'Terminal'; for (let n = 2; this.terminals.has(slug(name)) || this.isTaken(slug(name)); n++) name = `Terminal ${n}`; }
     let id = slug(name);
     for (let n = 2; this.terminals.has(id) || this.isTaken(id); n++) id = `${slug(name)}-${n}`;
     cfg = { id, name, location, ...cfg, addedAt: Date.now() };
@@ -275,7 +276,7 @@ class AccessManager {
     const t = this.terminals.get(id);
     if (cfg.brand !== 'zkteco' || this.zk.isOnline(cfg.serial)) this.markOnline(t);
     this.logEvent(id, 'added', `Terminal ${name} ajouté au contrôle d'accès`,
-      `${[BRANDS[cfg.brand], cfg.model].filter(Boolean).join(' ')} · ${cfg.host || cfg.serial}`, from);
+      `${cfg.host || cfg.serial}`, from);
     return this.publicTerminal(t);
   }
 
@@ -308,7 +309,7 @@ class AccessManager {
   // seule l'adresse change ; file d'envoi, curseur des passages et pause après un refus de mot de passe restent en place.
   moveAddress(id, { host, port = null }, from) {
     const t = this.term(id), at = (c) => (c.port && c.port !== 80 ? `${c.host}:${c.port}` : c.host), old = at(t.cfg);
-    if (t.cfg.brand === 'zkteco') throw httpError(400, "Un terminal ZKTeco appelle la passerelle : sa nouvelle adresse se confirme dans la liste des terminaux.");
+    if (t.cfg.brand === 'zkteco') throw httpError(400, "Ce terminal appelle la passerelle : sa nouvelle adresse se confirme dans la liste des terminaux.");
     t.cfg.host = host; t.cfg.port = port || null;
     t.driver.http.setAddress(host, port);
     t.fails = 0; t.nextTry = 0; t.retryAt.clear();
@@ -672,7 +673,7 @@ class AccessManager {
       }
     }
     for (const d of this.zk.detected.values()) {
-      if (!d.conflict) out.push({ level: 'info', deviceId: `zk-${d.sn}`, title: `Terminal ZKTeco détecté (${d.sn})`, text: `Il appelle la passerelle depuis ${d.ip} : ajoutez-le dans Contrôle d’accès → Terminaux.`, action: 'access' });
+      if (!d.conflict) out.push({ level: 'info', deviceId: `zk-${d.sn}`, title: `Terminal détecté (${d.sn})`, text: `Il appelle la passerelle depuis ${d.ip} : ajoutez-le dans Contrôle d’accès → Terminaux.`, action: 'access' });
     }
     return out;
   }

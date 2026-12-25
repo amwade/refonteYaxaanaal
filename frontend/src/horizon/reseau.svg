@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 380">
+<defs>
+<linearGradient id="face" x2="0" y2="1"><stop stop-color="#657df6"/><stop offset="1" stop-color="#1c2f75"/></linearGradient>
+<linearGradient id="side" x2=".2" y2="1"><stop stop-color="#343aa5"/><stop offset="1" stop-color="#191c54"/></linearGradient>
+<linearGradient id="top"><stop stop-color="#a8c9ff"/><stop offset="1" stop-color="#7766ff"/></linearGradient>
+<pattern id="grid" width="100" height="50" patternUnits="userSpaceOnUse"><path d="M0 25 50 0 100 25 50 50Z" fill="none" stroke="#9cafff" stroke-opacity=".23"/></pattern>
+<g id="rack">
+<path fill="url(#face)" d="M-99 0 0 49V84L-99 35Z"/><path fill="url(#side)" d="M99 0 0 49V84L99 35Z"/>
+<path fill="url(#top)" stroke="#b3cfff" stroke-width="2" d="M-99 0 0-49 99 0 0 49Z"/>
+<path d="M-80 26 -32 50M-80 32 -48 48" stroke="#b5edff" stroke-width="3" stroke-linecap="round"/>
+<g fill="#72ffed"><circle cx="74" cy="31" r="4"/><circle cx="60" cy="38" r="4"/></g></g>
+<g id="unit"><use href="#rack"/><path d="M-42 0 0-21 42 0 0 21Z" fill="#424aab" stroke="#b7eaff" stroke-width="3"/><path d="M-26 0 0-13 26 0 0 13Z" fill="#8efffa"/></g>
+<g id="point"><circle r="11" fill="#88f1ff" opacity=".2"/><circle r="5" fill="#9afcff"/></g>
+</defs>
+<path d="M0 180 380 0 760 180V380H0Z" fill="url(#grid)"/>
+<g fill="none" stroke="#7fe7ff" stroke-width="2">
+<path d="M0 190 160 270 380 160 600 270 760 190M0 320 145 248 145 166 227 125 380 202 530 127 610 167 610 247 760 322M128 380 380 254 630 380"/>
+<path d="M380 256 380 380M120 160 0 100M640 160 760 100" stroke-dasharray="5 5"/>
+</g>
+<use href="#unit" transform="translate(145 133) scale(.52)"/><use href="#unit" transform="translate(610 133) scale(.52)"/>
+<use href="#rack" x="380" y="171"/><use href="#rack" x="380" y="124"/><use href="#unit" x="380" y="77"/>
+<use href="#unit" transform="translate(160 263) scale(.65)"/><use href="#unit" transform="translate(600 263) scale(.65)"/>
+<use href="#point" x="227" y="125"/><use href="#point" x="530" y="127"/><use href="#point" x="258" y="221"/><use href="#point" x="500" y="220"/><use href="#point" x="380" y="323"/><use href="#point" x="70" y="285"/><use href="#point" x="690" y="287"/>
+</svg>

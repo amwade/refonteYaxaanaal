@@ -1,26 +1,25 @@
-<!-- Profil (fonction profil) : compte, interface, passage à l'autre application, déconnexion -->
+<!-- Mon compte : informations personnelles, mot de passe, déconnexion. Le choix de l'interface est dans la bande du haut, le passage
+     d'une application à l'autre sous la barre du haut. -->
 <script setup>
 import { computed } from 'vue';
 import Bouton from '../ui/Bouton.vue';
 import Fenetre from '../ui/Fenetre.vue';
-import { SUPERVISION } from '../etat/api.js';
-import { compteDistant, droits, seDeconnecter, session } from '../etat/session.js';
+import { seDeconnecter, session } from '../etat/session.js';
 import { fermer, ouvrir, registre } from '../ui/fenetres.js';
-import { INTERFACES, choisirInterface, ui } from './interface.js';
 
 const u = computed(() => session.me);
-const texte = computed(() => (u.value ? `${u.value.name} · ${u.value.roleLabel || 'Compte'}. Choisissez l'interface de ce poste.` : "Supervision en lecture seule. Choisissez l'interface de ce poste, ou connectez-vous."));
+const texte = computed(() => (u.value ? `${u.value.name} · ${u.value.roleLabel || 'Compte'}` : 'Supervision en lecture seule sur ce poste.'));
 const partir = () => { fermer(); seDeconnecter(); };
 </script>
 
 <template>
-  <Fenetre :titre="SUPERVISION ? 'Supervision' : 'Espace client'" :texte="texte">
-    <button v-for="i in INTERFACES" :key="i.id" type="button" class="profile-option" :aria-pressed="ui === i.id" @click="choisirInterface(i.id)"><strong>{{ i.label }}{{ ui === i.id ? ' ✓' : '' }}</strong><small>{{ i.desc }}{{ i.id === 'home' && droits.administrer ? ' · sans le menu Administration' : '' }}</small></button>
-    <button v-if="u && registre['mon-compte']" type="button" class="profile-option" @click="ouvrir('mon-compte')"><strong>Mon compte</strong><small>Mot de passe, adresse e-mail, double authentification</small></button>
-    <a v-if="SUPERVISION && !u" class="profile-option" href="/connexion"><strong>Se connecter</strong><small>Commandes, alertes et réglages selon votre rôle</small></a>
-    <a v-if="SUPERVISION && u" class="profile-option" href="/admin/"><strong>Ouvrir l'espace client</strong><small>Réglages, rapports et maintenance</small></a>
-    <a v-if="!SUPERVISION && !compteDistant" class="profile-option" href="/" target="_blank" rel="noopener"><strong>Ouvrir la supervision</strong><small>Lecture et commandes, sans nom de personne</small></a>
-    <button v-if="u" type="button" class="profile-option" @click="partir"><strong>Se déconnecter</strong><small>{{ u.username }}</small></button>
+  <Fenetre titre="Mon compte" :texte="texte">
+    <template v-if="u && registre['mon-compte']">
+      <button type="button" class="profile-option" @click="ouvrir('mon-compte')"><strong>Mes informations personnelles</strong><small>Nom, adresse e-mail, double authentification</small></button>
+      <button v-if="!u.support" type="button" class="profile-option" @click="ouvrir('mon-compte', { etape: 'passe' })"><strong>Modifier mon mot de passe</strong><small>Vos autres sessions seront fermées</small></button>
+    </template>
+    <a v-if="!u" class="profile-option" href="/connexion"><strong>Se connecter</strong><small>Alertes ici, commandes et réglages dans l’espace client, selon votre rôle</small></a>
+    <button v-else type="button" class="profile-option" @click="partir"><strong>Se déconnecter</strong><small>{{ u.username }}</small></button>
     <template #actions><Bouton @click="fermer">Fermer</Bouton></template>
   </Fenetre>
 </template>
