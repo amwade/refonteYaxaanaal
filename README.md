@@ -185,6 +185,13 @@ Les données sont dans `data/<id>.jsonl` (une ligne par tranche) et exportables 
 
 Tout ce qui se consulte est sur la supervision ; tout ce qui agit (commande, ajout, réglage, export) est dans l'espace client.
 
+- **Jumeaux numériques (déc. 2026)** : la page *Jumeaux numériques* montre une pièce en 3D, avec un repère numéroté par équipement, son état, sa
+  puissance et ses commandes. Une pièce s'ajoute depuis l'écran, par un scan GLB ou un paquet, sans toucher au code. Plans et photos ne sont vus que des
+  comptes autorisés, site par site ; personne ne l'est d'office. Mode d'emploi : [docs/jumeaux-numeriques.md](docs/jumeaux-numeriques.md) ; fonctionnement,
+  déploiement et retour arrière : [docs/refonte/JUMEAUX.md](docs/refonte/JUMEAUX.md).
+- **Protection contre les arrêts (déc. 2026)** : un équipement qui doit rester alimenté (réfrigérateur, serveur) se protège depuis sa fiche. Aucun arrêt
+  groupé, planning, minuterie, scénario, délestage ni commande de la console centrale ne l'éteint plus ; seuls les comptes choisis le peuvent, à la main et
+  avec confirmation. L'interrupteur du mur et le module lui-même ne sont pas bloqués.
 - **Délestage (déc. 2026)** : sur la fiche du compteur général, le bloc *Délestage* coupe des équipements désignés
   (priorité 1 à 3, champ *Délestage* de leur fenêtre *Modifier*) quand la puissance appelée reste au-dessus de 95 % de la
   puissance souscrite pendant 2 minutes, un à la fois, puis les rallume quand elle redescend sous 80 %. Trois modes :
@@ -554,6 +561,9 @@ Champ `site` (facultatif, 400 si inconnu) à l'ajout d'un module, d'une caméra,
 vues `/api/devices`, `/api/cameras`, `/api/sensors`, `/api/alarms`, `/api/access` (terminaux) donnent le `site` de chaque appareil.
 `/api/config` donne `sites` (nom, tarif, calendrier de chacun) et `hosted` (serveur en ligne, § 24). Sur un serveur en ligne,
 les écritures des caméras, alarmes, contrôle d'accès, recherches et modules du réseau local répondent 409.
+
+**Jumeaux numériques** (`/api/twins`) et **protection contre les arrêts** (`/api/devices/:id/guard`) : session exigée à la lecture comme à
+l'écriture, et compte autorisé pour les pièces. Routes, formats et codes de refus : [docs/refonte/CONTRATS.md](docs/refonte/CONTRATS.md), § 12 et 13.
 
 **Liaison entre passerelles** (`/api/lien`, HTTPS seulement, 403 en HTTP) : appelée par les sites, jamais par un navigateur.
 `POST rattacher { code, siteName, version }` → `{ siteId, token }` (5 codes faux en 15 min → 423 pendant 5 min) ; avec le jeton
@@ -1413,7 +1423,8 @@ terminaux avec leurs mots de passe, envoi des alertes avec le jeton du bot et le
 dossier des données : comptes de l'espace client, base des personnes du contrôle d'accès avec photos, empreintes et leur clé
 `cle.bin`, mesures, journal, économies, coupures, plannings, autorité du certificat HTTPS (les téléphones qui l'ont
 installée restent reconnus). Ne sont pas sauvegardés : le certificat du serveur et `go2rtc.json` (refaits au démarrage),
-l'état des sauvegardes, les copies d'avant restauration.
+l'état des sauvegardes, les copies d'avant restauration, **les modèles 3D et les photos des pièces** (`data/jumeaux/`, trop lourds) : garder leurs
+fichiers d'origine. Les fiches et les repères, eux, sont sauvegardés ; importer de nouveau le même fichier remet ce qui manque.
 
 **Chiffrement** : à la première utilisation, l'administrateur choisit une **phrase de sauvegarde** (12 caractères au moins ;
 le bouton *Proposer une phrase* tire 6 mots au hasard). La passerelle crée une paire de clés X25519 ; la clé privée est
@@ -1822,6 +1833,7 @@ la passerelle), puis `npm ci` dans `backend/`.
 | Configuration, appareils, comptes, personnes, scénarios, réglages | PostgreSQL, un schéma par module |
 | Mesures, journal, passages | PostgreSQL |
 | Photos et empreintes (déjà chiffrées) | S3 (MinIO) |
+| Modèles 3D et photos des pièces (non chiffrés, compartiment privé) | S3 (MinIO), fiches dans PostgreSQL |
 | Clé de la biométrie, certificats HTTPS, sauvegardes | fichiers |
 
 - **Premier démarrage** : les fichiers existants sont importés et gardés tels quels. Ensuite la passerelle ne les met plus à
@@ -1899,8 +1911,8 @@ MIT). Le détecteur de plaques repose sur l'architecture YOLOv9, publiée sous G
   donne le premier compte à qui le connaît depuis le réseau local : le garder avec le boîtier jusqu'à la mise en service.
 - Fichiers à protéger : `config.json` (mots de passe des appareils, jeton du bot Telegram, mot de passe SMTP),
   `data/comptes.json` (comptes et clés de la double authentification), `data/mise-en-service.json` (code de mise en service), `data/tls/` (autorité locale et clés HTTPS), `data/acces/` (base des personnes, biométrie
-  chiffrée et sa clé `cle.bin`), et les copies `data/avant-restauration-*/`. La **sauvegarde chiffrée** (§ 18) les contient
-  tous : sans la phrase, le fichier `.yaxsave` est illisible ; gardez la phrase sur papier, hors du PC, et un fichier hors
+  chiffrée et sa clé `cle.bin`), `data/jumeaux/` (plans et photos des pièces, non chiffrés), et les copies `data/avant-restauration-*/`. La **sauvegarde
+  chiffrée** (§ 18) les contient tous, sauf `data/jumeaux/` : sans la phrase, le fichier `.yaxsave` est illisible ; gardez la phrase sur papier, hors du PC, et un fichier hors
   du PC (clé USB, autre ordinateur, Telegram ou e-mail).
 - **Dépôt git** (§ 8) : ni `config.json`, ni `data/`, ni sauvegarde dans le dépôt (`.gitignore`) ; dépôt privé ; la
   passerelle lit le dépôt avec une clé de déploiement **en lecture seule**. Le compte système `yaxaanaal` ne peut que

@@ -92,6 +92,7 @@ Fenêtres appelées d'un groupe à l'autre (noms fixés) :
 | Nom | Contexte | Groupe |
 |---|---|---|
 | `equipement` | `{ id }` fiche | domotique |
+| `protection` | `{ id }` arrêts refusés et comptes autorisés | domotique |
 | `ajouter-equipement` | | domotique |
 | `raccordement` | `{ nom, linkUrl, linkCode, linkCa, linkLocal }` code à coller dans l'outil | domotique |
 | `capteur` | `{ id }` | domotique |
@@ -141,6 +142,10 @@ courbe 24 h, 7 et 30 jours, planning, copie des arrêts, module) avec minuterie 
 mot de passe, priorité de délestage, autres relais, nouvelle adresse de raccordement, page du module, retrait) ; ajout (recherche, boîtier, Internet). Capteurs : liste, fiche
 (courbes, pile, signal, seuils), ajout, retrait. Horaires : tableau des plannings et prochaine action, Nouveau planning ; puis horaires du site (semaine), jours
 fériés (dont ceux du Sénégal), périodes particulières.
+
+**jumeau** (`twins`, rubrique *Jumeaux numériques*, demande de l'utilisateur du 25 déc. 2026). Une seule vue (`Jumeau.vue`) pour toutes les pièces et les deux applications ; une pièce de plus est une
+scène de plus, jamais un composant de plus. Choix du bâtiment et de la pièce, points de vue, rendu, murs, plein écran, photos, repères et fiches ; import, versions, association, positions, comptes
+autorisés. `#twins/<id>` ouvre une pièce ; raccourci *Voir en 3D* depuis les espaces (`blocs/Pieces3D.vue`). `three` ne se charge qu'à l'ouverture d'une pièce. Détail : [JUMEAUX.md](JUMEAUX.md).
 
 **energie** (`energy`, `energy-meter`, `energy-consumption`, `energy-quality`, `energy-load`). Vue d'ensemble de la maquette, plus le compteur prépayé si le site en a un. Compteur :
 puissance souscrite et jauge, maximums, pointe et hors pointe, courbes (24 h, 7 jours, profil par heure), qualité, abonnement, ajout, réglage, retrait. Consommations :

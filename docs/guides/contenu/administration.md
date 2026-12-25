@@ -62,6 +62,14 @@ Si vous remplacez une passerelle existante, choisissez plutôt *Restaurer une sa
 
 ![Ouvrir un accès au support](ad-support|fen)
 
+## Pièces en 3D et photos
+
+Ces images montrent l'intérieur des lieux. Aucun compte ne les voit d'office, pas même le vôtre.
+
+![Les comptes autorisés pour un site](ad-jumeau|fen)
+
+*Jumeaux numériques*, *Comptes autorisés* : cochez les personnes concernées. L'accès support ne peut pas être autorisé. Dans *Accès depuis Internet*, la ligne *Plans et photos des pièces* réserve ces images au réseau du site.
+
 # Ajouter le matériel
 
 ## Un équipement
@@ -78,6 +86,12 @@ Si vous remplacez une passerelle existante, choisissez plutôt *Restaurer une sa
 Pour un module sans passerelle sur place, choisissez le protocole *WebSocket · par Internet*. Un code de raccordement s'affiche une seule fois ; il se colle dans l'outil de raccordement, sur un ordinateur branché au réseau du site.
 
 Pour protéger un équipement sensible, posez un *Code de commande* dans *Modifier*. Il est demandé à tous, administrateurs compris. Les arrêts automatiques ne le demandent pas.
+
+## Protéger un équipement contre les arrêts
+
+Pour un réfrigérateur ou un serveur : fiche de l'équipement, *Protection contre les arrêts*, *Protéger*. Aucun arrêt groupé, planning, minuterie, scénario ni délestage ne peut plus l'éteindre. Cochez les comptes qui gardent le droit de l'éteindre à la main, avec confirmation.
+
+> L'interrupteur du mur et le module lui-même ne sont pas bloqués.
 
 ## Le compteur principal
 
@@ -149,6 +163,8 @@ Un destinataire de *Second niveau* reçoit seulement les alertes que personne n'
 3. *Sauvegarder maintenant*, puis téléchargez le fichier et gardez-en une copie ailleurs.
 
 !> Personne ne peut retrouver une phrase perdue, pas même le support. Les sauvegardes deviennent alors illisibles.
+
+Les modèles 3D et les photos des pièces ne sont pas dans la sauvegarde : gardez leurs fichiers d'origine.
 
 Pour restaurer : *Restaurer*, le fichier, la phrase, puis *Vérifier la sauvegarde*. Un résumé s'affiche avant de confirmer. La restauration remplace tout le contenu de la passerelle et la redémarre.
 

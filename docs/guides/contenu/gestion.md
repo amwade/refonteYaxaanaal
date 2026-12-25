@@ -48,6 +48,24 @@ L'objectif mensuel, en kWh, déclenche une alerte à 80 % et une autre au dépas
 
 En tête des rapports PDF et Excel figurent le logo du client à gauche, le logo de Yaxaanaal à droite, et au centre le nom du site, l'*ID client*, l'adresse et le téléphone. Un champ laissé vide n'est pas affiché. L'*ID client* est votre référence pour ce client : numéro de contrat ou de dossier, 30 signes au plus.
 
+# Mettre une pièce en 3D
+
+Menu *Jumeaux numériques*. Un administrateur doit d'abord autoriser votre compte.
+
+1. *Importer une pièce*, puis choisissez le paquet de l'installateur (`.yaxjumeau.json`) ou un scan en un seul fichier GLB. Le fichier est contrôlé et montré avant l'import.
+2. Vérifiez le nom, le bâtiment et la pièce : seuls les équipements rangés dans cette pièce pourront être associés.
+3. *Importer en brouillon*. *Annuler l'import* reste possible avant la publication.
+4. Choisissez un repère, puis *Associer un équipement* : le module, son canal, et des capteurs s'il y en a.
+5. Contrôlez la vue, puis *Publier*. Les opérateurs autorisés et la supervision voient alors la pièce.
+
+![Choisir le module d'un repère](ge-jumeau|fen)
+
+- *Modifier les repères* ajoute ou déplace un repère : touchez la surface voulue, puis *Enregistrer la position*.
+- *Gérer la pièce* garde jusqu'à cinq versions. Publier une version plus ancienne revient en arrière.
+- Le repère d'un réfrigérateur protège son module contre les arrêts, dès l'association.
+
+!> Les modèles 3D et les photos ne sont pas dans la sauvegarde de la passerelle. Gardez le fichier d'origine : importé de nouveau, il remet ce qui manque.
+
 # Suivre les coûts et les économies
 
 ## Abonnement Senelec

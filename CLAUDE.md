@@ -27,6 +27,12 @@ de déploiement ni d'envoi vers l'ancien dépôt sans son accord.
 - **Données du compteur au pas choisi (24 déc. 2026)** : 5, 10, 15 min, 1 h, 1 jour ou à définir (`compteur-export.js`, `ChoixCompteur.vue`). Les tranches de 5 min (`<id>.5min.jsonl`) ne servent
   qu'aux exports ; maximum, dépassements, factures et rapport du mois restent sur 10 min.
 - **En-tête des rapports (24 déc. 2026)** : logo du client à gauche, Yaxaanaal à droite, nom, ID client (`clientId`), adresse et téléphone au centre, en PDF comme en Excel. Ces champs ne vont jamais à la supervision.
+- **Jumeaux numériques (25 déc. 2026)**, demande de l'utilisateur (dossier `Yaxaanaal_Jumeaux_Claude_Code/`, **ignoré par git, à ne jamais enregistrer** : scans, photos et plans de son
+  domicile), rubrique de menu à part (`pages/jumeau/`, `modules/jumeau/`, `/api/twins`, `three`). Technique, déploiement et retour arrière `docs/refonte/JUMEAUX.md`, contrats § 12, mode
+  d'emploi `docs/jumeaux-numeriques.md`. Règles : accès aux pièces par compte et par site (`interieurs`, `app.interiorAccess`), jamais d'office ni au support ; seule la copie contrôlée d'un GLB est
+  servie ; une nouvelle pièce s'ajoute par import, jamais par du code propre à une pièce ; essais sur la pièce de synthèse `tests/outils/piece.mjs` ; modèles et photos hors sauvegarde.
+  **Protection contre les arrêts** : `cfg.guard`, `energie/service/protection.js` ; tout nouveau chemin qui éteint un relais doit la vérifier (contrats § 13). Non vérifié : vrais modules, vrai
+  téléphone, Safari, Firefox, serveur en ligne.
 - **Guides par profil** : `docs/guides/` (`node docs/guides/generer.mjs`), à tenir à jour avec l'écran.
 - **État (23 déc. 2026)** : lots 0 à 8 faits. La passerelle ne sert que `frontend/dist/` (503 sinon), il n'y a plus de `?v8=1` ni de repli.
   Écrans dans `frontend/src/{entrees,coque,ui,blocs,etat,pages,styles,console}` ; `commun/outils.js` et `commun/live.js` sont les seuls

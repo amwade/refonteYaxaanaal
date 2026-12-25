@@ -15,6 +15,7 @@ En haut, le bandeau noir donne le choix de la présentation (*Connect Home*, *Ne
 | *Tableau de bord* | Puissance du moment, énergie du jour, état de l'alarme, liste des équipements, bilan du jour et du mois |
 | *Sites et espaces* | Les pièces du site et leurs équipements |
 | *Domotique* | L'état de chaque équipement et de son interrupteur, la température, l'humidité et les mouvements des capteurs |
+| *Jumeaux numériques* | Les pièces publiées, en 3D, sans commande. Seulement après connexion d'un compte autorisé |
 | *Énergie* | Compteur principal, consommations, qualité électrique, groupe électrogène |
 | *Sécurité* | Images des caméras, état des zones d'alarme, état des portes |
 
@@ -53,7 +54,7 @@ Le menu passe en bas de l'écran. Faites-le glisser vers la gauche pour voir les
 - Sans connexion, aucune alerte et aucun journal.
 - Aucun réglage, aucun rapport à télécharger.
 
-Si vous avez un compte, *Se connecter* ajoute les alertes et le journal. Pour commander un équipement, choisissez *Ouvrir l'espace client* : toutes les fonctions de votre rôle y sont. Pensez à vous déconnecter d'un écran placé dans un lieu de passage.
+Si vous avez un compte, *Se connecter* ajoute les alertes, le journal et, si votre compte y est autorisé, les pièces en 3D. Pour commander un équipement, choisissez *Ouvrir l'espace client* : toutes les fonctions de votre rôle y sont. Pensez à vous déconnecter d'un écran placé dans un lieu de passage.
 
 # En cas de problème
 

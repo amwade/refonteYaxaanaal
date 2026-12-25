@@ -4,14 +4,14 @@
 import { execFile } from 'node:child_process'; import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os'; import { dirname, join } from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const ici = dirname(fileURLToPath(import.meta.url)), VERSION = '24 décembre 2026';
+const ici = dirname(fileURLToPath(import.meta.url)), VERSION = '25 décembre 2026';
 // Une ligne « @admin … » ne sort que dans le guide de l'administrateur, « @autres … » que dans les autres
 const lire = (n, admin) => readFileSync(join(ici, 'contenu', `${n}.md`), 'utf8').split('\n').filter((l) => !l.startsWith(admin ? '@autres ' : '@admin ')).map((l) => l.replace(/^@(admin|autres) /, '')).join('\n');
 const PROBLEMES = '# En cas de problème\n\n';
 const DROITS = {
-  operateur: [['Consulter le site, les caméras, les passages et les alertes', 'oui'], ['Allumer, éteindre, programmer un arrêt', 'oui'], ['Armer, désarmer, contourner une zone', 'oui, avec le code de la centrale'], ['Ouvrir une porte', 'oui'], ['Régler les horaires, les règles, les personnes ; télécharger les rapports', 'non, gestionnaire'], ['Ajouter du matériel, gérer les comptes, sauvegarder', 'non, administrateur']],
-  gestionnaire: [["Tout ce que fait l'opérateur", 'oui'], ['Horaires, plannings, tarif, objectif du site', 'oui'], ['Scènes, règles, anomalies, délestage', 'oui'], ["Personnes du contrôle d'accès et pointage", 'oui'], ['Rapports, exports, factures, recharges', 'oui'], ['Ajouter ou retirer du matériel, comptes, destinataires, sauvegarde', 'non, administrateur']],
-  administrateur: [["Tout ce que font l'opérateur et le gestionnaire", 'oui'], ['Ajouter et retirer sites, modules, caméras, centrales, terminaux', 'oui'], ['Comptes, rôles, accès depuis Internet, accès support', 'oui'], ['Destinataires des alertes, Telegram, e-mail', 'oui'], ['Sauvegarde, restauration, HTTPS, diagnostic', 'oui'], ["Clients, abonnements et factures de l'éditeur", "non, console de l'éditeur"]]
+  operateur: [['Consulter le site, les caméras, les passages et les alertes', 'oui'], ['Allumer, éteindre, programmer un arrêt', 'oui'], ['Armer, désarmer, contourner une zone', 'oui, avec le code de la centrale'], ['Ouvrir une porte', 'oui'], ['Voir les pièces en 3D', "oui, si l'administrateur autorise le compte"], ['Régler les horaires, les règles, les personnes ; télécharger les rapports', 'non, gestionnaire'], ['Ajouter du matériel, gérer les comptes, sauvegarder', 'non, administrateur']],
+  gestionnaire: [["Tout ce que fait l'opérateur", 'oui'], ['Horaires, plannings, tarif, objectif du site', 'oui'], ['Scènes, règles, anomalies, délestage', 'oui'], ["Personnes du contrôle d'accès et pointage", 'oui'], ['Rapports, exports, factures, recharges', 'oui'], ['Importer une pièce en 3D, associer ses équipements, publier', "oui, si l'administrateur autorise le compte"], ['Ajouter ou retirer du matériel, comptes, destinataires, sauvegarde', 'non, administrateur']],
+  administrateur: [["Tout ce que font l'opérateur et le gestionnaire", 'oui'], ['Ajouter et retirer sites, modules, caméras, centrales, terminaux', 'oui'], ['Comptes, rôles, accès depuis Internet, accès support', 'oui'], ['Comptes autorisés à voir les pièces en 3D, protection contre les arrêts', 'oui'], ['Destinataires des alertes, Telegram, e-mail', 'oui'], ['Sauvegarde, restauration, HTTPS, diagnostic', 'oui'], ["Clients, abonnements et factures de l'éditeur", "non, console de l'éditeur"]]
 };
 const GUIDES = [
   { id: '1-supervision', titre: 'Supervision', profil: 'Personne sans compte', pour: "Pour toute personne qui consulte l'état du site sur un écran, sans compte.", parties: ['supervision'] },

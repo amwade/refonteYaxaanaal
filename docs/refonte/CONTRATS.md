@@ -200,3 +200,55 @@ Modules avec `light:N` (variateur) ou `cover:N` (volet). Ajout par `POST /api/de
 - `POST /api/auth/name { name, current }` (session, tous les rôles) : nom et prénom du compte connecté, 60 caractères au plus, mot de passe
   actuel exigé (403 sinon). Refusé à l'accès support, et le nom « Support fournisseur » est réservé. L'identifiant ne change pas. Réponse : la
   fiche du compte, comme `POST /api/auth/email`. Journal de type `account` (privé) : ancien nom → nouveau.
+
+## 12. Jumeaux numériques
+
+`/api/twins` : session et autorisation du compte pour le site exigées à chaque lecture (`interieurs`), sinon 401 ou 403. Écriture : gestionnaire
+autorisé, jamais avec `vue=supervision`. Une écriture rend la fiche (`GET /api/twins/:id`).
+
+- `GET /api/twins?site=` → `{ items: [{ id, site, name, building, rooms, cover, scan, updatedAt, marks }], access: { "<site>": null | "grant" | "internet" } }`.
+  Gestionnaire : `photos`, `published`, `current`, `archived`, `toLink` en plus. Les autres ne reçoivent que les pièces publiées.
+- `POST /api/twins?site=&name=&building=&rooms=<JSON>&scan=` (corps : GLB) → 201 ; `POST /api/twins/package?site=&name=&building=&rooms=&twin=` (corps : paquet) →
+  `{ already, restored, report, twin }`. Avec `check=1` : contrôle seul, rien n'est écrit ; `existing.lost` compte les fichiers absents. Déjà importé sur ce site : 200, `already: true`,
+  `restored` fichiers remis en place.
+- `:id` : `POST { name, building, rooms, scan }`, `DELETE`, `POST undo`, `POST publish { v | null }`, `POST version { v }`, `POST archive { archived }`, `DELETE versions/:v`, `POST floor { correct }`.
+- `GET :id/model?v=&source=1`, `GET :id/furnished?v=`, `GET :id/package` ; `POST :id/model?scan=` (nouveau scan, en brouillon). Fichier absent : 410.
+- `POST :id/photos { title, image, thumb }`, `GET :id/photos/:p[/thumb]`, `DELETE :id/photos/:p`.
+- `POST :id/marks { version, label, xyz, deviceId? }`, `POST :id/marks/:m { version, rev, xyz | reset | confirm, label, deviceId, sensors }`, `DELETE :id/marks/:m`. `version` ou `rev` dépassé :
+  409, `conflict: true`. Équipement d'un autre site ou d'une autre pièce, ou déjà associé : 409.
+- `GET :id/marks/export`, `POST :id/marks/import { version, data, links? }` (sans `links` : contrôle seul). `POST :id/views { version, name, view }`, `DELETE :id/views/:v`.
+- `POST /api/auth/accounts/:u/interiors { sites }` (administrateur) : sites dont ce compte voit les pièces ; `interieurs` dans `GET /api/auth/me` et `accounts`. Module `interieurs` ajouté à
+  `/api/internet-access` et aux exceptions d'un compte.
+- Journal de type `admin` (privé), `deviceId` `jumeaux`.
+
+État d'un repère : `ok`, `free` (à associer), `check` (nouveau scan, position à contrôler), `missing` (équipement retiré), `site`, `room` (rangé ailleurs) ; `gone` remplace les trois derniers pour un
+compte qui n'est pas gestionnaire.
+
+**Scène** (`yaxaanaal-scene`, version 1), repère local, mètres, Y vertical :
+
+```json
+{ "format": "yaxaanaal-scene", "version": 1, "unit": "m", "axis": "Y-up", "frame": { "origin": [0, 0, 0], "yaw": 0 }, "floor": "sol",
+  "groups": [{ "id": "mur-nord", "structure": true, "wall": true, "cut": { "views": ["plan"], "facing": [[[0, 1, 0.05]]] } }, { "id": "cadres", "with": "mur-nord" }],
+  "views": [{ "id": "ensemble", "label": "Ensemble", "yaw": -0.7, "pitch": 0.85, "target": [0, 1, 0], "width": 8, "height": 6, "photo": "p0" }],
+  "marks": [{ "id": "lampe", "label": "Lampe", "role": "lamp", "at": [1, 2.4, 0], "view": "ensemble" }],
+  "states": [{ "node": "abat-jour", "group": "lampes", "mark": "lampe", "on": "#fff2c8", "off": "#d8d2c4" }],
+  "light": { "ambient": 1, "axes": [], "sources": [{ "at": [1, 0], "gain": 0.4, "fall": 0.2, "mark": "lampe" }], "bands": [] },
+  "scanWalls": { "mur-nord": [3] }, "contacts": [{ "at": [0, 0], "half": [0.4, 0.4], "gain": 0.3, "fall": 8 }] }
+```
+
+- `groups` : un élément du modèle aménagé par nom. `cut.views` : vues où il est retiré. `cut.facing` : retiré quand, pour un des ensembles de `[x, z, seuil]`, `x·sin(yaw) + z·cos(yaw) > seuil` partout.
+  `with` : suit un autre groupe ; `instead` : visible seulement quand l'autre est retiré ; `flat: false` : absent des vues de dessus.
+- `role` : `lamp`, `fridge`, `water`, `tv` ou `other`. `scanWalls` : éléments du scan d'origine qui suivent les mêmes règles de coupe.
+- Limites : 200 groupes, 16 vues, 24 repères, 32 éléments allumés, 8 sources, 40 ombres. Un champ non prévu ne passe pas.
+
+**Paquet** (`yaxaanaal-jumeau`, version 1, 64 Mo, `.yaxjumeau.json`) : `{ format, version, twin: { name }, scan: { ref, glb }, furnished, scene, photos: [{ id: "p0", title, image, thumb }] }`, fichiers en
+base64. `furnished` et `scene` vont ensemble, ou manquent tous les deux. Aucun équipement ni capteur n'y figure.
+
+## 13. Protection contre les arrêts
+
+- `GET /api/devices/:id/guard` (session) → `{ on, mine }` ; administrateur : `allow` et `accounts` en plus. `mine` : ce compte peut éteindre l'équipement.
+- `POST /api/devices/:id/guard { on, allow }` (administrateur). Fiche d'un équipement : `guarded`.
+- `POST /api/devices/:id/switch { on: false, confirm }` : équipement protégé, 403 `reason: guard` si le compte n'est pas autorisé, 409 `reason: confirm` sans `confirm: true`. Une demande sans `on` est
+  traitée comme un arrêt. L'allumage ne change pas.
+- 409 `reason: guard` : minuterie, planning, arrêt quotidien, délestage, redémarrage échelonné. Scénario et scène : équipement laissé en marche et nommé dans le résultat, sans échec.
+- Associer le repère d'un réfrigérateur pose la protection. 409 avec la raison si une minuterie ou un redémarrage échelonné est en place.

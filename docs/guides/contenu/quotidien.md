@@ -31,6 +31,20 @@ La fiche montre aussi les mesures du moment, l'historique sur 6 heures, 24 heure
 2. Vérifiez la liste. Seuls les éclairages et les climatiseurs en marche sont cochés d'office.
 3. Confirmez avec le bouton rouge, qui rappelle le nombre d'équipements.
 
+# Voir une pièce en 3D
+
+Menu *Jumeaux numériques*, si l'administrateur a autorisé votre compte.
+
+![Une pièce en 3D et ses équipements](op-jumeau)
+
+- Un repère numéroté marque la place de chaque équipement. Touchez-le pour ouvrir sa fiche.
+- Choisissez un équipement dans la liste : la vue se recadre sur lui.
+- Faites glisser pour tourner autour de la pièce ; deux doigts ou la molette pour agrandir.
+- *Comparer à la photo* affiche un cliché de la pièce à côté de la vue, s'il y en a un.
+- *Tout éteindre…* ne concerne que les équipements de cette pièce. Vérifiez la liste avant de confirmer.
+
+Un équipement protégé, comme un réfrigérateur, reste en marche. Pour l'éteindre, il faut un compte autorisé pour cet équipement et une confirmation.
+
 # Suivre l'énergie
 
 Menu *Énergie*.

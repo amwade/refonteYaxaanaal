@@ -162,7 +162,18 @@ Quatre demandes de l'utilisateur.
   (2 échecs sans la correction).
 - Retour arrière : revenir à `c032bec` ; l'ancien code ignore `ph`, `clientId` et les fichiers `.5min.jsonl`.
 
+## Jumeaux numériques et protection contre les arrêts (25 déc. 2026)
+Demande de l'utilisateur, dans une rubrique de menu à part. Branche `feat/jumeaux-numeriques`, à partir de `932e118`. Rien n'est déployé.
+- Page *Jumeaux numériques* (espace client et supervision) : pièces en 3D, équipements associés par repère, import d'un scan GLB ou d'un paquet, brouillon et versions,
+  repères modifiables, photos, export et import. Repli en plan 2D sans 3D. Droits par compte et par site.
+- *Protection contre les arrêts* d'un équipement, posée d'office au repère d'un réfrigérateur.
+- Guide [../jumeaux-numeriques.md](../jumeaux-numeriques.md), technique, déploiement et retour arrière [JUMEAUX.md](JUMEAUX.md), contrats § 12 et 13. Guides par profil mis à jour.
+- Écart au cahier des charges : rubrique à part et non sous *Domotique* (choix de l'utilisateur) ; pas de mode de démonstration dans le produit, les essais passent par le banc.
+- Dépendance ajoutée au front : `three` 0.188, chargée à l'ouverture d'une pièce.
+- Trouvé en chemin : `backend/demarrer.js` ne réinstallait les paquets du front que si `vite` manquait ; il compare maintenant avec `package.json`.
+
 ## Non vérifié
+- Jumeaux numériques : vrais modules, vrai téléphone, Safari et Firefox, serveur en ligne, petit boîtier. Protection contre les arrêts : simulateurs seulement.
 - Rapports : Excel lui-même, impression, vrai logo d'un client. Détail par phase : un vrai compteur, monophasé ou triphasé.
 - Pages de connexion : vrai téléphone et clavier virtuel, Safari, Firefox, envoi réel du code par e-mail.
 - Vrai matériel (modules, compteur, caméras, centrale, terminaux), vrai téléphone, Safari et Firefox, lecteur d'écran.

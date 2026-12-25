@@ -31,6 +31,8 @@ Scènes rapides, scénario à une heure, interventions, diagnostic à la demande
 monophasé, production solaire, intensité et volets, ville et type du site, interface par défaut, relevé d'usage, console de l'éditeur
 (application à part). Contrats : [CONTRATS.md](CONTRATS.md) et [CONSOLE_SAAS.md](CONSOLE_SAAS.md).
 
+Depuis, à la demande de l'utilisateur (25 déc. 2026) : jumeaux numériques et protection d'un équipement contre les arrêts ([JUMEAUX.md](JUMEAUX.md)).
+
 ## En attente ou partiel
 
 | Sujet | État |
@@ -45,7 +47,8 @@ monophasé, production solaire, intensité et volets, ville et type du site, int
 
 ## Contrats
 La référence `backend/tests/contrat/reference.json` n'a pas été régénérée. L'essai `contrat.mjs` accepte les seuls champs ajoutés
-exprès : `ui`, `sites[].city|kind|kindLabel`, `options.kinds.time`, et sur les équipements `control`, `level`, `cover`. Les textes de
+exprès : `ui`, `sites[].city|kind|kindLabel`, `options.kinds.time`, et sur les équipements `control`, `level`, `cover`, `guarded` ;
+`interieurs` sur les comptes et dans l'accès depuis Internet. Les textes de
 certains messages ont changé (« espace client », noms des menus).
 
 ## Validations matérielles restantes

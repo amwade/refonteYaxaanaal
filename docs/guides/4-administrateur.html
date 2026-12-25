@@ -12,16 +12,17 @@
 <p class="marque">Yaxaanaal · Guide d'utilisation</p>
 <h1>Administrateur</h1>
 <p class="pour">Pour la personne responsable de la plateforme chez le client : matériel, comptes, alertes et sauvegardes.</p>
-<p class="ref">Profil : Compte Administrateur<br>Version de la plateforme décrite : 24 décembre 2026<br>Les captures montrent un site fictif, avec des appareils simulés.</p>
+<p class="ref">Profil : Compte Administrateur<br>Version de la plateforme décrite : 25 décembre 2026<br>Les captures montrent un site fictif, avec des appareils simulés.</p>
 </header>
 <nav class="sommaire"><h2 class="hors">Sommaire</h2>
-<ol><li><a href="#c1">Se connecter</a></li><li><a href="#c2">Se repérer à l'écran</a></li><li><a href="#c3">Trouver les réglages d'administration</a></li><li><a href="#c4">Gérer les comptes</a></li><li><a href="#c5">Ajouter le matériel</a></li><li><a href="#c6">Envoyer les alertes</a></li><li><a href="#c7">Sauvegarder et restaurer</a></li><li><a href="#c8">Entretenir la plateforme</a></li><li><a href="#c9">Commander les équipements</a></li><li><a href="#c10">Suivre l'énergie</a></li><li><a href="#c11">Surveiller les caméras</a></li><li><a href="#c12">Armer et désarmer l'alarme</a></li><li><a href="#c13">Ouvrir une porte et suivre les passages</a></li><li><a href="#c14">Traiter les alertes</a></li><li><a href="#c15">Régler les horaires et les plannings</a></li><li><a href="#c16">Tenir à jour les équipements et le site</a></li><li><a href="#c17">Suivre les coûts et les économies</a></li><li><a href="#c18">Automatiser</a></li><li><a href="#c19">Gérer les personnes et le pointage</a></li><li><a href="#c20">Produire les rapports</a></li><li><a href="#c21">En cas de problème</a></li></ol>
+<ol><li><a href="#c1">Se connecter</a></li><li><a href="#c2">Se repérer à l'écran</a></li><li><a href="#c3">Trouver les réglages d'administration</a></li><li><a href="#c4">Gérer les comptes</a></li><li><a href="#c5">Ajouter le matériel</a></li><li><a href="#c6">Envoyer les alertes</a></li><li><a href="#c7">Sauvegarder et restaurer</a></li><li><a href="#c8">Entretenir la plateforme</a></li><li><a href="#c9">Commander les équipements</a></li><li><a href="#c10">Voir une pièce en 3D</a></li><li><a href="#c11">Suivre l'énergie</a></li><li><a href="#c12">Surveiller les caméras</a></li><li><a href="#c13">Armer et désarmer l'alarme</a></li><li><a href="#c14">Ouvrir une porte et suivre les passages</a></li><li><a href="#c15">Traiter les alertes</a></li><li><a href="#c16">Régler les horaires et les plannings</a></li><li><a href="#c17">Tenir à jour les équipements et le site</a></li><li><a href="#c18">Mettre une pièce en 3D</a></li><li><a href="#c19">Suivre les coûts et les économies</a></li><li><a href="#c20">Automatiser</a></li><li><a href="#c21">Gérer les personnes et le pointage</a></li><li><a href="#c22">Produire les rapports</a></li><li><a href="#c23">En cas de problème</a></li></ol>
 <h2 class="hors">Ce que permet votre rôle</h2>
 <table>
 <thead><tr><th>Action</th><th>Votre rôle</th></tr></thead>
 <tr><td>Tout ce que font l'opérateur et le gestionnaire</td><td>oui</td></tr>
 <tr><td>Ajouter et retirer sites, modules, caméras, centrales, terminaux</td><td>oui</td></tr>
 <tr><td>Comptes, rôles, accès depuis Internet, accès support</td><td>oui</td></tr>
+<tr><td>Comptes autorisés à voir les pièces en 3D, protection contre les arrêts</td><td>oui</td></tr>
 <tr><td>Destinataires des alertes, Telegram, e-mail</td><td>oui</td></tr>
 <tr><td>Sauvegarde, restauration, HTTPS, diagnostic</td><td>oui</td></tr>
 <tr><td>Clients, abonnements et factures de l'éditeur</td><td>non, console de l'éditeur</td></tr>
@@ -140,6 +141,10 @@
 <li><i>Accès support</i> : ouvre un compte temporaire, de 1 à 7 jours, pour le fournisseur. Son mot de passe n'est affiché qu'une fois. Fermez l'accès dès la fin de l'intervention.</li>
 </ul>
 <figure class="fen"><div><img src="img/ad-support.jpg" alt="Ouvrir un accès au support"></div><figcaption>Ouvrir un accès au support</figcaption></figure>
+<h3>Pièces en 3D et photos</h3>
+<p>Ces images montrent l'intérieur des lieux. Aucun compte ne les voit d'office, pas même le vôtre.</p>
+<figure class="fen"><div><img src="img/ad-jumeau.jpg" alt="Les comptes autorisés pour un site"></div><figcaption>Les comptes autorisés pour un site</figcaption></figure>
+<p><i>Jumeaux numériques</i>, <i>Comptes autorisés</i> : cochez les personnes concernées. L'accès support ne peut pas être autorisé. Dans <i>Accès depuis Internet</i>, la ligne <i>Plans et photos des pièces</i> réserve ces images au réseau du site.</p>
 <h2 id="c5">5. Ajouter le matériel</h2>
 <h3>Un équipement</h3>
 <p><i>Domotique</i>, <i>Équipements</i>, puis <i>Ajouter un appareil</i>.</p>
@@ -152,6 +157,9 @@
 </ol>
 <p>Pour un module sans passerelle sur place, choisissez le protocole <i>WebSocket · par Internet</i>. Un code de raccordement s'affiche une seule fois ; il se colle dans l'outil de raccordement, sur un ordinateur branché au réseau du site.</p>
 <p>Pour protéger un équipement sensible, posez un <i>Code de commande</i> dans <i>Modifier</i>. Il est demandé à tous, administrateurs compris. Les arrêts automatiques ne le demandent pas.</p>
+<h3>Protéger un équipement contre les arrêts</h3>
+<p>Pour un réfrigérateur ou un serveur : fiche de l'équipement, <i>Protection contre les arrêts</i>, <i>Protéger</i>. Aucun arrêt groupé, planning, minuterie, scénario ni délestage ne peut plus l'éteindre. Cochez les comptes qui gardent le droit de l'éteindre à la main, avec confirmation.</p>
+<p class="note">L'interrupteur du mur et le module lui-même ne sont pas bloqués.</p>
 <h3>Le compteur principal</h3>
 <p><i>Énergie</i>, <i>Compteur principal</i>, puis <i>Ajouter le compteur</i>. Un seul par site. Pour changer un réglage ensuite : <i>Configurer</i>.</p>
 <p>Choisissez le <i>Type de compteur</i> d'après l'arrivée électrique du site :</p>
@@ -203,6 +211,7 @@
 <li><i>Sauvegarder maintenant</i>, puis téléchargez le fichier et gardez-en une copie ailleurs.</li>
 </ol>
 <p class="limite"><b>Attention.</b> Personne ne peut retrouver une phrase perdue, pas même le support. Les sauvegardes deviennent alors illisibles.</p>
+<p>Les modèles 3D et les photos des pièces ne sont pas dans la sauvegarde : gardez leurs fichiers d'origine.</p>
 <p>Pour restaurer : <i>Restaurer</i>, le fichier, la phrase, puis <i>Vérifier la sauvegarde</i>. Un résumé s'affiche avant de confirmer. La restauration remplace tout le contenu de la passerelle et la redémarre.</p>
 <h2 id="c8">8. Entretenir la plateforme</h2>
 <h3>Diagnostic</h3>
@@ -249,7 +258,18 @@
 <li>Vérifiez la liste. Seuls les éclairages et les climatiseurs en marche sont cochés d'office.</li>
 <li>Confirmez avec le bouton rouge, qui rappelle le nombre d'équipements.</li>
 </ol>
-<h2 id="c10">10. Suivre l'énergie</h2>
+<h2 id="c10">10. Voir une pièce en 3D</h2>
+<p>Menu <i>Jumeaux numériques</i>, si l'administrateur a autorisé votre compte.</p>
+<figure class=""><div><img src="img/op-jumeau.jpg" alt="Une pièce en 3D et ses équipements"></div><figcaption>Une pièce en 3D et ses équipements</figcaption></figure>
+<ul>
+<li>Un repère numéroté marque la place de chaque équipement. Touchez-le pour ouvrir sa fiche.</li>
+<li>Choisissez un équipement dans la liste : la vue se recadre sur lui.</li>
+<li>Faites glisser pour tourner autour de la pièce ; deux doigts ou la molette pour agrandir.</li>
+<li><i>Comparer à la photo</i> affiche un cliché de la pièce à côté de la vue, s'il y en a un.</li>
+<li><i>Tout éteindre…</i> ne concerne que les équipements de cette pièce. Vérifiez la liste avant de confirmer.</li>
+</ul>
+<p>Un équipement protégé, comme un réfrigérateur, reste en marche. Pour l'éteindre, il faut un compte autorisé pour cet équipement et une confirmation.</p>
+<h2 id="c11">11. Suivre l'énergie</h2>
 <p>Menu <i>Énergie</i>.</p>
 <ul>
 <li><i>Vue d'ensemble</i> : puissance du moment, énergie et coût estimé du jour.</li>
@@ -263,7 +283,7 @@
 <p>Plus bas, les courbes couvrent 24 heures ou 7 jours : <i>Puissance</i>, <i>Tension</i> et <i>Courant</i>. Sur un compteur triphasé, <i>Puissance par phase</i> trace L1, L2 et L3 séparément ; un tableau donne la moyenne, le minimum et le maximum de chaque phase.</p>
 <figure class=""><div><img src="img/op-phases.jpg" alt="La puissance de chaque phase sur 24 heures"></div><figcaption>La puissance de chaque phase sur 24 heures</figcaption></figure>
 <p class="note">Le compteur principal mesure tout le site. Les équipements suivis en font partie : leurs chiffres ne s'y ajoutent pas. Les montants sont des estimations ; seul le compteur de la Senelec fait foi.</p>
-<h2 id="c11">11. Surveiller les caméras</h2>
+<h2 id="c12">12. Surveiller les caméras</h2>
 <p>Menu <i>Sécurité</i>, section <i>Vidéosurveillance</i>.</p>
 <figure class=""><div><img src="img/op-cameras.jpg" alt="Les caméras du site"></div><figcaption>Les caméras du site</figcaption></figure>
 <ul>
@@ -271,7 +291,7 @@
 <li><i>Mur de caméras</i> : plusieurs caméras sur un écran, sans commande.</li>
 <li><i>Détails</i> : la caméra en grand, ses sorties relais et <i>Contrôler</i> pour l'orienter, si elle le permet.</li>
 </ul>
-<h2 id="c12">12. Armer et désarmer l'alarme</h2>
+<h2 id="c13">13. Armer et désarmer l'alarme</h2>
 <p>Menu <i>Sécurité</i>, section <i>Alarme intrusion</i>. Il faut le <b>code de commande</b> de la centrale, de 4 à 8 chiffres.</p>
 <figure class=""><div><img src="img/op-alarme.jpg" alt="L'état de la centrale et de ses zones"></div><figcaption>L'état de la centrale et de ses zones</figcaption></figure>
 <figure class="fen"><div><img src="img/op-armer.jpg" alt="Armer la centrale"></div><figcaption>Armer la centrale</figcaption></figure>
@@ -289,7 +309,7 @@
 <li>Cinq codes faux bloquent les commandes de l'alarme pendant 5 minutes.</li>
 </ul>
 <p class="limite"><b>Attention.</b> La plateforme commande la centrale ; elle ne la remplace pas. En cas d'intrusion ou d'incendie, appliquez d'abord les consignes du site et appelez les secours.</p>
-<h2 id="c13">13. Ouvrir une porte et suivre les passages</h2>
+<h2 id="c14">14. Ouvrir une porte et suivre les passages</h2>
 <p>Menu <i>Sécurité</i>, section <i>Contrôle d'accès</i>.</p>
 <figure class=""><div><img src="img/op-acces.jpg" alt="Les portes et les passages du site"></div><figcaption>Les portes et les passages du site</figcaption></figure>
 <ol>
@@ -301,7 +321,7 @@
 <li><i>Passages récents</i> donne la personne, la porte, l'heure et le résultat. La liste se filtre sur <i>Refus et alarmes de porte</i>.</li>
 <li>Chaque ouverture à distance est inscrite au journal avec votre nom.</li>
 </ul>
-<h2 id="c14">14. Traiter les alertes</h2>
+<h2 id="c15">15. Traiter les alertes</h2>
 <p>Menu <i>Alertes</i>, ou la cloche.</p>
 <figure class=""><div><img src="img/op-alertes.jpg" alt="Les alertes à traiter et le journal du site"></div><figcaption>Les alertes à traiter et le journal du site</figcaption></figure>
 <ul>
@@ -312,7 +332,7 @@
 </ul>
 <p>Une alerte critique d'alarme ou de contrôle d'accès restée sans réponse peut être envoyée à un destinataire de <i>Second niveau</i>.</p>
 <p>Sous les alertes, le journal liste les commandes et les événements du site. <i>Tout marquer comme lu</i> ne supprime rien.</p>
-<h2 id="c15">15. Régler les horaires et les plannings</h2>
+<h2 id="c16">16. Régler les horaires et les plannings</h2>
 <p>Menu <i>Domotique</i>, section <i>Horaires et plannings</i>. À faire en premier : les horaires servent aux arrêts automatiques, aux alertes et au calcul des économies.</p>
 <figure class=""><div><img src="img/ge-horaires.jpg" alt="Horaires d'ouverture et plannings du site"></div><figcaption>Horaires d'ouverture et plannings du site</figcaption></figure>
 <ol>
@@ -334,7 +354,7 @@
 </table>
 <p>Vérifiez toujours la liste <i>Prochaines actions (7 jours)</i> avant d'enregistrer. Une action part une seule fois : un équipement rallumé à la main reste allumé jusqu'à l'action suivante.</p>
 <p class="note"><i>Copier aussi les arrêts dans le module</i> permet au module d'éteindre seul, même si la passerelle ou Internet est coupé.</p>
-<h2 id="c16">16. Tenir à jour les équipements et le site</h2>
+<h2 id="c17">17. Tenir à jour les équipements et le site</h2>
 <h3>Un équipement</h3>
 <p>Fiche de l'équipement, puis <i>Modifier</i>.</p>
 <figure class="fen"><div><img src="img/ge-modifier.jpg" alt="Modifier un équipement"></div><figcaption>Modifier un équipement</figcaption></figure>
@@ -348,7 +368,23 @@
 <figure class="fen"><div><img src="img/ge-site.jpg" alt="Les paramètres du site"></div><figcaption>Les paramètres du site</figcaption></figure>
 <p>L'objectif mensuel, en kWh, déclenche une alerte à 80 % et une autre au dépassement.</p>
 <p>En tête des rapports PDF et Excel figurent le logo du client à gauche, le logo de Yaxaanaal à droite, et au centre le nom du site, l'<i>ID client</i>, l'adresse et le téléphone. Un champ laissé vide n'est pas affiché. L'<i>ID client</i> est votre référence pour ce client : numéro de contrat ou de dossier, 30 signes au plus.</p>
-<h2 id="c17">17. Suivre les coûts et les économies</h2>
+<h2 id="c18">18. Mettre une pièce en 3D</h2>
+<p>Menu <i>Jumeaux numériques</i>. Un administrateur doit d'abord autoriser votre compte.</p>
+<ol>
+<li><i>Importer une pièce</i>, puis choisissez le paquet de l'installateur (<code>.yaxjumeau.json</code>) ou un scan en un seul fichier GLB. Le fichier est contrôlé et montré avant l'import.</li>
+<li>Vérifiez le nom, le bâtiment et la pièce : seuls les équipements rangés dans cette pièce pourront être associés.</li>
+<li><i>Importer en brouillon</i>. <i>Annuler l'import</i> reste possible avant la publication.</li>
+<li>Choisissez un repère, puis <i>Associer un équipement</i> : le module, son canal, et des capteurs s'il y en a.</li>
+<li>Contrôlez la vue, puis <i>Publier</i>. Les opérateurs autorisés et la supervision voient alors la pièce.</li>
+</ol>
+<figure class="fen"><div><img src="img/ge-jumeau.jpg" alt="Choisir le module d'un repère"></div><figcaption>Choisir le module d'un repère</figcaption></figure>
+<ul>
+<li><i>Modifier les repères</i> ajoute ou déplace un repère : touchez la surface voulue, puis <i>Enregistrer la position</i>.</li>
+<li><i>Gérer la pièce</i> garde jusqu'à cinq versions. Publier une version plus ancienne revient en arrière.</li>
+<li>Le repère d'un réfrigérateur protège son module contre les arrêts, dès l'association.</li>
+</ul>
+<p class="limite"><b>Attention.</b> Les modèles 3D et les photos ne sont pas dans la sauvegarde de la passerelle. Gardez le fichier d'origine : importé de nouveau, il remet ce qui manque.</p>
+<h2 id="c19">19. Suivre les coûts et les économies</h2>
 <h3>Abonnement Senelec</h3>
 <p><i>Énergie</i>, <i>Senelec et Woyofal</i>, puis <i>Modifier</i> en face de <i>Abonnement Senelec</i>. Recopiez la catégorie qui figure sur la facture du site.</p>
 <figure class="fen"><div><img src="img/ge-abonnement.jpg" alt="Choisir l'abonnement du site"></div><figcaption>Choisir l'abonnement du site</figcaption></figure>
@@ -383,7 +419,7 @@
 <li><i>Groupe électrogène</i>, <i>Configurer le suivi</i> : choisissez le module qui reçoit le contact de l'inverseur, puis saisissez l'entretien et le carburant d'après la notice du groupe. La plateforme lit l'état du groupe ; elle ne le démarre pas.</li>
 <li><i>Anomalies</i> : faites vérifier l'équipement sur place. Si l'écart est normal, <i>Ignorer 7 jours</i> ou <i>Autre durée</i> avec un motif.</li>
 </ul>
-<h2 id="c18">18. Automatiser</h2>
+<h2 id="c20">20. Automatiser</h2>
 <p>Menu <i>Automatisations</i>, section <i>Scénarios et règles</i>.</p>
 <figure class=""><div><img src="img/ge-regles.jpg" alt="Scènes rapides et règles du site"></div><figcaption>Scènes rapides et règles du site</figcaption></figure>
 <h3>Une scène</h3>
@@ -400,7 +436,7 @@
 </ol>
 <p>L'interrupteur d'une règle la suspend sans la supprimer. La section <i>Historique</i> donne la cause et le résultat de chaque exécution.</p>
 <p class="limite"><b>Attention.</b> <i>Tester</i> exécute la règle pour de vrai : les équipements sont commandés et les images envoyées.</p>
-<h2 id="c19">19. Gérer les personnes et le pointage</h2>
+<h2 id="c21">21. Gérer les personnes et le pointage</h2>
 <h3>Ajouter une personne</h3>
 <p><i>Sécurité</i>, <i>Contrôle d'accès</i>, puis <i>Ajouter une personne</i>.</p>
 <figure class="large"><div><img src="img/ge-personne.jpg" alt="Fiche d'une nouvelle personne"></div><figcaption>Fiche d'une nouvelle personne</figcaption></figure>
@@ -422,7 +458,7 @@
 <li><i>Exporter en Excel</i> : le récapitulatif du mois.</li>
 </ul>
 <figure class="fen"><div><img src="img/ge-corriger.jpg" alt="Corriger un pointage"></div><figcaption>Corriger un pointage</figcaption></figure>
-<h2 id="c20">20. Produire les rapports</h2>
+<h2 id="c22">22. Produire les rapports</h2>
 <p>Menu <i>Rapports</i>, section <i>Rapports et exports</i>.</p>
 <figure class=""><div><img src="img/ge-rapports.jpg" alt="Rapports et périodes"></div><figcaption>Rapports et périodes</figcaption></figure>
 <ol>
@@ -440,7 +476,7 @@
 <p class="note">Les pas de 5 et 15 minutes n'existent que depuis la mise à jour qui les a ajoutés ; l'écran indique la date. Pour des mesures plus anciennes, choisissez 10 min, 1 heure ou 1 jour.</p>
 <h3>Envoi automatique</h3>
 <p>Section <i>Rapports programmés</i>, <i>Programmer un rapport</i> : rapport, fréquence, jour, heure, format et destinataires. Les destinataires se créent d'abord dans <i>Alertes</i>, <i>Destinataires</i> (administrateur). Les rapports de mois portent sur le mois écoulé ; le journal du contrôle d'accès peut aussi partir chaque semaine.</p>
-<h2 id="c21">21. En cas de problème</h2>
+<h2 id="c23">23. En cas de problème</h2>
 <table class="longue">
 <thead><tr><th>Ce que vous voyez</th><th>Ce qu'il faut faire</th></tr></thead>
 <tr><td>« Session expirée »</td><td>Reconnectez-vous. La session se ferme après 30 minutes sans activité.</td></tr>
@@ -450,11 +486,14 @@
 <tr><td>Une commande est refusée</td><td>Lisez le message : il donne la raison (code demandé, droits insuffisants, appareil injoignable). Ne répétez pas la commande.</td></tr>
 <tr><td>Une personne ne voit pas une rubrique</td><td>Vérifiez son rôle, ses <i>Sites permis</i> et son <i>Accès depuis Internet</i>.</td></tr>
 <tr><td>« Contenu non autorisé depuis Internet »</td><td>Le compte est limité par la partie <i>Accès depuis Internet</i> de <i>Utilisateurs et rôles</i>.</td></tr>
+<tr><td>Un arrêt est refusé : « protégé contre les arrêts »</td><td>Votre compte n'est pas autorisé à éteindre cet équipement. Un administrateur règle la liste depuis sa fiche.</td></tr>
+<tr><td>Un plan remplace la pièce en 3D</td><td>Votre poste n'affiche pas la 3D, ou elle a échoué : <i>Réessayer la 3D</i>. La liste des équipements fonctionne de la même façon.</td></tr>
 <tr><td>L'image d'une caméra ne vient pas</td><td>Passez en <i>Images fixes</i>. Si elle reste absente, signalez la caméra.</td></tr>
 <tr><td>La rubrique <i>Administration</i> manque</td><td>Vous êtes dans <i>Connect Home</i> : choisissez <i>Nexus</i> ou <i>Control Center</i>.</td></tr>
 <tr><td>Un module ne s'ajoute pas</td><td>Vérifiez que l'ordinateur de la passerelle et le module sont sur le même réseau, puis le mot de passe du module.</td></tr>
 <tr><td>Une caméra, une centrale ou un terminal refuse le mot de passe</td><td>N'insistez pas : attendez 5 minutes, vérifiez le mot de passe dans l'interface de l'appareil, puis réessayez une fois.</td></tr>
 <tr><td>Aucun message Telegram ou e-mail ne part</td><td><i>Système et sauvegardes</i>, <i>État de la passerelle</i>, ligne <i>Envoi des alertes</i> ; vérifiez aussi l'accès à Internet.</td></tr>
+<tr><td>« Fichier absent de cette passerelle » dans <i>Jumeaux numériques</i></td><td>La passerelle a été restaurée sur un autre poste : importez de nouveau le fichier de la pièce, puis <i>Remettre les fichiers</i>.</td></tr>
 <tr><td>Tous les modules sont hors ligne</td><td>Coupure de courant ou de Wi-Fi, ou adresse réseau de la passerelle changée.</td></tr>
 <tr><td>Le navigateur signale un certificat non reconnu</td><td>Installez le certificat sur ce poste, voir <i>Accès à distance</i>.</td></tr>
 </table>

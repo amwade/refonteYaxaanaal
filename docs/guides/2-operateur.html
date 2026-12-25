@@ -12,10 +12,10 @@
 <p class="marque">Yaxaanaal · Guide d'utilisation</p>
 <h1>Opérateur</h1>
 <p class="pour">Pour les agents d'accueil, de sécurité et de maintenance qui utilisent la plateforme chaque jour.</p>
-<p class="ref">Profil : Compte Opérateur<br>Version de la plateforme décrite : 24 décembre 2026<br>Les captures montrent un site fictif, avec des appareils simulés.</p>
+<p class="ref">Profil : Compte Opérateur<br>Version de la plateforme décrite : 25 décembre 2026<br>Les captures montrent un site fictif, avec des appareils simulés.</p>
 </header>
 <nav class="sommaire"><h2 class="hors">Sommaire</h2>
-<ol><li><a href="#c1">Se connecter</a></li><li><a href="#c2">Se repérer à l'écran</a></li><li><a href="#c3">Commander les équipements</a></li><li><a href="#c4">Suivre l'énergie</a></li><li><a href="#c5">Surveiller les caméras</a></li><li><a href="#c6">Armer et désarmer l'alarme</a></li><li><a href="#c7">Ouvrir une porte et suivre les passages</a></li><li><a href="#c8">Traiter les alertes</a></li><li><a href="#c9">En cas de problème</a></li></ol>
+<ol><li><a href="#c1">Se connecter</a></li><li><a href="#c2">Se repérer à l'écran</a></li><li><a href="#c3">Commander les équipements</a></li><li><a href="#c4">Voir une pièce en 3D</a></li><li><a href="#c5">Suivre l'énergie</a></li><li><a href="#c6">Surveiller les caméras</a></li><li><a href="#c7">Armer et désarmer l'alarme</a></li><li><a href="#c8">Ouvrir une porte et suivre les passages</a></li><li><a href="#c9">Traiter les alertes</a></li><li><a href="#c10">En cas de problème</a></li></ol>
 <h2 class="hors">Ce que permet votre rôle</h2>
 <table>
 <thead><tr><th>Action</th><th>Votre rôle</th></tr></thead>
@@ -23,6 +23,7 @@
 <tr><td>Allumer, éteindre, programmer un arrêt</td><td>oui</td></tr>
 <tr><td>Armer, désarmer, contourner une zone</td><td>oui, avec le code de la centrale</td></tr>
 <tr><td>Ouvrir une porte</td><td>oui</td></tr>
+<tr><td>Voir les pièces en 3D</td><td>oui, si l'administrateur autorise le compte</td></tr>
 <tr><td>Régler les horaires, les règles, les personnes ; télécharger les rapports</td><td>non, gestionnaire</td></tr>
 <tr><td>Ajouter du matériel, gérer les comptes, sauvegarder</td><td>non, administrateur</td></tr>
 </table></nav>
@@ -114,7 +115,18 @@
 <li>Vérifiez la liste. Seuls les éclairages et les climatiseurs en marche sont cochés d'office.</li>
 <li>Confirmez avec le bouton rouge, qui rappelle le nombre d'équipements.</li>
 </ol>
-<h2 id="c4">4. Suivre l'énergie</h2>
+<h2 id="c4">4. Voir une pièce en 3D</h2>
+<p>Menu <i>Jumeaux numériques</i>, si l'administrateur a autorisé votre compte.</p>
+<figure class=""><div><img src="img/op-jumeau.jpg" alt="Une pièce en 3D et ses équipements"></div><figcaption>Une pièce en 3D et ses équipements</figcaption></figure>
+<ul>
+<li>Un repère numéroté marque la place de chaque équipement. Touchez-le pour ouvrir sa fiche.</li>
+<li>Choisissez un équipement dans la liste : la vue se recadre sur lui.</li>
+<li>Faites glisser pour tourner autour de la pièce ; deux doigts ou la molette pour agrandir.</li>
+<li><i>Comparer à la photo</i> affiche un cliché de la pièce à côté de la vue, s'il y en a un.</li>
+<li><i>Tout éteindre…</i> ne concerne que les équipements de cette pièce. Vérifiez la liste avant de confirmer.</li>
+</ul>
+<p>Un équipement protégé, comme un réfrigérateur, reste en marche. Pour l'éteindre, il faut un compte autorisé pour cet équipement et une confirmation.</p>
+<h2 id="c5">5. Suivre l'énergie</h2>
 <p>Menu <i>Énergie</i>.</p>
 <ul>
 <li><i>Vue d'ensemble</i> : puissance du moment, énergie et coût estimé du jour.</li>
@@ -128,7 +140,7 @@
 <p>Plus bas, les courbes couvrent 24 heures ou 7 jours : <i>Puissance</i>, <i>Tension</i> et <i>Courant</i>. Sur un compteur triphasé, <i>Puissance par phase</i> trace L1, L2 et L3 séparément ; un tableau donne la moyenne, le minimum et le maximum de chaque phase.</p>
 <figure class=""><div><img src="img/op-phases.jpg" alt="La puissance de chaque phase sur 24 heures"></div><figcaption>La puissance de chaque phase sur 24 heures</figcaption></figure>
 <p class="note">Le compteur principal mesure tout le site. Les équipements suivis en font partie : leurs chiffres ne s'y ajoutent pas. Les montants sont des estimations ; seul le compteur de la Senelec fait foi.</p>
-<h2 id="c5">5. Surveiller les caméras</h2>
+<h2 id="c6">6. Surveiller les caméras</h2>
 <p>Menu <i>Sécurité</i>, section <i>Vidéosurveillance</i>.</p>
 <figure class=""><div><img src="img/op-cameras.jpg" alt="Les caméras du site"></div><figcaption>Les caméras du site</figcaption></figure>
 <ul>
@@ -136,7 +148,7 @@
 <li><i>Mur de caméras</i> : plusieurs caméras sur un écran, sans commande.</li>
 <li><i>Détails</i> : la caméra en grand, ses sorties relais et <i>Contrôler</i> pour l'orienter, si elle le permet.</li>
 </ul>
-<h2 id="c6">6. Armer et désarmer l'alarme</h2>
+<h2 id="c7">7. Armer et désarmer l'alarme</h2>
 <p>Menu <i>Sécurité</i>, section <i>Alarme intrusion</i>. Il faut le <b>code de commande</b> de la centrale, de 4 à 8 chiffres.</p>
 <figure class=""><div><img src="img/op-alarme.jpg" alt="L'état de la centrale et de ses zones"></div><figcaption>L'état de la centrale et de ses zones</figcaption></figure>
 <figure class="fen"><div><img src="img/op-armer.jpg" alt="Armer la centrale"></div><figcaption>Armer la centrale</figcaption></figure>
@@ -154,7 +166,7 @@
 <li>Cinq codes faux bloquent les commandes de l'alarme pendant 5 minutes.</li>
 </ul>
 <p class="limite"><b>Attention.</b> La plateforme commande la centrale ; elle ne la remplace pas. En cas d'intrusion ou d'incendie, appliquez d'abord les consignes du site et appelez les secours.</p>
-<h2 id="c7">7. Ouvrir une porte et suivre les passages</h2>
+<h2 id="c8">8. Ouvrir une porte et suivre les passages</h2>
 <p>Menu <i>Sécurité</i>, section <i>Contrôle d'accès</i>.</p>
 <figure class=""><div><img src="img/op-acces.jpg" alt="Les portes et les passages du site"></div><figcaption>Les portes et les passages du site</figcaption></figure>
 <ol>
@@ -166,7 +178,7 @@
 <li><i>Passages récents</i> donne la personne, la porte, l'heure et le résultat. La liste se filtre sur <i>Refus et alarmes de porte</i>.</li>
 <li>Chaque ouverture à distance est inscrite au journal avec votre nom.</li>
 </ul>
-<h2 id="c8">8. Traiter les alertes</h2>
+<h2 id="c9">9. Traiter les alertes</h2>
 <p>Menu <i>Alertes</i>, ou la cloche.</p>
 <figure class=""><div><img src="img/op-alertes.jpg" alt="Les alertes à traiter et le journal du site"></div><figcaption>Les alertes à traiter et le journal du site</figcaption></figure>
 <ul>
@@ -177,8 +189,8 @@
 </ul>
 <p>Une alerte critique d'alarme ou de contrôle d'accès restée sans réponse peut être envoyée à une seconde personne, selon les réglages de l'administrateur.</p>
 <p>Sous les alertes, le journal liste les commandes et les événements du site. <i>Tout marquer comme lu</i> ne supprime rien.</p>
-<h2 id="c9">9. En cas de problème</h2>
-<table>
+<h2 id="c10">10. En cas de problème</h2>
+<table class="longue">
 <thead><tr><th>Ce que vous voyez</th><th>Ce qu'il faut faire</th></tr></thead>
 <tr><td>« Session expirée »</td><td>Reconnectez-vous. La session se ferme après 30 minutes sans activité.</td></tr>
 <tr><td>Connexion bloquée après plusieurs essais</td><td>Attendez 5 minutes, puis réessayez une fois. Ensuite, voir <i>Mot de passe oublié</i>.</td></tr>
@@ -187,6 +199,8 @@
 <tr><td>Une commande est refusée</td><td>Lisez le message : il donne la raison (code demandé, droits insuffisants, appareil injoignable). Ne répétez pas la commande.</td></tr>
 <tr><td>Une rubrique décrite ici manque</td><td>Votre rôle, les sites permis à votre compte ou votre accès depuis Internet la limitent. Demandez à l'administrateur.</td></tr>
 <tr><td>« Contenu non autorisé depuis Internet »</td><td>L'administrateur réserve ce contenu au réseau du site.</td></tr>
+<tr><td>Un arrêt est refusé : « protégé contre les arrêts »</td><td>Votre compte n'est pas autorisé à éteindre cet équipement. Un administrateur règle la liste depuis sa fiche.</td></tr>
+<tr><td>Un plan remplace la pièce en 3D</td><td>Votre poste n'affiche pas la 3D, ou elle a échoué : <i>Réessayer la 3D</i>. La liste des équipements fonctionne de la même façon.</td></tr>
 <tr><td>L'image d'une caméra ne vient pas</td><td>Passez en <i>Images fixes</i>. Si elle reste absente, signalez la caméra.</td></tr>
 </table>
 </main>
