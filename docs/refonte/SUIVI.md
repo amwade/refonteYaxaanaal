@@ -156,6 +156,10 @@ Quatre demandes de l'utilisateur.
   il s'enregistre à partir de cette version, à côté des tranches de 10 min dont dépendent puissance maximale, dépassements et factures. CSV sans pas identique octet pour octet à
   l'ancien sur l'historique du banc. 400 jours à 5 min : CSV en 0,5 s, Excel en 1 s sur ce Mac. Essais `backend/tests/unite/compteur-export.mjs`. Non vérifié : Excel lui-même,
   un vrai compteur, la durée sur un petit boîtier.
+- **Historique du compteur en mode base** (25 déc. 2026), défaut d'avant la refonte trouvé en préparant la mise à jour du serveur : après un redémarrage, la passerelle ne relisait
+  que 31 jours de mesures ; les rapports et exports du compteur principal et de la production solaire étaient vides au-delà, et une sauvegarde ne les contenait pas. Les lignes restaient
+  en base. Relus maintenant sur 400 jours (`dureeMs` de `backend/core/repository/schema.js`). Essais `backend/tests/unite/stockage.mjs` et `backend/tests/base/persistance.mjs`
+  (2 échecs sans la correction).
 - Retour arrière : revenir à `c032bec` ; l'ancien code ignore `ph`, `clientId` et les fichiers `.5min.jsonl`.
 
 ## Non vérifié

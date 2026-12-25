@@ -60,6 +60,17 @@ try {
   const t0 = Math.floor(Date.now() / 300000) * 300000 - 3600000;
   writeFileSync(join(DATA, 'lampe-hall.jsonl'), Array.from({ length: 10 }, (_, i) => JSON.stringify({ ts: t0 + i * 300000, avgPower: 40 + i, maxPower: 60, energyWh: 3.5, voltage: 230, current: 0.2, tempC: 31, samples: 30 })).join('\n') + '\n');
   writeFileSync(join(DATA, 'events.jsonl'), JSON.stringify({ ts: t0, deviceId: 'lampe-hall', kind: 'info', text: 'Événement importé', detail: '' }) + '\n');
+  // Compteur principal et production solaire mesurés il y a 90 jours : gardés 400 jours, donc encore là après un redémarrage
+  const vieux = Math.floor(Date.now() / 3600000) * 3600000 - 90 * 86400000;
+  const tranches = (pas) => Array.from({ length: 60 / pas }, (_, i) => JSON.stringify({ ts: vieux + i * pas * 60000, avgW: 6000, maxW: 6500, wh: 100 * pas, peakWh: 0, span: pas * 60000 - 10000 })).join('\n') + '\n';
+  mkdirSync(join(DATA, 'compteurs')); mkdirSync(join(DATA, 'solaire'));
+  writeFileSync(join(DATA, 'compteurs', 'compteur-essai.jsonl'), tranches(10));
+  writeFileSync(join(DATA, 'compteurs', 'compteur-essai.5min.jsonl'), tranches(5));
+  writeFileSync(join(DATA, 'solaire', 'solaire-essai.jsonl'), tranches(10));
+  writeFileSync(join(DATA, 'climatiseur-salle-1.jsonl'), JSON.stringify({ ts: vieux, avgPower: 900, maxPower: 950, energyWh: 75, samples: 30 }) + '\n');
+  const conf = JSON.parse(readFileSync(join(DIR, 'config.json'), 'utf8'));
+  conf.meters = [{ id: 'compteur-essai', name: 'Compteur essai', host: '127.0.0.1:9', phases: 1, addedAt: vieux }]; // port fermé : seul l'historique compte
+  writeFileSync(join(DIR, 'config.json'), JSON.stringify(conf));
   for (const [profil, port] of [['lampe', 8081], ['clim', 8084]]) enfants.push(spawn(process.execPath, [join(P, 'tools/mock-shelly.js'), String(port), '', profil], { env: { ...process.env, MOCK_HOST: '127.0.0.1' }, stdio: 'ignore' }));
   enfants.push(spawn(process.execPath, [join(P, 'tools/mock-access.js'), 'hikvision', '8096', 'admin', 'demo1234'], { env: { ...process.env, MOCK_HOST: '127.0.0.1' }, stdio: 'ignore' }));
   await attendre(800);
@@ -101,8 +112,11 @@ try {
     journal: (await call(cookie, 'GET', '/events')).text,
     passages: JSON.stringify(((await call(cookie, 'GET', '/access/events')).body || []).map((e) => [e.ts, e.type, e.userName || e.name]))
   });
+  const donnees = async (cookie, pas) => (await call(cookie, 'GET', `/meters/compteur-essai/export.csv?from=${vieux}&to=${vieux + 3600000}&step=${pas}`)).text;
   const avant = await vue(admin);
   check('photo relue à l’identique', avant.photo);
+  const compteurAvant = { h: await donnees(admin, 60), m5: await donnees(admin, 5) };
+  check('compteur principal : données d’il y a 90 jours, à 1 h et à 5 min', compteurAvant.h.trim().split('\n').length === 2 && compteurAvant.m5.trim().split('\n').length === 13, compteurAvant);
   check('historique et journal importés visibles', avant.mesures?.includes(String(t0)) && avant.journal.includes('Événement importé'), avant.mesures);
 
   // ---------- base coupée ----------
@@ -135,6 +149,8 @@ try {
   check('après redémarrage : personne (et pas la retirée)', apres.personnes.includes('Personne Essai') && !apres.personnes.includes('À Retirer'), apres.personnes);
   check('après redémarrage : photo identique', apres.photo);
   check('après redémarrage : mesures', apres.mesures === avant.mesures, apres.mesures);
+  check('après redémarrage : compteur principal d’il y a 90 jours, à 1 h', await donnees(admin2, 60) === compteurAvant.h, await donnees(admin2, 60));
+  check('après redémarrage : compteur principal d’il y a 90 jours, à 5 min', await donnees(admin2, 5) === compteurAvant.m5, await donnees(admin2, 5));
   check('après redémarrage : journal', apres.journal.includes('Événement importé') && apres.journal.includes('Scénario') === avant.journal.includes('Scénario'), apres.journal.slice(0, 200));
   check('après redémarrage : passages du contrôle d’accès', apres.passages !== '[]' && apres.passages.includes(avant.passages.slice(2, -2)), apres.passages);
   check('aucun fichier de données réécrit sur le disque', !existsSync(join(DATA, 'comptes.json')) && !existsSync(join(DATA, 'events.jsonl')) && !existsSync(join(DATA, 'acces', 'utilisateurs.json')));
@@ -177,6 +193,7 @@ try {
   const admin3 = await login('admin');
   const rendu = await vue(admin3);
   check('restauration : site, personne et photo revenus', rendu.site === 'Modifié base coupée' && rendu.personnes.includes('Personne Essai') && rendu.photo, rendu.site);
+  check('restauration : compteur principal d’il y a 90 jours', await donnees(admin3, 60) === compteurAvant.h && await donnees(admin3, 5) === compteurAvant.m5);
   check('restauration : base mise à jour', await n('acces.personnes') === 1 && await n('acces.fichiers') === 1);
   await arreter();
 } catch (e) {

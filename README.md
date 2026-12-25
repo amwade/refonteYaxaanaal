@@ -1831,7 +1831,7 @@ la passerelle), puis `npm ci` dans `backend/`.
 - **Base injoignable** : la passerelle continue avec les données en mémoire et réessaie d'écrire. Si elle s'arrête avant le
   retour de la base, ces écritures sont perdues. Au démarrage, elle attend la base 1 min.
 - **Sauvegarde** : *Administration → Système et sauvegardes* prend les données dans la base. Les mesures sauvegardées couvrent la durée
-  gardée par la passerelle (30 jours), la base gardant tout.
+  gardée par la passerelle (30 jours ; 400 jours pour le compteur principal et la production solaire), la base gardant tout.
 - Ne pas effacer `data/stockage.id`, qui désigne les données de cette passerelle dans la base.
 - Les données de plusieurs sites ne sont pas cloisonnées dans la base.
 - Le script de mise en service Linux (`deploiement/`) n'installe pas encore PostgreSQL ni MinIO.
@@ -1962,7 +1962,8 @@ Le script vérifie que le code en service est celui attendu (celui d'avant la re
 `YAX_REFERENCE_DEPOT=<dossier>` ; sinon il ne change rien), construit la nouvelle image pendant
 que l'ancienne tourne, arrête, copie les trois volumes et les secrets dans `/root/yaxaanaal-sauvegardes/<date>/`, démarre
 la nouvelle version et remet l'ancienne d'elle-même si elle ne répond pas. Les volumes restent les mêmes. Ces copies ne
-s'effacent pas seules. Journal sur le Mac : `~/yaxaanaal-deploiement.log`. `envoyer.sh` ne garde rien : ne pas s'en servir
+s'effacent pas seules. La version en service est la première ligne du journal du dernier envoi : pour la mise à jour
+suivante, `YAX_REFERENCE=<son commit> bash docker/remplacer.sh <adresse du serveur>`. Journal sur le Mac : `~/yaxaanaal-deploiement.log`. `envoyer.sh` ne garde rien : ne pas s'en servir
 pour remplacer une version dont on veut pouvoir revenir.
 Sur le serveur : `docker compose -f /opt/yaxaanaal-v2/docker/compose.yml ps` (état), `logs -f passerelle` (journal),
 `down` (arrêter ; les données restent, `down -v` les efface). La version 2 ne se met pas à jour seule. Sur la même adresse,

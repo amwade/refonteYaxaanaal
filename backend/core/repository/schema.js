@@ -23,6 +23,12 @@ function cible(chemin) {
   return { sorte: 'document', schema: MODULE_DOCUMENT[/^data\/(\w+)\.json$/.exec(chemin)?.[1]] || 'sites', listes: {} };
 }
 
+// Mesures relues au démarrage et gardées en mémoire : la durée d'historique de la passerelle (retentionDays), sauf pour le compteur
+// principal et la production solaire, qui servent aux rapports et aux exports de 400 jours (KEEP_DAYS de energie/service/compteurs.js).
+// La base, elle, garde tout.
+const LONGUES = /^data\/(compteurs|solaire)\//, LONGUE_MS = 400 * 86400000;
+const dureeMs = (chemin, retentionMs) => (LONGUES.test(chemin) ? Math.max(LONGUE_MS, retentionMs) : retentionMs);
+
 const SCHEMAS = ['sites', 'comptes', 'energie', 'mesures', 'video', 'alarme', 'acces', 'alertes', 'journal'];
 const TABLES_LISTE = [...Object.values(LISTES_CONFIG), 'comptes.comptes', 'acces.personnes'];
 const TABLES_LIGNES = ['journal.evenements', 'acces.passages', 'mesures.releves', 'mesures.capteurs', 'video.detections'];
@@ -40,4 +46,4 @@ const CREATION = [
   ])
 ];
 
-module.exports = { cible, CREATION, TABLES_LISTE, TABLES_LIGNES, TABLES_DOCUMENT };
+module.exports = { cible, dureeMs, CREATION, TABLES_LISTE, TABLES_LIGNES, TABLES_DOCUMENT };
