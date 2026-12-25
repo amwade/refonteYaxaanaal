@@ -9,6 +9,7 @@ import FenFerie from './FenFerie.vue';
 import FenModifier from './FenModifier.vue';
 import FenPeriode from './FenPeriode.vue';
 import FenPlanning from './FenPlanning.vue';
+import FenProtection from './FenProtection.vue';
 import FenRaccordement from './FenRaccordement.vue';
 import FicheCapteur from './FicheCapteur.vue';
 import FicheEquipement from './FicheEquipement.vue';
@@ -17,5 +18,5 @@ import PageEquipements from './PageEquipements.vue';
 import PageHoraires from './PageHoraires.vue';
 
 export const pages = { devices: PageEquipements, sensors: PageCapteurs, schedules: PageHoraires };
-export const fenetres = { equipement: FicheEquipement, 'ajouter-equipement': FenAjout, 'modifier-equipement': FenModifier, 'arret-equipement': FenArret, raccordement: FenRaccordement, eteindre: FenEteindre, planning: FenPlanning,
+export const fenetres = { equipement: FicheEquipement, 'ajouter-equipement': FenAjout, 'modifier-equipement': FenModifier, 'arret-equipement': FenArret, raccordement: FenRaccordement, protection: FenProtection, eteindre: FenEteindre, planning: FenPlanning,
   capteur: FicheCapteur, 'ajouter-capteur': FenCapteurAjout, 'modifier-capteur': FenCapteurModifier, 'jour-ferie': FenFerie, periode: FenPeriode };

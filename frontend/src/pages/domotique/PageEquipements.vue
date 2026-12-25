@@ -6,12 +6,13 @@ import Entete from '../../ui/Entete.vue';
 import Etat from '../../ui/Etat.vue';
 import SectionTitre from '../../ui/SectionTitre.vue';
 import { ouvrir } from '../../ui/fenetres.js';
-import { parametre } from '../../coque/navigation.js';
+import { aller, parametre } from '../../coque/navigation.js';
 import { SUPERVISION } from '../../etat/api.js';
 import { S, capteurs, compteur, equipements } from '../../etat/donnees.js';
 import { choix, garderChoix } from '../../etat/magasin.js';
 import { attendRaccordement, batimentChoisi, batimentDe, batiments, clePiece, consomme, dansBatiment, pieceDe, enMarche, horsHorairesMaintenant, lieu, parLieu, pieces, plusieursBatiments, protocole } from '../../etat/equipements.js';
 import { droits } from '../../etat/session.js';
+import { couvre, useRaccourcis } from '../jumeau/jumeau.js';
 import ListeAppareils from './ListeAppareils.vue';
 import TotauxEspaces from './TotauxEspaces.vue';
 
@@ -21,6 +22,9 @@ const recherche = ref(''), espace = ref(''), etat = ref('Tous');
 const options = computed(() => pieces.value.filter((x) => dansBatiment({ building: x.batiment })).map((x) => ({ cle: x.cle, nom: plusieursBatiments.value ? [x.batiment, x.nom].filter(Boolean).join(' › ') : x.nom, piece: x.nom })));
 watch([parametre, () => S.lu], ([par]) => { if (par) espace.value = (options.value.find((o) => o.cle === par) || options.value.find((o) => o.piece === par))?.cle || ''; }, { immediate: true });
 watch(options, (l) => { if (espace.value && S.lu && !l.some((o) => o.cle === espace.value)) espace.value = ''; });
+
+// Raccourci vers la pièce en 3D, pour un compte habilité
+const en3D = useRaccourcis(), jumeau = computed(() => { const o = pieces.value.find((x) => x.cle === espace.value); return o ? en3D.value.find((x) => couvre(x, o.batiment, o.nom)) : null; });
 
 const cherche = (x, plus) => { const q = recherche.value.trim().toLowerCase(); return !q || [x.name, lieu(x), x.typeLabel, x.kindLabel, x.modelLabel, ...plus].filter(Boolean).join(' ').toLowerCase().includes(q); };
 const ici = (x) => dansBatiment(x) && (!espace.value || clePiece(x) === espace.value);
@@ -55,7 +59,7 @@ const vide = computed(() => (equipements.value.length || capteurs.value.length ?
   <Entete v-else titre="Équipements" sous="Contrôlez les appareils de différentes marques."><div v-if="droits.administrer" class="meter-actions"><Bouton ico="zap" @click="ouvrir('compteur', compteur ? { id: compteur.id } : null)">Compteur principal</Bouton><Bouton ico="plus" primaire @click="ouvrir('ajouter-equipement')">Ajouter un appareil</Bouton></div></Entete>
   <Etat v-if="!S.lu" :charge="S.gw !== 'down'" :erreur="S.gw === 'down' ? 'La passerelle ne répond pas. Nouvel essai automatique toutes les 5 secondes.' : ''" attente="Lecture des équipements…" />
   <template v-else>
-    <div class="filterbar dom-filtres"><input v-model="recherche" :placeholder="SUPERVISION ? 'Rechercher un appareil…' : 'Rechercher un appareil ou une marque…'" aria-label="Recherche"><select v-model="espace" aria-label="Espace"><option value="">Toutes</option><option v-for="o in options" :key="o.cle" :value="o.cle">{{ o.nom }}</option></select><select v-model="etat" aria-label="État"><option v-for="e in ETATS" :key="e" :value="e">{{ e }} ({{ nombre(e) }})</option></select><select v-if="pieces.length > 1" v-model="groupement" aria-label="Regroupement"><option v-for="[g, t] in GROUPEMENTS" :key="g" :value="g">{{ t }}</option></select></div>
+    <div class="filterbar dom-filtres"><input v-model="recherche" :placeholder="SUPERVISION ? 'Rechercher un appareil…' : 'Rechercher un appareil ou une marque…'" aria-label="Recherche"><select v-model="espace" aria-label="Espace"><option value="">Toutes</option><option v-for="o in options" :key="o.cle" :value="o.cle">{{ o.nom }}</option></select><select v-model="etat" aria-label="État"><option v-for="e in ETATS" :key="e" :value="e">{{ e }} ({{ nombre(e) }})</option></select><select v-if="pieces.length > 1" v-model="groupement" aria-label="Regroupement"><option v-for="[g, t] in GROUPEMENTS" :key="g" :value="g">{{ t }}</option></select><Bouton v-if="jumeau" ico="cube" @click="aller('twins', jumeau.id)">Voir en 3D</Bouton></div>
     <template v-for="g in groupes" :key="g.cle"><SectionTitre v-if="g.titre" :titre="g.titre" /><ListeAppareils :equipements="g.equipements" :capteurs="g.capteurs" :compteur="g.compteur" :vide="vide" /></template>
     <TotauxEspaces v-if="duLieu.length" :liste="duLieu" />
   </template>

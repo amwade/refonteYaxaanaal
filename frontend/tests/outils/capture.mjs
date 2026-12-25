@@ -4,7 +4,7 @@
 //   cas du banc     { nom, app: 'client' | 'supervision', compte: 'admin' | 'manager' | 'operator' | '', ui, w, h, page, js, attente }
 //   cas de maquette { nom, ref: true, ui, w, h, page: 'energy>energy-meter', niveau: 0..3, js }
 //   côte à côte     { nom, cote: ['ref-x', 'x'] }        h absent : toute la page
-// Variables : BANC_URL (http://127.0.0.1:3001) · CHROMIUM (chemin du navigateur) · MAQUETTE (index.html) · MOCKS (fichier JSON
+// Variables : BANC_URL (http://127.0.0.1:3001) · CHROMIUM (chemin du navigateur) · WEBGL=1 (vues 3D dessinées par logiciel) · MAQUETTE (index.html) · MOCKS (fichier JSON
 // { "/api/chemin": réponse } pour une route que ce banc n'a pas encore). Ne vise jamais la vraie passerelle (ports 3000 et 3443).
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -44,13 +44,14 @@ async function temoin(role) {
 }
 
 const profil = mkdtempSync(join(tmpdir(), 'yax-capture-'));
-const p = spawn(navigateur(), ['--headless', '--remote-debugging-port=0', '--no-first-run', '--hide-scrollbars', '--allow-file-access-from-files', `--user-data-dir=${profil}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+const p = spawn(navigateur(), ['--headless', '--remote-debugging-port=0', '--no-first-run', '--hide-scrollbars', '--allow-file-access-from-files', ...(process.env.WEBGL ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []), `--user-data-dir=${profil}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
 const port = await new Promise((ok, ko) => { let t = ''; p.stderr.on('data', (d) => { t += d; const m = /127\.0\.0\.1:(\d+)/.exec(t); if (m) ok(m[1]); }); setTimeout(() => ko(new Error('navigateur muet')), 15000); });
 const onglet = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === 'page');
 const ws = new WebSocket(onglet.webSocketDebuggerUrl);
 await new Promise((s) => ws.addEventListener('open', s));
 let n = 0; const attente = new Map(), journal = [];
-const cdp = (method, params = {}) => new Promise((s) => { const i = ++n; attente.set(i, s); ws.send(JSON.stringify({ id: i, method, params })); });
+// 30 s au plus : une réponse perdue pendant un changement de page ne bloque pas la suite des cas
+const cdp = (method, params = {}) => new Promise((s) => { const i = ++n, limite = setTimeout(() => { attente.delete(i); journal.push(`navigateur sans réponse : ${method}`); s({}); }, 30000); attente.set(i, (m) => { clearTimeout(limite); s(m); }); ws.send(JSON.stringify({ id: i, method, params })); });
 ws.addEventListener('message', (e) => {
   const m = JSON.parse(e.data);
   if (m.id) { attente.get(m.id)?.(m); attente.delete(m.id); return; }

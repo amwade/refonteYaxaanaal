@@ -14,7 +14,7 @@ import { S } from '../../etat/magasin.js';
 const p = defineProps({ liste: { type: Array, required: true } });
 const cols = computed(() => ['Espace', { t: 'Équipements', droite: true }, { t: 'En marche', droite: true }, { t: 'Hors ligne', droite: true }, { t: 'Puissance', droite: true }, { t: 'Aujourd’hui', droite: true }, ...(droits.commander ? [{ t: 'Action', droite: true }] : [])]);
 const somme = (ds) => ({ n: ds.length, marche: ds.filter(enMarche).length, hors: ds.filter((d) => !d.online && !attendRaccordement(d)).length, w: ds.some((d) => puissance(d) != null) ? ds.reduce((a, d) => a + (puissance(d) || 0), 0) : null,
-  wh: ds.reduce((a, d) => a + (d.todayWh || 0), 0), relais: ds.filter((d) => d.relay && enMarche(d)).length, ids: ds.map((d) => d.id) });
+  wh: ds.reduce((a, d) => a + (d.todayWh || 0), 0), relais: ds.filter((d) => d.relay && enMarche(d) && !d.guarded).length, ids: ds.map((d) => d.id) });
 const lignes = computed(() => {
   const ds = [...p.liste].sort(parLieu), batiments = [...new Set(ds.map(batimentDe))], out = [];
   for (const b of batiments) {

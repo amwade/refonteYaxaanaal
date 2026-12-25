@@ -73,5 +73,9 @@ export const ICONES = {
   screen: [['path', {d: 'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5'}]],
   info: [['circle', {cx: '12', cy: '12', r: '9'}], ['path', {d: 'M12 11v5m0-8h.01'}]],
   battery2: [['rect', {x: '4', y: '6', width: '16', height: '13', rx: '2'}], ['path', {d: 'M8 6V3m8 3V3M8 12h3m3 0h3m-1.500-1.500v3'}]],
+  minus: [['path', {d: 'M5 12h14'}]],
+  cube: [['path', {d: 'm12 2 9 5v10l-9 5-9-5V7Zm0 10 9-5m-9 5v10m0-10L3 7'}]],
+  mur: [['path', {d: 'M3 20V9l9-5 9 5v11M3 20h18M3 14h18'}]],
+  image: [['rect', {x: '3', y: '4', width: '18', height: '16', rx: '2'}], ['circle', {cx: '8.5', cy: '9.5', r: '1.500'}], ['path', {d: 'm4 18 5-5 4 4 3-3 4 4'}]],
   fuel: [['path', {d: 'M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M7 8h4m3 3h2a2 2 0 0 1 2 2v4a1.500 1.500 0 0 0 3 0V9l-4-4'}]]
 };

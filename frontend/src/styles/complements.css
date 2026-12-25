@@ -223,3 +223,6 @@ summary{cursor:pointer;font-weight:650;font-size:13px}
   .panel.table-temoins{padding-left:10px;padding-right:10px}
   .table-temoins thead th:last-child{font-size:0} /* « Interrupteur » : lu par les lecteurs d'écran, trop large pour la colonne */
 }
+/* Connect Home : avec la rubrique Jumeaux numériques, la barre a dix menus ; resserrés, ils tiennent sur la largeur d'un ordinateur portable */
+@media(min-width:761px) and (max-width:1640px){.home .home-nav:has(.nav-btn:nth-child(10)){gap:2px}.home .home-nav:has(.nav-btn:nth-child(10)) .nav-btn{padding:10px 8px;gap:8px}}
+.piece-lieu{display:block;font-weight:500}

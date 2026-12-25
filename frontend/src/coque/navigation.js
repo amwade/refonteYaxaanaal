@@ -1,10 +1,11 @@
-// Menus, sous-menus et niveaux d'accès de la maquette (menus, submenus, parcours) : mêmes libellés, même ordre.
+// Menus, sous-menus et niveaux d'accès de la maquette (menus, submenus, parcours) : mêmes libellés, même ordre. « Jumeaux numériques »
+// s'y ajoute (demande de l'utilisateur, 25 déc. 2026).
 import { ref, watch } from 'vue';
-import { compteDistant, compteLimite, niveau, session } from '../etat/session.js';
+import { compteDistant, compteLimite, droits, niveau, session } from '../etat/session.js';
 import { fermer } from '../ui/fenetres.js';
 import { ui } from './interface.js';
 
-export const MENUS = [['dashboard', 'grid', 'Tableau de bord'], ['rooms', 'building', 'Sites et espaces'], ['devices', 'light', 'Domotique'], ['energy', 'zap', 'Énergie'],
+export const MENUS = [['dashboard', 'grid', 'Tableau de bord'], ['rooms', 'building', 'Sites et espaces'], ['devices', 'light', 'Domotique'], ['twins', 'cube', 'Jumeaux numériques'], ['energy', 'zap', 'Énergie'],
   ['automations', 'activity', 'Automatisations'], ['security', 'shield', 'Sécurité'], ['notifications', 'bell', 'Alertes'], ['reports', 'activity', 'Rapports'],
   ['maintenance', 'server', 'Maintenance'], ['settings', 'settings', 'Administration']];
 export const SOUS_MENUS = {
@@ -20,7 +21,7 @@ export const SOUS_MENUS = {
   settings: [['settings', 'Passerelles et intégrations'], ['users', 'Utilisateurs et rôles'], ['system', 'Système et sauvegardes']]
 };
 // 0 Supervision, 1 Opérateur, 2 Gestionnaire, 3 Administrateur
-const NIVEAU = { dashboard: 0, rooms: 0, sites: 1, devices: 0, sensors: 0, schedules: 2, energy: 0, 'energy-meter': 0, 'energy-consumption': 0, 'energy-tariffs': 2, 'energy-savings': 2, 'energy-quality': 0,
+const NIVEAU = { dashboard: 0, rooms: 0, sites: 1, devices: 0, sensors: 0, schedules: 2, twins: 1, energy: 0, 'energy-meter': 0, 'energy-consumption': 0, 'energy-tariffs': 2, 'energy-savings': 2, 'energy-quality': 0,
   'energy-load': 2, 'energy-generator': 0, 'energy-solar': 2, anomalies: 1, factures: 2, automations: 2, 'automation-history': 2, security: 0, cameras: 0, intrusion: 0, access: 0, attendance: 2,
   notifications: 1, channels: 3, reports: 2, 'scheduled-reports': 2, maintenance: 3, interventions: 3, settings: 3, users: 3, system: 3 };
 // Routes que le serveur ferme à un compte limité à certains sites (modules/comptes/service/acces-sites.js)
@@ -34,6 +35,7 @@ export function visible(p) {
   if (!(p in NIVEAU)) return false;
   if (compteDistant.value) return p === 'sites'; // compte réservé aux autres passerelles
   if (compteLimite.value && FERMEES.has(p)) return false;
+  if (p === 'twins' && !session.me?.interieurs?.length && !droits.gerer) return false; // intérieur des lieux : comptes habilités, ou gestionnaire à qui la page dit quoi demander
   return NIVEAU[p] <= niveau.value && !(ui.value === 'home' && parent(p) === 'settings'); // Connect Home : pas d'Administration
 }
 // Première section permise d'un menu (« Sites et espaces » d'un compte réservé aux autres passerelles ouvre Sites et bâtiments)
@@ -62,5 +64,5 @@ export function demarrerNavigation() {
   window.addEventListener('hashchange', suivreAdresse);
   suivreAdresse();
   // Droits ou interface changés : une page qui n'est plus permise laisse la place à l'accueil
-  watch([niveau, ui, () => session.me?.sites], () => { if (!visible(page.value)) suivreAdresse(); });
+  watch([niveau, ui, () => session.me?.sites, () => session.me?.interieurs], () => { if (!visible(page.value)) suivreAdresse(); });
 }

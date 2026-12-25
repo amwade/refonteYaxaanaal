@@ -62,7 +62,7 @@ export async function ouvrir({ app = 'client', page = 'dashboard', ui = 'nexus',
     u.searchParams.delete('vue');
     let corps; try { corps = typeof opts.body === 'string' ? JSON.parse(opts.body) : opts.body; } catch { corps = opts.body; }
     const t = trouver(m, chemin, u.search), rep = (statut, b, type = 'application/json') => new win.Response(type === 'application/json' ? JSON.stringify(b) : b, { status: statut, headers: { 'Content-Type': type } });
-    appels.push({ cle: t?.k.split('?')[0] || `${m} ${chemin}`, methode: m, chemin, recherche: u.search, corps });
+    appels.push({ cle: t?.k.split('?')[0] || `${m} ${chemin}`, methode: m, chemin, recherche: u.search, reduit, corps });
     if (t) { const v = typeof table[t.k] === 'function' ? await table[t.k]({ corps, id: t.r[1] && decodeURIComponent(t.r[1]), chemin, params: u.searchParams }) : table[t.k]; return v?.statut ? rep(v.statut, v.corps ?? { error: 'Erreur' }) : v instanceof win.Response ? v : rep(200, v); }
     if (m === 'GET') {
       if (chemin === '/auth/me') return rep(200, { ...releve('/auth/me'), user: utilisateur });

@@ -20,7 +20,7 @@ async function changer(site, module, role, ev) {
 
 <template>
   <SectionTitre titre="Accès depuis Internet" />
-  <p class="small">Qui voit le contenu de la vidéosurveillance, de l'alarme et du contrôle d'accès depuis Internet. Sans autorisation, le compte voit l'état (en ligne, armée, porte) et ne peut rien commander. Le réseau local et les administrateurs ne sont jamais limités. Une exception par compte se règle dans « Modifier ».</p>
+  <p class="small">Qui voit le contenu de la vidéosurveillance, de l'alarme et du contrôle d'accès, et les plans et photos des pièces, depuis Internet. Sans autorisation, le compte voit l'état (en ligne, armée, porte) et ne peut rien commander ; les pièces en 3D ne s'ouvrent pas. Le réseau local et les administrateurs ne sont jamais limités. Une exception par compte se règle dans « Modifier ». Les pièces en 3D demandent en plus que le compte soit autorisé, administrateur compris, dans « Jumeaux numériques ».</p>
   <Etat v-if="!lu.v" :charge="lu.charge" :erreur="lu.erreur" @essayer="lu.recharger()" />
   <Tableau v-else id="acces-internet" titre="Accès depuis Internet" :cols="['Site', 'Module', ...lu.v.roles.map((r) => r.label)]">
     <template v-for="s in lu.v.sites" :key="s.id"><tr v-for="(m, i) in lu.v.modules" :key="m.id"><td><b v-if="i === 0">{{ s.name }}</b></td><td>{{ m.label }}</td>

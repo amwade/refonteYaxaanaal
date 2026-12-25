@@ -10,19 +10,30 @@ export const enc = encodeURIComponent;
 const perte = { faire: null };
 export const siSessionPerdue = (f) => { perte.faire = f; };
 
-const erreur = (statut, corps) => Object.assign(new Error(corps?.error || `Erreur ${statut}`), { status: statut, reason: corps?.reason, restricted: Boolean(corps?.restricted) });
+const erreur = (statut, corps) => Object.assign(new Error(corps?.error || `Erreur ${statut}`), { status: statut, reason: corps?.reason, conflict: Boolean(corps?.conflict), restricted: Boolean(corps?.restricted) });
 
 export async function api(chemin, opts = {}) {
   if (SUPERVISION && (!opts.method || opts.method === 'GET')) chemin += `${chemin.includes('?') ? '&' : '?'}vue=supervision`;
   let res;
   try { res = await fetch(`/api${chemin}`, { headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', ...opts }); }
-  catch { throw Object.assign(new Error('La passerelle ne répond pas'), { status: 0 }); }
+  catch (e) { throw Object.assign(new Error(e?.name === 'TimeoutError' ? SANS_REPONSE : 'La passerelle ne répond pas'), { status: 0 }); }
   if (res.status === 401) perte.faire?.();
   const corps = await res.json().catch(() => null);
   if (!res.ok) throw erreur(res.status, corps);
   if (corps === null) throw new Error('Réponse incomplète de la passerelle'); // coupée en route : jamais prise pour des données
   return corps;
 }
+// Fichier lu en mémoire (modèle 3D) ; signal : abandonné dès que l'écran change
+export async function lireOctets(chemin, signal) {
+  let res;
+  try { res = await fetch(`/api${chemin}`, { credentials: 'same-origin', signal }); } catch (e) { if (e.name === 'AbortError') throw e; throw Object.assign(new Error('La passerelle ne répond pas'), { status: 0 }); }
+  if (res.status === 401) perte.faire?.();
+  if (!res.ok) throw erreur(res.status, await res.json().catch(() => null));
+  return res.arrayBuffer();
+}
+// Commande d'un appareil : attente bornée, jamais renvoyée. Sans réponse, elle a pu partir : l'écran le dit et relit l'état.
+const SANS_REPONSE = 'Pas de confirmation reçue. La commande a pu être exécutée : vérifiez l’état avant de recommencer';
+export const commander = (chemin, corps) => api(chemin, { method: 'POST', body: JSON.stringify(corps ?? {}), signal: AbortSignal.timeout?.(25000) });
 export const post = (chemin, corps) => api(chemin, { method: 'POST', body: JSON.stringify(corps ?? {}) });
 export const del = (chemin, corps) => api(chemin, { method: 'DELETE', body: corps === undefined ? undefined : JSON.stringify(corps) });
 

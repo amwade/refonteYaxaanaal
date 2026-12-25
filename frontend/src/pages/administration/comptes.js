@@ -8,7 +8,7 @@ export const ROLES = [
   { id: 'manager', nom: 'Gestionnaire', perimetre: 'Sites affectés', texte: "Supervision et gestion : réglages du site, horaires, plannings, scénarios, personnes du contrôle d'accès, rapports et exports, en plus des commandes" },
   { id: 'operator', nom: 'Opérateur', perimetre: 'Sites affectés', texte: 'Pilotage limité : consultation, alertes et commandes (allumer, éteindre, minuterie, alarme avec son code, ouverture des portes)' }
 ];
-export const MODULES_INTERNET = [['video', 'Vidéosurveillance'], ['alarme', 'Alarme'], ['acces', "Contrôle d'accès"]];
+export const MODULES_INTERNET = [['video', 'Vidéosurveillance'], ['alarme', 'Alarme'], ['acces', "Contrôle d'accès"], ['interieurs', 'Plans et photos des pièces']];
 export function verifierMotDePasse(a, b) {
   if (a.length < 8) throw new Error('Mot de passe trop court : 8 caractères au moins');
   if (a !== b) throw new Error('Les deux mots de passe ne sont pas identiques');

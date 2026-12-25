@@ -1,0 +1,165 @@
+/* Jumeaux numériques : vue 3D, repères, liste des équipements, photos. Couleurs de l'interface par ses variables ; la scène garde le fond de la maquette. */
+.jumeau-pieces{align-items:center}
+.jumeau-pieces .legend{margin:0}
+.jumeau-actions .btn+.btn{margin-left:0}
+.jumeau-grille{display:grid;grid-template-columns:minmax(0,1fr) 332px;gap:16px;align-items:start}
+.jumeau-grille>*{min-width:0}
+/* rouge lisible sur les fonds clairs (4,5:1) */
+.shell:not(.nexus) :is(.offline-banner,.jumeau-grille) .btn.danger{color:#c02626}
+.jumeau-vue{container-type:inline-size}
+.jumeau-vue .panel-head{align-items:flex-start;gap:12px;flex-wrap:wrap}
+.jumeau-boutons{margin-left:auto}
+.jumeau-boutons .btn+.btn{margin-left:0}
+.jumeau-boutons .btn.actif{border-color:var(--accent);background:var(--active)}
+.jumeau-outils{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.jumeau-outils .legend{margin:0;flex:1 1 300px}
+.jumeau-choix-rendu{display:flex;gap:8px;margin-left:auto}
+.jumeau-choix-rendu .champ{padding:8px 10px;font-size:13px}
+.jumeau-secours{margin:0 0 12px}
+.jumeau-sous{margin-top:10px;justify-content:space-between}
+.jumeau-aide{flex:1 1 260px}
+.jumeau-note{margin:14px 2px 0;max-width:110ch}
+
+/* Cadre de la scène ; à côté, la photo comparée */
+.jumeau-cadre{position:relative}
+.jumeau-cadre.double{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.jumeau-vue:not(.plein) .jumeau-cadre.double>:is(.jumeau-scene,.jumeau-photo-cote){height:clamp(400px,54vh,640px)}
+.jumeau-scene{--encre:#1d2b36;--pose:#fffffff2;--trait:#1d2b3626;position:relative;height:clamp(505px,66vh,850px);border:1px solid var(--border);border-radius:14px;overflow:hidden;background:radial-gradient(ellipse at center,#fff7ec,#e6eff2);touch-action:none;user-select:none;-webkit-user-select:none}
+.nexus .jumeau-scene{--encre:#eaf1f6;--pose:#132233f2;--trait:#ffffff2b;background:radial-gradient(ellipse at center,#3d444a,#102231)}
+.jumeau-scene canvas{display:block;width:100%;height:100%;cursor:grab;outline-offset:-3px}
+.jumeau-scene canvas:active{cursor:grabbing}
+.jumeau-scene.vise canvas{cursor:crosshair}
+.jumeau-voile{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;color:var(--encre);pointer-events:none}
+.jumeau-indice{position:absolute;left:50%;top:14px;transform:translateX(-50%);margin:0;padding:8px 14px;border-radius:9px;background:var(--pose);color:var(--encre);border:1px solid var(--trait);font-size:13px;max-width:90%;pointer-events:none}
+.jumeau-barre{position:absolute;right:12px;bottom:12px;display:flex;gap:2px;padding:4px;border-radius:12px;background:var(--pose);border:1px solid var(--trait);z-index:3}
+.jumeau-barre button{width:40px;height:40px;display:grid;place-items:center;border:0;border-radius:9px;background:none;color:var(--encre);cursor:pointer}
+.jumeau-barre button:hover,.jumeau-barre button.actif{background:#16a6a026}
+
+/* Repères : numéro de la liste, puis nom et mesure ; la couleur redit un état écrit */
+.jumeau-reperes{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.jumeau-repere{position:absolute;left:0;top:0;width:0;height:0;padding:0;border:0;background:none;color:var(--encre);cursor:pointer;pointer-events:none;font:inherit;transition:opacity .15s}
+.jumeau-pastille,.jumeau-num{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;font-size:13px;font-weight:750;font-variant-numeric:tabular-nums}
+.jumeau-pastille{position:absolute;left:-14px;top:-14px;background:var(--pose);border:2px solid #7d8b97;pointer-events:auto;box-shadow:0 1px 5px #0f1b2d40}
+.jumeau-pastille::before{content:"";position:absolute;inset:-9px;border-radius:50%}
+.jumeau-nom{position:absolute;left:18px;top:-19px;padding:4px 10px;border-radius:9px;background:var(--pose);border:1px solid var(--trait);white-space:nowrap;text-align:left;font-size:13px;font-weight:650;line-height:1.25;pointer-events:auto;box-shadow:0 1px 5px #0f1b2d26}
+.jumeau-nom small{display:block;font-weight:500;font-size:12px;font-variant-numeric:tabular-nums;opacity:.82}
+.jumeau-repere[data-nom=gauche] .jumeau-nom{left:auto;right:18px}
+.jumeau-repere[data-nom=aucun]:not(:hover):not(:focus-visible) .jumeau-nom{visibility:hidden}.jumeau-repere[data-nom=aucun]:is(:hover,:focus-visible){z-index:3}
+.jumeau-repere.allume .jumeau-pastille{background:#16803f;border-color:#fff;color:#fff}
+.jumeau-repere.warn .jumeau-pastille{border-color:#d97706}
+.jumeau-repere.bad .jumeau-pastille{border-color:#dc2626}
+.jumeau-repere.choisi{z-index:2}
+.jumeau-repere.choisi .jumeau-pastille{outline:3px solid #16a6a0;outline-offset:1px}
+.jumeau-repere.choisi .jumeau-nom{border-color:#16a6a0}
+.jumeau-repere:focus-visible{outline:0}.jumeau-repere:focus-visible .jumeau-pastille{outline:3px solid #16a6a0;outline-offset:2px}
+.jumeau-repere.cache{opacity:0;visibility:hidden}
+.jumeau-repere.cache.choisi{opacity:.45;visibility:visible}
+.jumeau-repere.provisoire .jumeau-pastille{background:#16a6a0;border-color:#fff;color:#062522;cursor:grab;touch-action:none}
+.jumeau-carte{position:absolute;left:12px;bottom:12px;z-index:4;width:min(340px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;padding:14px 16px;border-radius:13px;background:var(--panel);color:var(--text);border:1px solid var(--border);box-shadow:0 10px 30px #0f1b2d33}
+.jumeau-carte .panel-head{margin-bottom:2px;flex-wrap:nowrap}
+.jumeau-carte h2{overflow-wrap:anywhere}
+
+/* Plan 2D */
+.jumeau-plan{border:1px solid var(--border);border-radius:14px;padding:14px;background:var(--panel2)}
+.jumeau-plan.vise .jumeau-feuille{cursor:crosshair}
+.jumeau-feuille{--encre:var(--text);--pose:var(--panel);--trait:var(--border);position:relative;width:min(100%,calc(clamp(440px,60vh,780px)*var(--rapport)));margin:0 auto}
+.jumeau-feuille svg{display:block;width:100%;height:100%;stroke-width:.02;stroke:none}
+.jumeau-feuille .jumeau-repere{visibility:visible}
+.jumeau-echelle{position:absolute;left:0;bottom:-4px;border-top:2px solid var(--muted);font-size:12px;color:var(--muted);padding-top:2px}
+.p-floor{fill:var(--panel);stroke:var(--border)!important;stroke-width:.02}
+.jumeau-feuille .p-wall{fill:var(--text)}.jumeau-feuille .p-door{fill:#b7791f}.jumeau-feuille .p-window{fill:#3b9dc4}.jumeau-feuille .p-opening{fill:var(--border)}
+.jumeau-feuille polygon:not(.p-floor,.p-wall,.p-door,.p-window,.p-opening){fill:var(--border);fill-opacity:.55;stroke:var(--muted);stroke-width:.015}
+.jumeau-legende{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:20px;font-size:12px;color:var(--muted)}
+.jumeau-legende i{display:inline-block;width:14px;height:8px;border-radius:2px;margin-right:6px;background:var(--border)}
+.jumeau-legende .p-wall{background:var(--text)}.jumeau-legende .p-door{background:#b7791f}.jumeau-legende .p-window{background:#3b9dc4}
+
+/* Équipements de la pièce */
+.jumeau-cote .panel-head{gap:10px;flex-wrap:wrap}
+.jumeau-ligne{border-bottom:1px solid var(--border);padding:4px 0}
+.jumeau-ligne:last-child{border-bottom:0}
+.jumeau-tete{display:flex;align-items:center;gap:10px}
+.jumeau-tete .switch{flex:none}
+.jumeau-choix{flex:1;min-width:0;display:flex;align-items:center;gap:11px;padding:8px 6px;margin-left:-6px;border:0;border-radius:9px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.jumeau-choix:hover{background:var(--active)}
+.jumeau-num{flex:none;background:var(--panel2);border:1px solid var(--border);color:var(--text)}
+.jumeau-num.good{background:#16803f;border-color:#16803f;color:#fff}.jumeau-num.warn{border-color:#d97706}.jumeau-num.bad{border-color:#dc2626}
+.jumeau-texte{min-width:0}
+.jumeau-texte b,.jumeau-texte small{display:block;overflow-wrap:anywhere}
+.jumeau-texte b svg{margin-left:6px;vertical-align:-1px;color:var(--muted)}
+.jumeau-texte small{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.jumeau-texte small.warn{color:#b46f0d}.nexus .jumeau-texte small.warn{color:#f4c276}
+.jumeau-texte small.bad{color:#c2410c}.nexus .jumeau-texte small.bad{color:#ff9a7a}
+.jumeau-detail{padding:2px 0 12px 39px}
+.jumeau-fiche{display:grid;gap:10px;font-size:14px}
+.jumeau-fiche .btn+.btn,.jumeau-gestes .btn+.btn,.jumeau-fin .btn+.btn,.jumeau-sous .btn+.btn{margin-left:0}
+.jumeau-gestes{margin-top:8px}
+.jumeau-gestes .btn,.jumeau-fiche .btn{padding:8px 11px;font-size:13px}
+.jumeau-mesures,.jumeau-total,.jumeau-bilan{margin:0;display:grid;gap:6px;font-size:13px}
+.jumeau-mesures>div,.jumeau-total>div,.jumeau-bilan>div{display:flex;justify-content:space-between;gap:12px}
+.jumeau-mesures dt,.jumeau-total dt,.jumeau-bilan dt{color:var(--muted)}
+.jumeau-mesures dd,.jumeau-total dd,.jumeau-bilan dd{margin:0;text-align:right;font-weight:650;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.jumeau-mesures small,.jumeau-total small{display:block;font-weight:500;font-size:12px;color:var(--muted)}
+.jumeau-total{margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}
+.jumeau-protege{display:flex;gap:8px;margin:0;font-size:13px;color:var(--muted)}
+.jumeau-protege svg{flex:none;margin-top:2px}
+.jumeau-fin{margin-top:14px}
+
+/* Modification des repères */
+.jumeau-axes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.jumeau-axes .field{margin:0}.jumeau-axes label{font-size:12px}
+.jumeau-axes input{width:100%}
+.jumeau-hauteur{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}
+.jumeau-hauteur .segment{white-space:nowrap;padding:9px 2px;font-size:12px}
+.jumeau-ajout{display:flex;gap:8px}
+.jumeau-ajout .champ{flex:1;min-width:0}
+
+/* Photos */
+.jumeau-photos{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px;scrollbar-color:var(--muted) transparent}
+.jumeau-photo{flex:none;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;max-width:240px}
+.jumeau-photo img,.jumeau-photo .jumeau-absente{display:block;height:128px;min-width:96px;width:auto;max-width:240px;object-fit:cover;border-radius:10px;border:1px solid var(--border)}
+.jumeau-photo:hover img{border-color:var(--accent)}
+.jumeau-photo small{display:block;margin-top:5px;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jumeau-absente{display:grid!important;place-content:center;justify-items:center;gap:6px;font-size:12px;color:var(--muted);background:var(--panel2);padding:0 14px}
+.jumeau-photos.petites img{height:74px;border-radius:7px;flex:none}
+.jumeau-photos.gestion{flex-wrap:wrap;max-height:400px;overflow:auto}
+.jumeau-photos.gestion figure{margin:0;display:grid;gap:6px}
+.jumeau-photos.gestion img{height:110px;border-radius:8px}
+.jumeau-photo-cote{margin:0;display:flex;flex-direction:column;min-width:0;height:clamp(505px,66vh,850px);border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--panel2)}
+.jumeau-photo-cote img,.jumeau-photo-cote .jumeau-absente{flex:1;min-height:0;width:100%;object-fit:contain}
+.jumeau-photo-cote figcaption{display:flex;align-items:center;gap:8px;padding:8px 10px;border-top:1px solid var(--border);font-size:13px}
+.jumeau-photo-cote figcaption span{flex:1;min-width:0;text-align:center;overflow-wrap:anywhere}
+.jumeau-photo-cote figcaption small{display:block;font-size:12px;color:var(--muted)}
+.jumeau-grande{display:grid;place-items:center;width:100%;max-height:68vh;margin:0 auto;background:#eef2f5;border-radius:10px;overflow:hidden}
+.jumeau-grande img{display:block;width:100%;height:100%;object-fit:contain}
+
+/* Fenêtre d'import */
+.jumeau-apercu .jumeau-scene{height:340px}
+#modal .jumeau-apercu+.rang{margin:10px 0}
+#modal .jumeau-bilan{margin:12px 0;color:#1f3446}
+#modal .jumeau-bilan dt,#modal .jumeau-protege{color:#61778e}
+#modal .jumeau-deja{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:10px;background:#f6f8fa;margin:10px 0}
+#modal .jumeau-placer{display:flex;gap:8px}
+#modal .jumeau-placer .champ{flex:1}
+#modal .jumeau-choisi b{color:#1f3446;margin-right:6px}
+
+/* Plein écran : la vue couvre la page, les fenêtres et les messages restent au-dessus */
+.jumeau-vue.plein{position:fixed;inset:0;z-index:60;border-radius:0;display:flex;flex-direction:column;overflow:auto;padding:14px}
+.jumeau-vue.plein .jumeau-cadre{flex:1;min-height:260px;display:grid}
+.jumeau-vue.plein .jumeau-scene,.jumeau-vue.plein .jumeau-photo-cote{height:auto;min-height:260px}
+
+@media(max-width:1100px){.jumeau-grille{grid-template-columns:minmax(0,1fr) 300px}}
+@media(max-width:1000px){.jumeau-grille{grid-template-columns:minmax(0,1fr)}.jumeau-outils .legend{flex-basis:100%}.jumeau-choix-rendu{margin-left:0}}
+@container (max-width:680px){.jumeau-cadre.double{grid-template-columns:minmax(0,1fr)}.jumeau-vue:not(.plein) .jumeau-cadre.double>.jumeau-photo-cote{height:320px}}
+@media(max-width:760px){
+  .jumeau-scene{height:430px}.jumeau-photo-cote{height:320px}
+  .jumeau-outils .legend{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.jumeau-outils .segment{flex:none}
+  .jumeau-choix-rendu{width:100%}.jumeau-choix-rendu .champ{flex:1;min-width:0}
+  .jumeau-boutons{margin-left:0}
+  .jumeau-nom{font-size:12px;padding:3px 8px}.jumeau-nom small{font-size:12px}
+  .jumeau-barre button{width:44px;height:44px}
+  .jumeau-carte{top:auto;bottom:10px;max-height:56%}.jumeau-cadre:has(.jumeau-carte) .jumeau-barre{display:none} /* la fiche prend le bas : l'équipement reste visible au-dessus */
+  .jumeau-detail{padding-left:0}
+  .jumeau-ajout{flex-wrap:wrap}
+  .jumeau-apercu .jumeau-scene{height:280px}
+}
+@media(prefers-reduced-motion:reduce){.jumeau-repere{transition:none}}

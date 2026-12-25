@@ -1,4 +1,4 @@
-<!-- Les dix menus (fonction nav), dans le menu latéral ou la barre horizontale de Connect Home -->
+<!-- Les menus (fonction nav), dans le menu latéral ou la barre horizontale de Connect Home -->
 <script setup>
 import { computed, ref, watch } from 'vue';
 import Ico from '../ui/Ico.vue';
