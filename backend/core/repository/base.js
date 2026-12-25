@@ -180,7 +180,28 @@ class Base {
     }
   }
 
-  // Vide l'espace (import ou restauration : la base reprend le contenu des fichiers)
+  // ---------- Objets lus à la demande (jumeaux numériques) : ni en mémoire, ni dans la file ; un échec revient à qui a demandé ----------
+  async ecrireObjet(chemin, octets) {
+    await this.s3.ecrire(`${this.espace}/${chemin}`, octets);
+    await this.pool.query('INSERT INTO jumeaux.fichiers (espace, chemin, taille) VALUES ($1, $2, $3) ON CONFLICT (espace, chemin) DO UPDATE SET taille = excluded.taille, maj = now()', [this.espace, chemin, octets.length]);
+  }
+  async lireObjet(chemin) {
+    const connu = (await this.pool.query('SELECT 1 FROM jumeaux.fichiers WHERE espace = $1 AND chemin = $2', [this.espace, chemin])).rowCount;
+    return connu ? this.s3.lire(`${this.espace}/${chemin}`) : null;
+  }
+  // La ligne part après l'objet : une coupure au milieu laisse de quoi recommencer, jamais un objet oublié
+  async supprimerObjets(chemin) {
+    for (const x of await this.objets(chemin)) {
+      await this.s3.supprimer(`${this.espace}/${x.chemin}`);
+      await this.pool.query('DELETE FROM jumeaux.fichiers WHERE espace = $1 AND chemin = $2', [this.espace, x.chemin]);
+    }
+  }
+  async objets(chemin) {
+    return (await this.pool.query('SELECT chemin, taille FROM jumeaux.fichiers WHERE espace = $1 AND (chemin = $2 OR starts_with(chemin, $3)) ORDER BY chemin', [this.espace, chemin, `${chemin}/`])).rows;
+  }
+
+  // Vide l'espace (import ou restauration : la base reprend le contenu des fichiers). Les modèles et photos des pièces,
+  // hors du fichier de sauvegarde, restent en place : jumeaux.fichiers n'est pas vidée
   async vider() {
     await this.file;
     await this.transaction(async (c) => {

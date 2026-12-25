@@ -101,7 +101,7 @@ class AuthManager {
   }
   needsEnroll(a) { return this.require2faAdmins && roleOf(a) === 'admin' && !a.totp; }
   publicAccount(a) {
-    return { username: a.username, name: a.name, role: roleOf(a), roleLabel: ROLES[roleOf(a)].label, sites: this.sitesOf(a), internet: roleOf(a) === 'admin' ? null : a.internet || {}, createdAt: a.createdAt, createdBy: a.createdBy || null, lastLogin: a.lastLogin || null,
+    return { username: a.username, name: a.name, role: roleOf(a), roleLabel: ROLES[roleOf(a)].label, sites: this.sitesOf(a), internet: roleOf(a) === 'admin' ? null : a.internet || {}, interieurs: a.interieurs || [], createdAt: a.createdAt, createdBy: a.createdBy || null, lastLogin: a.lastLogin || null,
       passwordSetAt: a.passwordSetAt || a.createdAt, sessions: [...this.sessions.values()].filter((s) => s.username === a.username && this.alive(s)).length,
       email: a.email || null, totp: Boolean(a.totp), totpSince: a.totp?.since || null, backupLeft: a.totp ? (a.totp.backup || []).length : null,
       support: Boolean(a.support), expiresAt: a.support ? a.expiresAt : null };
@@ -212,7 +212,7 @@ class AuthManager {
     }
     const mustEnroll = this.needsEnroll(a);
     if (mustEnroll && !pending) return null;
-    return { token, ...s, name: a.name, role: roleOf(a), roleLabel: ROLES[roleOf(a)].label, sites: this.sitesOf(a), internet: roleOf(a) === 'admin' ? null : a.internet || null, mustEnroll, support: Boolean(a.support) };
+    return { token, ...s, name: a.name, role: roleOf(a), roleLabel: ROLES[roleOf(a)].label, sites: this.sitesOf(a), internet: roleOf(a) === 'admin' ? null : a.internet || null, interieurs: a.interieurs || [], mustEnroll, support: Boolean(a.support) };
   }
   // Sur Internet, l'adresse d'un même poste change (4G, relais privé du navigateur, réseau à plusieurs sorties) : sur un
   // serveur en ligne, une session ou un ticket ouvert en HTTPS reste valable en HTTPS depuis une autre adresse. Jamais une
@@ -524,7 +524,7 @@ class AuthManager {
     if (roleOf(a) === 'admin') throw httpError(409, "Un administrateur a toujours l'accès complet : l'exception ne s'applique qu'aux gestionnaires et opérateurs");
     const next = { ...(a.internet || {}) };
     for (const [m, v] of Object.entries(body || {})) {
-      if (!INTERNET_MODULES[m]) throw httpError(400, "Module inconnu : vidéosurveillance, alarme ou contrôle d'accès");
+      if (!INTERNET_MODULES[m]) throw httpError(400, "Module inconnu : vidéosurveillance, alarme, contrôle d'accès ou plans et photos des pièces");
       if (!INTERNET_CHOICES.includes(v)) throw httpError(400, 'Choix invalide : suivre le rôle, autoriser ou état seulement');
       if (v === 'role') delete next[m]; else next[m] = v;
     }
@@ -536,8 +536,26 @@ class AuthManager {
       Object.keys(INTERNET_MODULES).map((m) => `${INTERNET_MODULES[m]} : ${word[next[m]] || 'selon le rôle'}`).join(' · '), by.actor);
     return this.publicAccount(a);
   }
+  // Plans et photos des pièces : habilitation donnée par un administrateur, compte par compte et site par site. Aucun rôle ne l'a
+  // d'office, pas même le sien ; l'accès support ne peut pas la recevoir. Un retrait vaut tout de suite, sessions ouvertes comprises.
+  setInteriors(username, sites, by) {
+    const a = this.find(username);
+    if (!a) throw httpError(404, 'Compte inconnu');
+    this.notSupport(a);
+    const known = this.localSiteIds();
+    if (!Array.isArray(sites) || sites.some((s) => typeof s !== 'string' || !known.includes(s))) throw httpError(400, 'Site inconnu');
+    const next = known.filter((s) => sites.includes(s)), before = a.interieurs || [];
+    if (JSON.stringify(next) === JSON.stringify(before)) return this.publicAccount(a);
+    if (next.length) a.interieurs = next; else delete a.interieurs;
+    this.save();
+    this.logEvent('back-office', 'account', `Plans et photos des pièces : ${a.name} (${a.username})`, next.length ? `accès ouvert pour ${plural(next.length, 'site')}` : 'accès retiré', by.actor);
+    return this.publicAccount(a);
+  }
   // Site retiré de la console : il disparaît des comptes limités (un compte sans aucun site ne voit plus rien)
   dropSite(id) {
+    const inside = this.accounts.filter((a) => a.interieurs?.some((s) => `local:${s}` === id));
+    for (const a of inside) { a.interieurs = a.interieurs.filter((s) => `local:${s}` !== id); if (!a.interieurs.length) delete a.interieurs; }
+    if (inside.length) this.save();
     const hit = this.accounts.filter((a) => Array.isArray(a.sites) && a.sites.includes(id));
     for (const a of hit) { a.sites = a.sites.filter((x) => x !== id); this.dropSessionsOf(a.username); }
     if (hit.length) this.save();

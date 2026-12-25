@@ -66,10 +66,11 @@ exports.auth = async (app, ctx) => {
           if (b && c === 'email' && M === 'POST') return app.send(res, 200, app.auth.setEmail(b, (await app.readJson(req)).email, by));
           if (b && c === '2fa' && M === 'DELETE') return app.send(res, 200, app.auth.resetTotp(b, by));
           if (b && c === 'sites' && M === 'POST') return app.send(res, 200, app.auth.setSites(b, (await app.readJson(req)).sites, by));
+          if (b && c === 'interiors' && M === 'POST') return app.send(res, 200, app.auth.setInteriors(b, (await app.readJson(req)).sites, by));
           if (b && c === 'internet' && M === 'POST') return app.send(res, 200, app.auth.setInternet(b, await app.readJson(req), by));
           if (b && c === 'role' && M === 'POST') return app.send(res, 200, app.auth.setRole(b, (await app.readJson(req)).role, by));
           if (!b && M === 'POST') return app.send(res, 201, await app.auth.create(await app.readJson(req), by));
-          if (b && !c && M === 'DELETE') { app.auth.remove(b, by); return app.send(res, 200, { ok: true }); }
+          if (b && !c && M === 'DELETE') { app.auth.remove(b, by); app.forgetGuardAccount(b); return app.send(res, 200, { ok: true }); }
           if (b && c === 'password' && M === 'POST') { await app.auth.resetPassword(b, (await app.readJson(req)).password, by); return app.send(res, 200, { ok: true }); }
         }
       } catch (e) { return app.send(res, e.status || 500, { error: e.message }, 'application/json', app.NO_STORE); }

@@ -40,7 +40,9 @@ function ecrans() {
   const sources = ['src', 'vite.config.js', 'vite.admin.config.js', 'admin/index.html', 'package.json', 'connexion.html', 'certificat.html', 'mural.html', 'mur-cameras.html', 'index.html', 'photo.html', 'public'].map((n) => recent(path.join(FRONT, n)));
   if (fs.existsSync(construit) && fs.existsSync(path.join(FRONT, 'dist', 'admin', 'index.html')) && fs.statSync(construit).mtimeMs >= Math.max(...sources)) return;
   console.log('Construction des écrans…');
-  if ((fs.existsSync(path.join(FRONT, 'node_modules', 'vite')) || npm(FRONT, 'ci')) && npm(FRONT, 'run', 'build')) return;
+  // Une bibliothèque ajoutée par une mise à jour manque aux anciennes dépendances : elles sont alors refaites
+  const paquets = lireJson(path.join(FRONT, 'package.json')) || {}, prets = Object.keys({ ...paquets.dependencies, ...paquets.devDependencies }).every((n) => fs.existsSync(path.join(FRONT, 'node_modules', n)));
+  if ((prets || npm(FRONT, 'ci')) && npm(FRONT, 'run', 'build')) return;
   console.warn(fs.existsSync(construit) ? 'Construction impossible : les écrans de la construction précédente restent servis.' : "Construction impossible : la passerelle démarre sans écrans.");
 }
 // Sur ce Mac, PostgreSQL et MinIO sont des services lancés à l'ouverture de session

@@ -55,7 +55,8 @@ app.siteGuard = async function siteGuard({ req, res, url, parts, M, sess }) {
   let id = null;
   try { id = parts[2] ? decodeURIComponent(parts[2]) : null; if (parts[3]) decodeURIComponent(parts[3]); } catch { return block('Adresse invalide', 400); }
   const root = parts[1];
-  if (root === 'auth' || root === 'video' || root === 'photo' || root === 'config' && M === 'GET') {
+  // twins : le contrôleur vérifie le site de chaque plan (app.interiorAccess) ; le corps, un modèle 3D, ne se lit pas ici
+  if (root === 'auth' || root === 'video' || root === 'photo' || root === 'twins' || root === 'config' && M === 'GET') {
     if (root === 'config') res.yaxFilter = filters(scope).config;
     return false;
   }

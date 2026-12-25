@@ -12,6 +12,7 @@ const MODULE_DOCUMENT = { economies: 'energie', courant: 'energie', plannings: '
 function cible(chemin) {
   if (chemin === 'config.json') return { sorte: 'document', schema: 'sites', listes: LISTES_CONFIG };
   if (chemin === 'data/comptes.json') return { sorte: 'document', schema: 'comptes', listes: { accounts: 'comptes.comptes' } };
+  if (chemin === 'data/jumeaux.json') return { sorte: 'document', schema: 'jumeaux', listes: { items: 'jumeaux.plans' } };
   if (chemin === 'data/acces/utilisateurs.json') return { sorte: 'liste', table: 'acces.personnes' };
   if (chemin.startsWith('data/acces/biometrie/')) return { sorte: 'objet' };
   if (chemin === 'data/events.jsonl') return { sorte: 'lignes', table: 'journal.evenements' };
@@ -29,15 +30,17 @@ function cible(chemin) {
 const LONGUES = /^data\/(compteurs|solaire)\//, LONGUE_MS = 400 * 86400000;
 const dureeMs = (chemin, retentionMs) => (LONGUES.test(chemin) ? Math.max(LONGUE_MS, retentionMs) : retentionMs);
 
-const SCHEMAS = ['sites', 'comptes', 'energie', 'mesures', 'video', 'alarme', 'acces', 'alertes', 'journal'];
-const TABLES_LISTE = [...Object.values(LISTES_CONFIG), 'comptes.comptes', 'acces.personnes'];
+const SCHEMAS = ['sites', 'comptes', 'energie', 'mesures', 'video', 'alarme', 'acces', 'alertes', 'journal', 'jumeaux'];
+const TABLES_LISTE = [...Object.values(LISTES_CONFIG), 'comptes.comptes', 'acces.personnes', 'jumeaux.plans'];
 const TABLES_LIGNES = ['journal.evenements', 'acces.passages', 'mesures.releves', 'mesures.capteurs', 'video.detections'];
-const TABLES_DOCUMENT = ['sites.documents', 'comptes.documents', 'energie.documents', 'alertes.documents', 'acces.documents'];
+const TABLES_DOCUMENT = ['sites.documents', 'comptes.documents', 'energie.documents', 'alertes.documents', 'acces.documents', 'jumeaux.documents'];
 
 const CREATION = [
   ...SCHEMAS.map((s) => `CREATE SCHEMA IF NOT EXISTS ${s}`),
   'CREATE TABLE IF NOT EXISTS sites.espaces (espace text PRIMARY KEY, cree timestamptz NOT NULL DEFAULT now())',
   'CREATE TABLE IF NOT EXISTS acces.fichiers (espace text, chemin text, taille int, PRIMARY KEY (espace, chemin))',
+  // Modèles 3D et photos des pièces : l'objet est dans S3, cette table dit lesquels existent
+  'CREATE TABLE IF NOT EXISTS jumeaux.fichiers (espace text, chemin text, taille int, maj timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (espace, chemin))',
   ...TABLES_DOCUMENT.map((t) => `CREATE TABLE IF NOT EXISTS ${t} (espace text, chemin text, contenu json NOT NULL, maj timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (espace, chemin))`),
   ...TABLES_LISTE.map((t) => `CREATE TABLE IF NOT EXISTS ${t} (espace text, position int, id text, donnees json NOT NULL, PRIMARY KEY (espace, position))`),
   ...TABLES_LIGNES.flatMap((t) => [

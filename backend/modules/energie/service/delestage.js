@@ -98,7 +98,7 @@ class Shedder {
     const site = this.sites.of(m.cfg), out = [];
     for (const dev of this.devices().values()) {
       const p = priorityOf(dev.cfg);
-      if (p == null || !this.hasRelay(dev) || this.sites.of(dev.cfg) !== site) continue;
+      if (p == null || dev.cfg.guard || !this.hasRelay(dev) || this.sites.of(dev.cfg) !== site) continue;
       out.push({ dev, priority: p });
     }
     return out;

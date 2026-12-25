@@ -54,3 +54,7 @@ __pycache__/
 
 # Console de l'éditeur : comptes, clients, factures et empreintes des clés (docs/refonte/CONSOLE_SAAS.md)
 backend/saas/data/
+
+# Jumeaux numériques : scans, photos et maquettes de lieux privés, jamais dans le dépôt
+Yaxaanaal_Jumeaux_Claude_Code/
+*.glb

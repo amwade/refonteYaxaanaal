@@ -59,6 +59,27 @@ function supprimer(f, opts = { recursive: true, force: true }) {
   fs.rmSync(f, opts);
 }
 
+// ---------- Fichiers privés volumineux (modèles 3D et photos des pièces) ----------
+// Hors de la mémoire, à la différence du reste : lus à la demande, écrits avant la fiche qui les cite. En mode base ils vont dans S3 ;
+// un fichier encore sur le disque (avant « tools/migration-jumeaux.js aller ») reste lisible.
+const cleObjet = (f) => { if (!base) return null; const rel = path.relative(racine.data, path.resolve(f)); return rel && !rel.startsWith('..') && !path.isAbsolute(rel) ? `data/${rel.split(path.sep).join('/')}` : null; };
+async function ecrireObjet(f, donnees, opts) {
+  const c = cleObjet(f);
+  if (c) return base.ecrireObjet(c, donnees);
+  fs.mkdirSync(path.dirname(f), { recursive: true, mode: 0o700 });
+  writeAtomic(f, donnees, opts);
+}
+async function lireObjet(f) {
+  const c = cleObjet(f), x = c ? await base.lireObjet(c) : null;
+  return x || fs.promises.readFile(f);
+}
+// Un fichier ou un dossier entier
+async function supprimerObjets(f) {
+  const c = cleObjet(f);
+  if (c) await base.supprimerObjets(c);
+  await fs.promises.rm(f, { recursive: true, force: true });
+}
+
 // ---------- ouverture, import, restauration ----------
 function reglages(configPath) {
   const f = process.env.YAX_STOCKAGE || path.join(path.dirname(configPath), 'stockage.json');
@@ -160,6 +181,7 @@ function fermer(fin) {
   return undefined;
 }
 
-module.exports = { lire, lireLignes, existe, ecrire, ajouter, supprimer, initialiser, ouvrir, fermer, instantane, materialiser, importer,
+module.exports = { lire, lireLignes, existe, ecrire, ajouter, supprimer, ecrireObjet, lireObjet, supprimerObjets, initialiser, ouvrir, fermer, instantane, materialiser, importer,
   etat: () => ({ enBase: Boolean(base), enAttente: base ? base.enAttente : 0 }),
-  restaurationFaite: () => restauration, enBase: () => Boolean(base), gere: (f) => Boolean(cle(f)) };
+  restaurationFaite: () => restauration, enBase: () => Boolean(base), gere: (f) => Boolean(cle(f)),
+  objetsDeLaBase: () => base, dossier: () => racine?.data }; // tools/migration-jumeaux.js

@@ -5,7 +5,8 @@ exports.fonctions = (app) => {
 ;
 // Hors horaires pour un équipement : ses horaires propres s'il en a (planning « custom »), sinon ceux de son site.
 // Alertes et scénarios seulement ; les économies restent comptées sur les horaires du site (estimation prudente).
-app.deviceOffHours = function deviceOffHours(cfg, ts) { const own = app.plannings ? app.plannings.ownHours(cfg, ts) : null; return own === null ? (app.isOffHours(ts, app.localSites.of(cfg)) || Boolean(app.plannings?.inPause(cfg, ts))) : !own; };
+// Un équipement protégé marche en continu : jamais « hors horaires »
+app.deviceOffHours = function deviceOffHours(cfg, ts) { if (cfg.guard) return false; const own = app.plannings ? app.plannings.ownHours(cfg, ts) : null; return own === null ? (app.isOffHours(ts, app.localSites.of(cfg)) || Boolean(app.plannings?.inPause(cfg, ts))) : !own; };
 ;
 // Heure du dernier passage du relais à l'état donné, lue dans le journal (premier relevé après un démarrage) ; null si le
 // journal ne la connaît pas ou dit l'inverse (changement pendant que la passerelle était arrêtée)

@@ -38,6 +38,7 @@ const energie_solaire = require('../../modules/energie/controller/solaire');
 const energie_anomalies = require('../../modules/energie/controller/anomalies');
 const energie_groupe = require('../../modules/energie/controller/groupe');
 const energie_equipements = require('../../modules/energie/controller/equipements');
+const jumeau_jumeaux = require('../../modules/jumeau/controller/jumeaux');
 
 exports.fonctions = (app) => {
 app.handle = async function handle(req, res) {
@@ -196,6 +197,8 @@ app.handle = async function handle(req, res) {
     if ((await energie_anomalies.anomalies(app, { req, res, url, parts, sess, actor, M, deny, can, refuse })) !== SUIVANT) return;
 
     if ((await energie_equipements.equipements(app, { req, res, url, parts, sess, actor, M, full, deny, can, refuse })) !== SUIVANT) return;
+    // Jumeaux numériques des pièces : session et habilitation du compte pour chaque plan, photo et export
+    if ((await jumeau_jumeaux.jumeaux(app, { req, res, url, parts, sess, ip, actor, M, full, deny, can, refuse })) !== SUIVANT) return;
     return app.send(res, 404, { error: 'Route inconnue' });
   }
 

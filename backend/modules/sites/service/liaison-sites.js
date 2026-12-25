@@ -67,6 +67,7 @@ app.remoteSwitch = async function remoteSwitch({ deviceId, on, by }) {
   if (!dev) throw new Error('Équipement inconnu sur ce site');
   if (!app.hasRelay(dev)) throw new Error(`${dev.cfg.name} : ce module mesure sans relais, il ne peut pas être allumé ni éteint à distance`);
   if (dev.cfg.codeHash) throw new Error(`${dev.cfg.name} est protégé par un code de commande : commandez-le depuis ce site`);
+  if (!on) app.refuseAutoOff(dev);
   const from = app.config.central?.consoleName || 'console centrale';
   dev.pendingBy = { who: by ? `${by} · ${from}` : from, label: 'console centrale', origin: 'remote', at: Date.now() };
   await dev.client.setSwitch(dev.cfg.switchId ?? 0, on);

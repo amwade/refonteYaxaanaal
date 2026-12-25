@@ -293,10 +293,11 @@ class ScenarioEngine {
     const res = await Promise.all(list.map(async (dev) => {
       if (!this.hasRelay(dev)) return { dev, skip: true };
       if (dev.online && dev.status && dev.status.output === on) return { dev, already: true };
+      if (!on && dev.cfg.guard) return { dev, kept: true }; // protégé contre les arrêts : laissé en marche, ce n'est pas un échec
       try { await this.switchDevice(dev, on, label); return { dev, done: true }; }
       catch (e) { return { dev, error: e.message }; }
     }));
-    return { done: res.filter((x) => x.done).map((x) => x.dev), already: res.filter((x) => x.already).length,
+    return { done: res.filter((x) => x.done).map((x) => x.dev), already: res.filter((x) => x.already).length, kept: res.filter((x) => x.kept).map((x) => x.dev),
       failed: res.filter((x) => x.error).map((x) => ({ dev: x.dev, error: x.error })) };
   }
   switchSummary(r, on, total) {
@@ -305,6 +306,7 @@ class ScenarioEngine {
     const out = [];
     if (r.done.length) out.push(`${r.done.length > 3 ? plural(r.done.length, 'équipement') : r.done.map((d) => d.cfg.name).join(', ')} ${r.done.length > 1 ? verb[1] : verb[0]}`);
     if (r.already) out.push(`${r.already} déjà ${r.already > 1 ? verb[1] : verb[0]}`);
+    if (r.kept.length) out.push(`${r.kept.map((d) => d.cfg.name).join(', ')} : protégé${r.kept.length > 1 ? 's' : ''}, laissé${r.kept.length > 1 ? 's' : ''} en marche`);
     if (r.failed.length) out.push(`échec : ${r.failed.map((f) => f.dev.cfg.name).join(', ')} (nouvel essai dans 1 min)`);
     return out.join(', ');
   }

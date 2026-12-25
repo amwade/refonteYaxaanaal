@@ -131,7 +131,8 @@ class PlanningEngine {
   actions(cfg, from, to) {
     const out = [];
     for (let d0 = addDays(dayStart(from), -1); d0 <= to; d0 = addDays(d0, 1)) out.push(...this.dayActions(cfg, d0));
-    return out.filter((a) => a.ts >= from && a.ts <= to).sort((a, b) => a.ts - b.ts);
+    // Équipement protégé : ses allumages restent, aucun arrêt (ni ici, ni copié dans le module)
+    return out.filter((a) => a.ts >= from && a.ts <= to && (a.on || !cfg.guard)).sort((a, b) => a.ts - b.ts);
   }
   key(cfg, a) { return `${cfg.id}|${a.ts}|${a.on ? 1 : 0}`; }
   // Équipement à horaires propres (éclairage extérieur 19:00 → 06:00) : vrai si ts tombe dans une de ses plages (plage de nuit

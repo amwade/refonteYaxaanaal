@@ -150,11 +150,12 @@ function summarize(a, header = null) {
   };
 }
 // Ce qui ne se sauvegarde pas : refait au démarrage (go2rtc, certificat du serveur), code de mise en service (propre au boîtier),
-// état des sauvegardes, temporaires,
+// état des sauvegardes, temporaires, images de détection, plans 3D et photos des pièces (volumineux, et rien de l'intérieur d'un lieu
+// ne part par Telegram ou e-mail avec une sauvegarde automatique),
 // copies d'avant une restauration
 const PENDING = 'restauration-en-attente.gz';
 const skipData = (rel) => rel === 'go2rtc.json' || rel === 'mise-en-service.json' || rel === 'sauvegarde.json' || rel === 'restauration.json' || rel === '.gitkeep' || rel === 'stockage.id' || rel === PENDING
-  || /^detections\/images(\/|$)/.test(rel) || /^intrusions\/images(\/|$)/.test(rel) || /^tls\/server\./.test(rel) || /\.tmp$/.test(rel) || /\.yaxsave$/.test(rel) || /^avant-restauration-/.test(rel) || /^restauration-echec-/.test(rel);
+  || /^detections\/images(\/|$)/.test(rel) || /^intrusions\/images(\/|$)/.test(rel) || /^jumeaux(\/|$)/.test(rel) || /^tls\/server\./.test(rel) || /\.tmp$/.test(rel) || /\.yaxsave$/.test(rel) || /^avant-restauration-/.test(rel) || /^restauration-echec-/.test(rel);
 function collect(configPath, dataDir) {
   const files = [{ path: 'config.json', data: depot.lire(configPath) }];
   const walk = (dir, rel) => {
@@ -177,7 +178,8 @@ function collect(configPath, dataDir) {
 // ---------- Restauration ----------
 // Les données actuelles sont déplacées dans data/avant-restauration-<date>/ (rien n'est effacé) ; la configuration restaurée
 // garde le port et le dossier des données de cette passerelle-ci. En cas d'échec, tout est remis comme avant.
-const kept = (name) => name === 'stockage.id' || name.startsWith('avant-restauration-') || name.startsWith('restauration-echec-') || name === PENDING;
+// Plans 3D et photos : hors du fichier de sauvegarde, donc laissés en place par une restauration (leurs fiches, elles, sont restaurées)
+const kept = (name) => name === 'stockage.id' || name === 'jumeaux' || name.startsWith('avant-restauration-') || name.startsWith('restauration-echec-') || name === PENDING;
 // Nom libre dans un dossier : base, puis base-2, base-3…
 function freeName(dir, base, ext = '') {
   let name = `${base}${ext}`;

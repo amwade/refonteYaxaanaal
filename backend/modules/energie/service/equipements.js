@@ -72,11 +72,11 @@ app.setControlCode = function setControlCode(dev, code, actor) {
 };
 
 app.publicDevice = function publicDevice(dev) {
-  const { password, moduleJobs, moduleJobsRev, codeHash, codeSalt, comp, ...cfg } = dev.cfg;
-  const st = app.deviceStats(cfg.id), now = Date.now(), offNow = app.deviceOffHours(cfg, now);
+  const { password, moduleJobs, moduleJobsRev, codeHash, codeSalt, comp, guard, ...cfg } = dev.cfg;
+  const st = app.deviceStats(cfg.id), now = Date.now(), offNow = app.deviceOffHours(dev.cfg, now);
   return {
     type: 'other', ...cfg, typeLabel: app.TYPE_LABEL[cfg.type] || app.TYPE_LABEL.other,
-    protected: Boolean(password), codeLock: Boolean(codeHash), online: dev.online, lastSeen: dev.lastSeen, lastError: dev.lastError,
+    protected: Boolean(password), codeLock: Boolean(codeHash), guarded: Boolean(guard), online: dev.online, lastSeen: dev.lastSeen, lastError: dev.lastError,
     model: dev.info?.model || null, app: dev.info?.app || null, gen: dev.info?.gen || null,
     modelLabel: MODELS[dev.info?.app]?.[0] || null, // nom du produit sans marque (« 1PM Gen3 »), jamais le code « S1PMG3 »
     firmware: dev.info?.ver || null, mac: dev.info?.mac || null, shellyId: dev.info?.id || null,

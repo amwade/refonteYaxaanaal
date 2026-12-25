@@ -187,7 +187,7 @@ exports.equipements = async (app, ctx) => {
 
       const noRelay = () => app.send(res, 409, { error: dev.cfg.comp === 'cover' ? `${dev.cfg.name} est un volet : il s'ouvre et se ferme, il ne peut être ni allumé, ni éteint, ni programmé`
         : `${dev.cfg.name} : ce module mesure sans relais, il ne peut pas être allumé ni éteint à distance` });
-      const dimmer = dev.cfg.comp === 'light';
+      const dimmer = dev.cfg.comp === 'light', protege = `${dev.cfg.name} est protégé contre les arrêts : ni planning, ni minuterie, ni délestage, ni redémarrage échelonné`;
       // Commande qui ne change pas l'état allumé ou éteint (intensité, volet). Un seul essai : une commande physique n'est jamais relancée. L'auteur est posé
       // avant l'appel comme pour un relais, puis retiré : il ne doit pas signer un changement fait plus tard à l'interrupteur mural.
       const command = async (method, params, kind, text) => {
@@ -231,6 +231,8 @@ exports.equipements = async (app, ctx) => {
         const b = await app.readBody(req);
         const refus = app.checkControlCode(dev, b.code, actor); // code de commande de l'équipement, s'il en a un
         if (refus) return app.send(res, refus.status, refus.body);
+        const garde = b.on === true ? null : app.checkGuard(dev, sess, b.confirm); // équipement protégé : compte autorisé et confirmation
+        if (garde) return app.send(res, garde.status, garde.body);
         try {
           dev.pendingBy = { who: actor, origin: 'remote', at: Date.now() };
           if (typeof b.on === 'boolean') await dev.client.setSwitch(dev.cfg.switchId ?? 0, b.on);
@@ -246,6 +248,7 @@ exports.equipements = async (app, ctx) => {
         const b = await app.readBody(req);
         const minutes = Number(b.minutes);
         if (!dev.status?.output) return app.send(res, 409, { error: "L'équipement est déjà éteint" });
+        if (minutes > 0 && app.isGuarded(dev)) return app.send(res, 409, { error: protege, reason: 'guard' });
         try {
           const sid = dev.cfg.switchId ?? 0;
           const set = dimmer ? 'Light.Set' : 'Switch.Set';
@@ -266,6 +269,7 @@ exports.equipements = async (app, ctx) => {
         let planning;
         try { planning = checkPlanning(b.planning); } catch (e) { return app.send(res, e.status || 400, { error: e.message }); }
         if (planning && !app.hasRelay(dev)) return noRelay();
+        if (planning && app.isGuarded(dev)) return app.send(res, 409, { error: protege, reason: 'guard' });
         if (b.copyOffs && dimmer) return app.send(res, 409, { error: `${dev.cfg.name} est un variateur : la copie des arrêts dans le module n'est possible que pour un relais` });
         // copyOffs : copier aussi les arrêts dans le module (lib/arrets-module.js), choix de l'utilisateur pour cet équipement
         const copy = 'copyOffs' in b && app.hasRelay(dev) ? Boolean(b.copyOffs) : (dev.cfg.copyOffs ?? null);
@@ -284,10 +288,26 @@ exports.equipements = async (app, ctx) => {
         return app.send(res, 200, app.publicDevice(dev));
       }
 
+      // GET  /api/devices/:id/guard → { on, mine } ; administrateur : { …, allow, accounts }. mine : ce compte peut l'éteindre.
+      // POST /api/devices/:id/guard { on, allow: [comptes] } (administrateur) : protection contre les arrêts (protection.js)
+      if (parts[3] === 'guard' && !parts[4]) {
+        const vue = () => app.send(res, 200, { on: app.isGuarded(dev), mine: !app.isGuarded(dev) || app.mayCut(dev, sess), ...(can('admin') && { allow: dev.cfg.guard?.allow || [], accounts: app.auth.accounts.filter((a) => !a.support).map((a) => ({ username: a.username, name: a.name, roleLabel: app.auth.publicAccount(a).roleLabel })) }) }, 'application/json', app.NO_STORE);
+        if (M === 'GET') return can('operate') ? vue() : refuse('operate');
+        if (M === 'POST') {
+          if (!can('admin')) return refuse('admin');
+          const b = await app.readBody(req);
+          if (typeof b.on !== 'boolean') return app.send(res, 400, { error: 'Choix manquant (on : true ou false)' });
+          if (b.on && !app.hasRelay(dev)) return noRelay();
+          try { if (b.on) app.guardDevice(dev, actor, b.allow ?? undefined); else app.unguardDevice(dev, actor); } catch (e) { return app.send(res, e.status || 500, { error: e.message }); }
+          return vue();
+        }
+      }
+
       // POST /api/devices/:id/settings { autoOffAt: "18:30"|null, name, room, building, type, onThresholdW, restartAfterCut }
       if (parts[3] === 'settings' && M === 'POST') {
         if (!can('manage')) return refuse('manage');
         const b = await app.readBody(req);
+        if (app.isGuarded(dev) && (b.autoOffAt || b.shed || b.restartAfterCut)) return app.send(res, 409, { error: protege, reason: 'guard' });
         if ('restartAfterCut' in b && Boolean(b.restartAfterCut) !== Boolean(dev.cfg.restartAfterCut)) {
           if (b.restartAfterCut && !app.hasRelay(dev)) return noRelay();
           if (b.restartAfterCut && dimmer) return app.send(res, 409, { error: `${dev.cfg.name} est un variateur : le redémarrage échelonné n'est possible que pour un relais` });

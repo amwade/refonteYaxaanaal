@@ -150,6 +150,7 @@ class Scenes {
         if (on && aimed(s.off, dev)) return { skipped: { ...who, reason: 'à la fois dans les équipements à allumer et à éteindre' } }; // son type a changé après le réglage
         if (!dev.online || !dev.status) return { failed: { ...who, error: 'injoignable' } };
         if (dev.status.output === on) return { already: true };
+        if (!on && dev.cfg.guard) return { skipped: { ...who, reason: 'protégé contre les arrêts automatiques' } };
         try { await this.switchDevice(dev, on, label, 'remote', by); return { done: on ? 'on' : 'off' }; } catch (e) { return { failed: { ...who, error: noIp(e.message) } }; }
       }));
       const n = (k) => res.filter(k).length, on = n((r) => r.done === 'on'), off = n((r) => r.done === 'off'), already = n((r) => r.already);
