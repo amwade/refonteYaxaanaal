@@ -174,6 +174,11 @@ try {
   r = await call(null, 'GET', '/meters?vue=supervision');
   check('supervision : compteur sans boîtier ni adresse', r.body?.[0]?.powerKw === 30 && !('via' in r.body[0]) && sansIp(r), r.text);
   await call(admin, 'DELETE', `/meters/${compteur}`);
+  lancer(['tools/mock-compteur.js', '8196', '0123456789abcdef', '3.4', 'phase']);
+  await attendre(800);
+  r = await call(admin, 'POST', '/meters', { host: '127.0.0.1:8196', name: 'Compteur Wi-Fi du boîtier', phases: 1, protocol: 'cle-locale', deviceId: 'bfsimulateur0000000001', password: '0123456789abcdef', via: boite });
+  check('compteur à clé locale ajouté à travers le boîtier', r.status === 201 && r.body.powerKw === 1.2 && r.body.boxName && /par boîtier/.test(r.body.protocol), r.text);
+  if (r.status === 201) await call(admin, 'DELETE', `/meters/${r.body.id}`);
   r = await call(admin, 'DELETE', `/alarms/${alarme}`, { code: '4827' });
   check('centrale retirée', r.status === 200, r.text);
   for (const t of terminaux) await call(admin, 'DELETE', `/access/terminals/${t}`);

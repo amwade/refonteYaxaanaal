@@ -4,7 +4,7 @@ const { MAIN: MAIN_SITE } = require('../../sites/service/sites-locaux');
 const { SUIVANT } = require('../../../core/controller/suivant');
 const { checkPhases, phasesOf } = require('../service/compteurs');
 const { checkPeak, NAME } = require('../service/solaire');
-const { readTarget, checkMeasure } = require('./compteurs');
+const { readTarget, checkMeasure, keepAccess, accessMoved } = require('./compteurs');
 
 exports.solaire = async (app, ctx) => {
   const { req, res, url, parts, sess, actor, M, full, deny, can, refuse } = ctx;
@@ -49,8 +49,8 @@ exports.solaire = async (app, ctx) => {
       if (app.isLink(cfg.host) && b.host) return send(409, { error: 'Ce module est raccordé par Internet : il n\'a pas d\'adresse à modifier' });
       // Adresse, mot de passe ou boîtier : la mesure est essayée avant de rien changer. Un mot de passe laissé vide garde l'ancien
       const host = b.host || cfg.host, via = 'via' in b ? b.via || '' : cfg.via || '';
-      const moved = !app.isLink(cfg.host) && (host !== cfg.host || Boolean(b.password) || via !== (cfg.via || ''));
-      const target = moved ? await readTarget(app, { host, password: b.password || cfg.password, via }, cfg.id, phases) : null;
+      const moved = !app.isLink(cfg.host) && accessMoved(cfg, b, host, via);
+      const target = moved ? await readTarget(app, { host, via, ...keepAccess(cfg, b) }, cfg.id, phases) : null;
       const waiting = app.isLink(cfg.host) && app.liens.state(app.linkIdOf(cfg.host))?.state === 'waiting';
       if (rephased && !target && !waiting) await checkMeasure(app, app.solar.get(cfg.id).client, phases);
       cfg.name = name;

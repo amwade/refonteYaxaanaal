@@ -1,6 +1,7 @@
 'use strict';
 // Compteurs généraux : accès au module (réseau local, boîtier de site ou liaison par Internet) et relevés
 const { ShellyClient } = require('../adapter/shelly');
+const { PROTOCOL: LOCAL_KEY, LocalKeyClient } = require('../adapter/cle-locale');
 const { Meters, DEFAULTS, peakShare } = require('./compteurs');
 const donnees = require('./compteur-export');
 const { entry } = require('./tarifs');
@@ -41,11 +42,15 @@ function measureCache(app) {
 
 exports.fonctions = (app) => {
 app.meterClient = (cfg) => (app.isLink(cfg.host) ? app.liens.client(app.linkIdOf(cfg.host))
+  : cfg.protocol === LOCAL_KEY ? new LocalKeyClient({ host: cfg.host, key: cfg.password, deviceId: cfg.deviceId, version: cfg.version, profile: cfg.profile, via: cfg.via })
   : new ShellyClient({ host: cfg.host, password: cfg.password, via: cfg.via }));
 // Module d'un compteur (général ou solaire) : adresse, boîtier, marque, modèle et liaison. Vue complète seulement : la supervision ne
 // montre ni marque ni information technique. Modèle inconnu de la table : null, jamais le code du fabricant.
-app.meterModule = (cfg, info) => ({ host: app.isLink(cfg.host) ? null : cfg.host, internet: app.isLink(cfg.host), via: cfg.via || null, boxName: cfg.via ? app.boxName(cfg.via) : null,
-  brand: 'Shelly', modelLabel: MODELS[info?.app]?.[0] || null, protocol: app.isLink(cfg.host) ? 'WebSocket par Internet' : cfg.via ? 'HTTP par boîtier de site' : 'HTTP' });
+app.meterModule = (cfg, info) => (cfg.protocol === LOCAL_KEY
+  ? { host: cfg.host, internet: false, via: cfg.via || null, boxName: cfg.via ? app.boxName(cfg.via) : null, brand: 'Tuya', modelLabel: null,
+    protocol: `Clé locale, version ${cfg.version}${cfg.via ? ', par boîtier de site' : ''}`, localKey: true, deviceId: cfg.deviceId }
+  : { host: app.isLink(cfg.host) ? null : cfg.host, internet: app.isLink(cfg.host), via: cfg.via || null, boxName: cfg.via ? app.boxName(cfg.via) : null,
+  brand: 'Shelly', modelLabel: MODELS[info?.app]?.[0] || null, protocol: app.isLink(cfg.host) ? 'WebSocket par Internet' : cfg.via ? 'HTTP par boîtier de site' : 'HTTP', localKey: false });
 // Rapport mensuel d'un compteur : format « pdf » ou « xlsx », { file, name, type } ; step : pas de la feuille « Mesures » ajoutée au classeur
 app.meterReportFile = function meterReportFile(id, ym, format, now = Date.now(), step = null) {
   const rapport = require('./rapport-compteur');

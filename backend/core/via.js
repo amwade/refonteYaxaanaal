@@ -4,14 +4,17 @@
 let boxes = null;
 const setBoxes = (b) => { boxes = b; }; // { route(id) → (hôte, port) → { host, port }, name(id) }
 
+// Port local relié à un appareil du site, pour une connexion TCP simple (compteur à clé locale)
+const route = (via, host, port) => boxes.route(via)(host, port);
+
 async function viaFetch(via, url, opts = {}) {
   if (!via) return fetch(url, opts);
   const u = new URL(url);
-  const t = await boxes.route(via)(u.hostname, Number(u.port) || 80);
+  const t = await route(via, u.hostname, Number(u.port) || 80);
   u.hostname = t.host;
   u.port = String(t.port);
   return fetch(u, { ...opts, headers: { ...opts.headers, connection: 'close' } });
 }
 const boxName = (id) => (id ? boxes?.name(id) ?? '' : '');
 
-module.exports = { setBoxes, viaFetch, boxName };
+module.exports = { setBoxes, route, viaFetch, boxName };

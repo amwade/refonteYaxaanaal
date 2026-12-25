@@ -257,4 +257,4 @@ function buildWorkbook(sheets) {
   return zip(files);
 }
 
-module.exports = { buildWorkbook };
+module.exports = { buildWorkbook, crc32 };

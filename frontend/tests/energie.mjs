@@ -126,6 +126,28 @@ await partie('compteur', async () => {
   type(e, 3); e.soumettre(); await e.jusqua(() => e.appel('POST /meters')?.corps.internet);
   check('ajout par Internet : corps envoyé', JSON.stringify(e.appel('POST /meters').corps) === JSON.stringify({ name: 'Compteur principal', site: 'principal', phases: 3, internet: true }), e.appel('POST /meters').corps);
   e.fermer();
+  // Compteur Wi-Fi à clé locale : écoute du réseau, choix, contrôle avant l'envoi, corps envoyé
+  const entendus = { items: [{ address: '10.1.1.7', deviceId: 'bfsimulateur0000000001', version: '3.3', supported: true, known: null }, { address: '10.1.1.8', deviceId: 'bfsimulateur0000000002', version: '3.1', supported: false, known: null }, { address: '10.1.1.9', deviceId: 'bfsimulateur0000000003', version: '3.3', supported: true, known: { name: 'Panneaux' } }], seconds: 15 };
+  e = await ouvrir({ page: 'energy-meter', api: { ...ajout, 'POST /meters/discover': entendus } }); await e.jusqua(() => e.trouver('texte:Ajouter le compteur'));
+  e.cliquer('texte:Ajouter le compteur'); await attendre(30);
+  check('ajout : module par son adresse d\'office, sans recherche', champ(e, 'Type de connexion').value === 'false' && !e.$('#modal .recherche') && !champ(e, 'Clé locale') && !e.appel('POST /meters/discover'));
+  e.remplir(champ(e, 'Type de connexion'), 'true'); await attendre(30);
+  check('clé locale : identifiant et clé demandés, clé masquée, rien cherché sans clic', champ(e, 'Identifiant') && champ(e, 'Clé locale').type === 'password' && !champ(e, 'Mot de passe') && !e.appel('POST /meters/discover'), e.texte('#modal'));
+  e.cliquer('texte:Rechercher'); await e.jusqua(() => e.$$('#modal .recherche .site-row').length === 3);
+  const lignes = e.$$('#modal .recherche .site-row').map((x) => [lire(x), x.querySelectorAll('button').length]);
+  check('clé locale : appareils entendus, seul le bon se choisit', lignes[0][1] === 1 && lignes[1][1] === 0 && lignes[1][0].includes('non prise en charge') && lignes[2][1] === 0 && lignes[2][0].includes('Déjà ajouté : Panneaux'), lignes);
+  e.cliquer('texte:Choisir'); await attendre(20);
+  check('clé locale : adresse et identifiant remplis', champ(e, 'Adresse IP').value === '10.1.1.7' && champ(e, 'Identifiant').value === 'bfsimulateur0000000001' && e.texte('#modal .recherche .choisie').includes('Choisi'));
+  type(e, 1); e.remplir(champ(e, 'Clé locale'), 'trop court'); e.soumettre(); await attendre(20);
+  check('clé locale : 16 signes exigés avant l\'envoi', !e.appel('POST /meters') && e.texte('#modal').includes('exactement 16 signes'));
+  e.remplir(champ(e, 'Clé locale'), '0123456789abcdef'); e.soumettre(); await e.jusqua(() => e.appel('POST /meters'));
+  check('clé locale : corps envoyé', JSON.stringify(e.appel('POST /meters').corps) === JSON.stringify({ name: 'Compteur principal', site: 'principal', phases: 1, host: '10.1.1.7', password: '0123456789abcdef', via: '', deviceId: 'bfsimulateur0000000001', protocol: 'cle-locale', version: '3.3' }), e.appel('POST /meters').corps);
+  check('clé locale : aucune marque à l\'écran, aucune clé gardée', !/tuya|smart life/i.test(e.texte()) && !JSON.stringify({ ...e.win.localStorage }).includes('0123456789abcdef') && !e.erreurs.length, e.erreurs); e.fermer();
+  e = await ouvrir({ page: 'energy-meter', api: { 'GET /meters': compteurs({ ...EN_LIGNE, phaseCount: 1, modelLabel: null, protocol: 'Clé locale, version 3.3', localKey: true, deviceId: 'bfsimulateur0000000001', host: '10.1.1.7', via: null, internet: false }), 'POST /meters/:id/settings': { ok: true } } });
+  e.cliquer('texte:Configurer'); await attendre(30);
+  check('clé locale, réglage : type non modifiable, clé jamais montrée', !champ(e, 'Type de connexion') && champ(e, 'Clé locale').value === '' && champ(e, 'Identifiant').value === 'bfsimulateur0000000001');
+  e.soumettre(); await e.jusqua(() => e.appel('POST /meters/:id/settings'));
+  check('clé locale, réglage : clé vide envoyée vide', JSON.stringify(e.appel('POST /meters/:id/settings').corps) === JSON.stringify({ name: compteurs()[0].name, host: '10.1.1.7', password: '', via: '', deviceId: 'bfsimulateur0000000001' }), e.appel('POST /meters/:id/settings').corps); e.fermer();
   for (const role of ['manager', 'operator']) { e = await ouvrir({ page: 'energy-meter', role, api: { 'GET /meters': [] } }); check(`sans compteur, ${role} : pas d'ajout proposé`, !e.$$('button').some((b) => b.textContent.includes('Ajouter')) && e.texte('.main-meter').includes('Aucun compteur')); e.fermer(); }
 
   // Monophasé, valeurs absentes, hors ligne, supervision

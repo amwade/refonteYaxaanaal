@@ -17,7 +17,8 @@ Balayage du 12 déc. 2026 : code de la plateforme et recherches sur Internet (so
 | ESPHome | à coder (MQTT) | à vérifier |
 | Compteurs Modbus avec sortie MQTT (ex. Compere KPM37) | à vérifier | à vérifier |
 | Zigbee par passerelle Zigbee2MQTT | à coder (MQTT), passerelle Zigbee sur place | à vérifier |
-| Tuya, Sonoff (micrologiciel d'origine) | à vérifier | à vérifier |
+| Tuya, compteur monophasé (dont KETLER KE6309W) | codé, lecture seule, clé locale nécessaire, essayé sur simulateur | par boîtier de site |
+| Tuya (relais), Sonoff (micrologiciel d'origine) | à vérifier | à vérifier |
 
 ## Caméras
 

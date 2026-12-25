@@ -4,6 +4,8 @@ const { MAIN: MAIN_SITE } = require('../../sites/service/sites-locaux');
 const { SUIVANT } = require('../../../core/controller/suivant');
 const { checkPhases, phasesOf, readStatus } = require('../service/compteurs');
 const { parseStep } = require('../service/compteur-export');
+const { PROTOCOL: LOCAL_KEY, VERSIONS, probe } = require('../adapter/cle-locale');
+const { discoverMeters } = require('../../recherche/adapter/decouverte-compteurs');
 
 // Relevé d'essai : la mesure doit correspondre au nombre de phases choisi, sinon 422 et rien n'est changé
 async function checkMeasure(app, client, phases) {
@@ -28,14 +30,37 @@ async function readTarget(app, body, self = null, phases = 3) {
   const same = (c) => c.host === host && (c.via || null) === via && c.id !== self;
   const used = [...app.devices.values()].map((d) => d.cfg).find(same) || app.meters.list().find(same) || app.solar.list().find(same);
   if (used) throw app.httpError(409, `Ce module est déjà enregistré : ${used.name}`);
+  if (body.protocol === LOCAL_KEY) return readLocalKey(app, body, { host, via }, phases);
   const password = body.password ? String(body.password) : '';
   await checkMeasure(app, app.meterClient({ host, password, via }), phases);
   return { host, password, ...(via ? { via } : {}) };
 }
 
+// Compteur à clé locale : identifiant et clé vérifiés, puis premier relevé. La clé est gardée comme un mot de passe, jamais rendue.
+async function readLocalKey(app, body, { host, via }, phases) {
+  if (phases !== 1) throw app.httpError(422, 'Un compteur à clé locale se lit en monophasé seulement : choisissez « Monophasé »');
+  const deviceId = String(body.deviceId || '').trim(), key = String(body.password || '').trim(), version = body.version ? String(body.version) : null;
+  if (!/^[\w-]{8,40}$/.test(deviceId)) throw app.httpError(400, "Identifiant de l'appareil invalide : 8 à 40 lettres et chiffres");
+  if (!/^[\x21-\x7e]{16}$/.test(key)) throw app.httpError(400, 'Clé locale invalide : elle a exactement 16 signes, sans espace');
+  if (version && !VERSIONS.includes(version)) throw app.httpError(400, `Version de protocole non prise en charge : ${VERSIONS.join(', ')} seulement`);
+  try {
+    const found = await probe({ host, key, deviceId, via, version });
+    return { protocol: LOCAL_KEY, host, password: key, deviceId, ...found, ...(via ? { via } : {}) };
+  } catch (e) {
+    throw app.httpError(e.unknown ? 422 : 502, e.unknown || e.auth ? e.message : `Connexion impossible : ${e.message}`);
+  }
+}
+// Réglage d'un compteur : son type de connexion ne change pas, un champ laissé vide garde l'ancienne valeur
+const keepAccess = (cfg, b) => (cfg.protocol === LOCAL_KEY
+  ? { protocol: LOCAL_KEY, deviceId: b.deviceId || cfg.deviceId, version: b.version || (b.deviceId && b.deviceId !== cfg.deviceId ? null : cfg.version), password: b.password || cfg.password }
+  : { password: b.password || cfg.password });
+const accessMoved = (cfg, b, host, via) => host !== cfg.host || Boolean(b.password) || via !== (cfg.via || '') || Boolean(cfg.protocol === LOCAL_KEY && b.deviceId && b.deviceId !== cfg.deviceId);
+
 // Repris par la production solaire (controller/solaire.js) : même module, mêmes vérifications
 exports.readTarget = readTarget;
 exports.checkMeasure = checkMeasure;
+exports.keepAccess = keepAccess;
+exports.accessMoved = accessMoved;
 
 exports.compteurs = async (app, ctx) => {
   const { req, res, url, parts, sess, actor, M, full, deny, can, refuse } = ctx;
@@ -57,6 +82,14 @@ exports.compteurs = async (app, ctx) => {
   }
   if (!sess) return deny();
   try {
+    // Compteurs à clé locale qui s'annoncent sur le réseau de la passerelle (écoute seule, 15 s)
+    if (id === 'discover' && !action && M === 'POST') {
+      if (!can('admin')) return refuse('admin');
+      if (app.HOSTED) return send(409, { error: "Un serveur en ligne n'est pas sur le réseau du compteur : saisissez son adresse, et choisissez le boîtier du site" });
+      const r = await app.runDeviceScan('compteurs', () => discoverMeters());
+      const known = (a) => { const c = [...app.meters.list(), ...app.solar.list()].find((m) => m.deviceId === a.deviceId); return c ? { name: c.name, ...(c.host !== a.address && !c.via ? { moved: c.host } : {}) } : null; };
+      return send(200, { ...r, items: r.items.map((a) => ({ ...a, known: known(a) })) });
+    }
     if (!id && M === 'POST') {
       if (!can('admin')) return refuse('admin');
       const b = await app.readBody(req), site = app.localSites.check(b.site);
@@ -130,8 +163,8 @@ exports.compteurs = async (app, ctx) => {
       const name = 'name' in b ? String(b.name || '').trim().slice(0, 80) : cfg.name;
       if (!name) return send(400, { error: 'Nom requis' });
       const phases = 'phases' in b ? checkPhases(b.phases) : phasesOf(cfg), rephased = phases !== phasesOf(cfg);
-      const moved = !app.isLink(cfg.host) && b.host && (b.host !== cfg.host || b.password || (b.via || '') !== (cfg.via || ''));
-      const target = moved ? await readTarget(app, { host: b.host, password: b.password || cfg.password, via: b.via }, id, phases) : null;
+      const moved = !app.isLink(cfg.host) && b.host && accessMoved(cfg, b, b.host, b.via || '');
+      const target = moved ? await readTarget(app, { host: b.host, via: b.via, ...keepAccess(cfg, b) }, id, phases) : null;
       // Nombre de phases seul : essayé sur le module en place. Un compteur par Internet jamais raccordé n'a encore rien à montrer : le choix
       // est gardé, le premier relevé dira si la mesure manque
       if (rephased && !target && !(app.isLink(cfg.host) && app.liens.state(app.linkIdOf(cfg.host))?.state === 'waiting')) await checkMeasure(app, app.meters.get(id).client, phases);

@@ -152,6 +152,12 @@ silence), `cameras`, `alarme`, `acces`. `status` : `ok`, `warn`, `bad`. Résulta
   Multiple de 10 min ou jours : tranches de 10 min. Autres pas : tranches de 5 min (`data/compteurs/<id>.5min.jsonl`, 400 jours), gardées depuis cette version.
   Aucune ligne pour une tranche non mesurée ; aucune mesure sur la période : 409 avec la raison. Colonnes ajoutées avec `step` : fin de la tranche et part mesurée.
 - Vue complète du compteur : `since` et `fineSince`, première tranche de 10 min et de 5 min gardées (`null` sans mesure). Jamais sur la supervision.
+- Compteur Wi-Fi à clé locale (25 déc. 2026, `adapter/cle-locale.js`, lecture seule, port 6668, versions 3.3 à 3.5) : corps
+  `{ protocol: "cle-locale", host, deviceId, password, version?, via? }` pour `POST /api/meters`, `POST /api/solar` et leurs `settings` (`password` = clé
+  locale de 16 signes, jamais rendue). Monophasé seulement, 422 sinon ou si les mesures ne sont pas reconnues (le message donne les points reçus).
+  Vue complète : `localKey`, `deviceId`, `protocol` (« Clé locale, version 3.3 »).
+- `POST /api/meters/discover` (administrateur, 15 s d'écoute, rien d'envoyé) : `{ items: [{ address, deviceId, version, supported, known? }], seconds }` ; 409 sur
+  un serveur en ligne. Simulateur `tools/mock-compteur.js`, guide [../compteur-cle-locale.md](../compteur-cle-locale.md).
 
 ## 8. Production solaire
 

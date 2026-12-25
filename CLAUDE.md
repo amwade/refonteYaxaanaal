@@ -34,6 +34,10 @@ de déploiement ni d'envoi vers l'ancien dépôt sans son accord.
   **Protection contre les arrêts** : `cfg.guard`, `energie/service/protection.js` ; tout nouveau chemin qui éteint un relais doit la vérifier (contrats § 13). Alerte critique (`guardAlert`) : éteint, injoignable, ou sans
   consommation depuis `guard.idleMin` (120 min d'office, valeur non confirmée sur un vrai réfrigérateur). Non vérifié : vrais modules, vrai
   téléphone, Safari, Firefox, serveur en ligne.
+- **Compteur Wi-Fi à clé locale (25 déc. 2026)**, demande de l'utilisateur (KETLER KE6309W, application Smart Life) : `energie/adapter/cle-locale.js` (protocole local
+  Tuya 3.3 à 3.5, **lecture seule**, `call()` comme `ShellyClient`), recherche par écoute seule `recherche/adapter/decouverte-compteurs.js`, écran `blocs/AccesCompteur.vue`,
+  simulateur `tools/mock-compteur.js`, contrats § 7, guide `docs/compteur-cle-locale.md`. Monophasé, compteur principal et solaire. La clé locale est un mot de passe
+  (`cfg.password`), saisie par l'utilisateur, jamais rendue. Non vérifié : aucun vrai compteur lu.
 - **Guides par profil** : `docs/guides/` (`node docs/guides/generer.mjs`), à tenir à jour avec l'écran.
 - **État (23 déc. 2026)** : lots 0 à 8 faits. La passerelle ne sert que `frontend/dist/` (503 sinon), il n'y a plus de `?v8=1` ni de repli.
   Écrans dans `frontend/src/{entrees,coque,ui,blocs,etat,pages,styles,console}` ; `commun/outils.js` et `commun/live.js` sont les seuls

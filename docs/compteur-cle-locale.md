@@ -1,0 +1,57 @@
+# Compteur Wi-Fi à clé locale (Tuya, Smart Life)
+
+Pour les compteurs monophasés réglés avec l'application Smart Life ou Tuya Smart, dont le KETLER KE6309W. La passerelle lit le compteur
+directement sur le réseau du site. Elle ne lui envoie aucune commande et n'utilise pas le service en ligne du fabricant.
+
+L'outil de raccordement (`tools/raccordement.js`) et la recherche de modules ne trouvent pas ces compteurs : ils parlent un autre protocole.
+La recherche se fait dans la fenêtre d'ajout du compteur.
+
+## 1. Préparer le compteur
+
+1. Faire poser le compteur par un électricien.
+2. L'associer dans l'application Smart Life, sur le Wi-Fi 2,4 GHz du site. Se servir d'un vrai compte, pas du mode invité.
+3. Réserver son adresse IP dans la box ou le routeur, pour qu'elle ne change pas.
+
+## 2. Obtenir la clé locale
+
+La clé locale est un code de 16 signes propre à chaque appareil. L'application ne l'affiche pas : elle se lit sur le site de développement de
+Tuya. Étapes reprises de la documentation de [tinytuya](https://github.com/jasonacox/tinytuya#setup-wizard---getting-local-keys), non
+vérifiées par nous ; le site peut avoir changé.
+
+1. Créer un compte sur [iot.tuya.com](https://iot.tuya.com), puis *Cloud*, *Create Cloud Project*. Région : « Central Europe » d'abord.
+2. Dans le projet : *Devices*, *Link Tuya App Account*, *Add App Account*. Scanner le code QR depuis l'onglet *Moi* de Smart Life. Si le
+   compteur n'apparaît pas, changer la région du projet.
+3. *Service API* : vérifier que `IoT Core` et `Authorization` sont dans la liste, sinon s'y abonner. L'abonnement d'essai dure un mois ; une
+   clé déjà lue reste valable ensuite.
+4. *Devices* : noter l'identifiant (*Device ID*). *API Explorer*, *Get Device Details* avec cet identifiant : la réponse contient `local_key`.
+
+La clé est un secret, comme un mot de passe : ne pas l'envoyer par message. Elle change à chaque nouvelle association du compteur dans
+l'application ; il faut alors la relire et la saisir dans *Configurer*.
+
+## 3. Ajouter le compteur
+
+1. Fermer Smart Life sur les téléphones : ces appareils n'acceptent en général qu'une connexion locale à la fois.
+2. *Énergie*, *Compteur principal*, *Ajouter le compteur* (administrateur).
+3. *Type de compteur* : *Monophasé (L + N)*. *Type de connexion* : *Compteur Wi-Fi à clé locale*.
+4. *Rechercher* : la passerelle écoute 15 secondes. Choisir l'appareil dont l'identifiant est celui noté à l'étape 2. L'annonce ne dit pas
+   s'il s'agit d'un compteur ou d'un autre appareil de la même application.
+5. Saisir la clé locale, puis *Tester et ajouter*.
+
+La même connexion existe pour la production solaire. À travers un boîtier de site, il n'y a pas de recherche : l'adresse et l'identifiant se
+saisissent à la main. Un serveur en ligne ne joint ce compteur que par un boîtier.
+
+## En cas d'échec
+
+| Message | À faire |
+|---|---|
+| Aucun appareil entendu | Le compteur et la passerelle ne sont pas sur le même réseau, ou le routeur isole les appareils Wi-Fi. Saisir l'adresse à la main. |
+| Clé locale refusée par le compteur | Recopier l'identifiant et la clé. Si le compteur a été associé de nouveau, relire la clé. Une fois le compteur ajouté, la passerelle attend 5 minutes après un refus avant de réessayer. |
+| Ses mesures ne sont pas reconnues. Points reçus : … | Le modèle range ses mesures autrement. Transmettre la liste des points reçus : elle ne contient ni clé ni adresse. |
+
+## Limites
+
+- Monophasé seulement.
+- Le compteur donne la tension, l'intensité, la puissance et l'énergie. Ce qu'il ne donne pas (fréquence, facteur de puissance) reste vide.
+- Versions 3.3, 3.4 et 3.5 du protocole essayées sur simulateur, et croisées avec tinytuya. **Aucun compteur réel lu à ce jour**, KE6309W
+  compris : ses numéros de mesure sont inconnus.
+- Technique : [refonte/CONTRATS.md](refonte/CONTRATS.md) § 7.

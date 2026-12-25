@@ -173,7 +173,12 @@ Demande de l'utilisateur, dans une rubrique de menu à part. Branche `feat/jumea
 - Dépendance ajoutée au front : `three` 0.188, chargée à l'ouverture d'une pièce.
 - Trouvé en chemin : `backend/demarrer.js` ne réinstallait les paquets du front que si `vite` manquait ; il compare maintenant avec `package.json`.
 
+## Compteur Wi-Fi à clé locale (25 déc. 2026)
+Demande de l'utilisateur (compteur KETLER KE6309W non détecté). Compteurs monophasés Tuya lus sur le réseau local, compteur principal et production solaire, recherche
+par écoute, à travers un boîtier aussi. Guide [../compteur-cle-locale.md](../compteur-cle-locale.md), contrats § 7. Essais `unite/cle-locale.mjs`, `api/compteur-cle-locale.mjs`.
+
 ## Non vérifié
+- Compteur à clé locale : aucun vrai compteur lu (KE6309W compris), versions 3.4 et 3.5 sur simulateur, triphasé non pris en charge.
 - Jumeaux numériques : vrais modules, vrai téléphone, Safari et Firefox, serveur en ligne, petit boîtier. Protection contre les arrêts : simulateurs seulement.
 - Rapports : Excel lui-même, impression, vrai logo d'un client. Détail par phase : un vrai compteur, monophasé ou triphasé.
 - Pages de connexion : vrai téléphone et clavier virtuel, Safari, Firefox, envoi réel du code par e-mail.

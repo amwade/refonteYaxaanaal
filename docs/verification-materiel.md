@@ -54,6 +54,7 @@ Un chemin absent du firmware apparaît avec le statut 404 ou « erreur » : c'es
 | Arrêts copiés dans le module : heure après une coupure sans Internet, erreur réelle à 20 plannings, mise à jour d'un planning | **commande** : copie des arrêts d'un équipement, module sans Internet pendant une heure | arrêt fait à l'heure du site ; message d'erreur lisible à 20 plannings | rapport `module`, `Schedule.List` avant et après |
 | Liaison par Internet de la Lampe de l'EPT (1PM Gen3) et coexistence avec le cloud du fabricant | **commande** : outil de raccordement sur ce module | module « joignable » depuis un autre réseau, cloud toujours connecté | journal de la plateforme, rapport `module` |
 | Compteur général : mesures réelles, durée de moyenne de la Senelec, heures de pointe, jours de comptage | `compteur` sur le compteur triphasé ; comparer avec le relevé de la facture | énergie du mois comparée à celle de la facture, écart noté ; heures de pointe comparées à la grille officielle | rapport `compteur`, énergie et puissance relevées sur la facture |
+| Compteur Wi-Fi à clé locale (KE6309W) : numéros des mesures, mesure de l'instant, énergie en cumul ou par envoi | ajouter le compteur ([guide](compteur-cle-locale.md)), puis comparer avec l'écran du compteur pendant 10 min et sur une journée | tension, intensité, puissance et énergie du jour égales à celles de l'écran | en cas de refus, la liste des points reçus ; sinon les deux relevés d'énergie et leur heure |
 
 ## Caméras
 

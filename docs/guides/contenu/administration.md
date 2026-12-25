@@ -106,6 +106,8 @@ Choisissez le *Type de compteur* d'après l'arrivée électrique du site :
 
 La plateforme ne le devine pas, et refuse un type que le module ne mesure pas. Les courbes, le détail et les rapports suivent ce choix. Recopiez ensuite les valeurs de la facture avec *Abonnement*.
 
+Compteur Wi-Fi réglé avec une application mobile : *Type de connexion*, *Compteur Wi-Fi à clé locale*, puis *Rechercher*. Il faut son identifiant et sa clé locale, un code de 16 signes que l'installateur lit sur le site de développement de l'application. Ce type de compteur est monophasé seulement.
+
 ![Configurer le compteur principal](ad-compteur|fen)
 
 !> La pose d'un compteur dans un tableau électrique revient à un électricien. Retirer le compteur de la plateforme efface ses mesures et ses factures.

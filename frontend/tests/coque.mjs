@@ -5,7 +5,7 @@ import { attendre, check, compte, fin, ouvrir, releve } from './outils/ecran.mjs
 
 // Aucune marque de matériel à l'écran : ni dans les écrans, ni dans les pages publiques (les valeurs internes restent en minuscules)
 const sources = (d) => readdirSync(d, { withFileTypes: true }).flatMap((x) => (x.isDirectory() ? sources(`${d}/${x.name}`) : /\.(vue|js|html)$/.test(x.name) && x.name !== 'video-rtc.js' ? [`${d}/${x.name}`] : []));
-const marques = /Shelly|Hikvision|HIKVISION|Dahua|DAHUA|ZKTeco|Sonoff|Daikin|Aqara|Philips|Ezviz|Reolink|Uniview|Tapo/;
+const marques = /Shelly|Tuya|Smart Life|Ketler|Hikvision|HIKVISION|Dahua|DAHUA|ZKTeco|Sonoff|Daikin|Aqara|Philips|Ezviz|Reolink|Uniview|Tapo/;
 const citees = sources(fileURLToPath(new URL('../src', import.meta.url))).filter((x) => marques.test(readFileSync(x, 'utf8'))).map((x) => x.split('/src/')[1]);
 check('aucun écran ne cite une marque de matériel', !citees.length, citees);
 
