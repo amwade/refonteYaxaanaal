@@ -167,6 +167,14 @@ await partie('notifications', async () => {
   e = await ouvrir({ app: 'supervision', page: 'notifications' });
   check('supervision sans session : page fermée', !e.texte('.main').includes('À traiter'));
   e.fermer();
+  const eteint = [alerte('lampe-hall', 'critical', 'Lampe hall éteint', { action: 'on' })];
+  e = await ouvrir({ page: 'notifications', role: 'operator', api: { ...api, 'GET /alerts': eteint } }); await e.jusqua(() => e.$('.setting-row'));
+  e.cliquer('texte:Rallumer'); await e.jusqua(() => e.appel('POST /devices/:id/switch'));
+  check('équipement protégé éteint : « Rallumer » l\'allume', pareil(e.appel('POST /devices/:id/switch').corps, { on: true }) && e.appel('POST /devices/:id/switch').chemin === '/devices/lampe-hall/switch', e.appel('POST /devices/:id/switch'));
+  e.fermer();
+  e = await ouvrir({ app: 'supervision', page: 'notifications', role: 'operator', api: { ...api, 'GET /alerts': eteint } }); await e.jusqua(() => e.$('.setting-row'));
+  check('supervision : alerte montrée, sans commande', e.texte().includes('Lampe hall éteint') && !e.texte().includes('Rallumer'));
+  e.fermer();
   const nombreux = Array.from({ length: 20 }, (_, i) => alerte(`x${i}`, 'warning', `Équipement au nom très long de la salle des professeurs, numéro ${i}`));
   e = await ouvrir({ page: 'notifications', api: { ...api, 'GET /alerts': [], 'GET /events': [], 'GET /anomalies/count': { count: 0 } } });
   check('vide : dit quoi attendre', e.texte().includes('Rien à traiter') && e.texte().includes('Aucun événement'));

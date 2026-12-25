@@ -91,7 +91,9 @@ Pour protéger un équipement sensible, posez un *Code de commande* dans *Modifi
 
 Pour un réfrigérateur ou un serveur : fiche de l'équipement, *Protection contre les arrêts*, *Protéger*. Aucun arrêt groupé, planning, minuterie, scénario ni délestage ne peut plus l'éteindre. Cochez les comptes qui gardent le droit de l'éteindre à la main, avec confirmation.
 
-> L'interrupteur du mur et le module lui-même ne sont pas bloqués.
+Une alerte critique part s'il est éteint, s'il ne répond plus, ou s'il est allumé sans consommer depuis 2 heures. Ce délai se règle dans la même fenêtre : un réfrigérateur fait des pauses, ne descendez pas sous 1 heure sans l'avoir observé.
+
+> L'interrupteur du mur et le module lui-même ne sont pas bloqués : c'est l'alerte qui vous prévient.
 
 ## Le compteur principal
 

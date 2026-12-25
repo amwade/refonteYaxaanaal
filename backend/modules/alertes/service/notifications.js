@@ -237,8 +237,9 @@ class Notifier {
     } catch { /* premier démarrage */ }
   }
   // Site retiré ou détaché de la console : ses alertes ne sont pas « rétablies », on les oublie sans message
-  forgetSite(id) {
-    const mine = (k) => k.startsWith(`site:${id}:`) || k.startsWith(`site:${id}|`);
+  forgetSite(id) { return this.forget((k) => k.startsWith(`site:${id}:`) || k.startsWith(`site:${id}|`)); }
+  // Alertes qui n'ont plus d'objet : mine(clé) les désigne
+  forget(mine) {
     let n = 0;
     for (const k of [...this.active.keys()]) if (mine(k)) { this.active.delete(k); n++; }
     for (const k of [...this.sent.keys()]) if (mine(k)) { this.sent.delete(k); n++; }

@@ -27,6 +27,20 @@ try {
   check('compte autorisé : confirmation demandée', await sw(G, { on: false }).then((x) => x.status === 409 && x.body.reason === 'confirm') && await sw(G, { on: false, confirm: 'oui' }).then((x) => x.status === 409) && (await etat()).status.output === true);
   r = await sw(G, { on: false, confirm: true });
   check('compte autorisé et confirmation : éteint, puis rallumé sans confirmation', r.status === 200 && r.body.status.output === false && (await sw(O, { on: true })).body.status.output === true, r.text.slice(0, 200));
+  // Alertes de l'équipement protégé : arrêt à la main, puis arrêt par l'interrupteur du mur (simulateur)
+  const alertes = async (c = A) => (await call(c, 'GET', '/alerts')).body.filter((x) => x.deviceId === id && /éteint$/.test(x.title));
+  await sw(G, { on: false, confirm: true });
+  check('éteint à la main par un compte autorisé : pas d’alerte avant 30 min', (await etat()).status.output === false && (await alertes()).length === 0);
+  await sw(O, { on: true });
+  const mur = `http://${(await call(A, 'GET', `/devices/${id}`)).body.host}/sim/mural?on=0`;
+  await fetch(mur); let al = []; for (let i = 0; i < 40 && !al.length; i++) { await attendre(500); al = await alertes(O); }
+  check('éteint par l’interrupteur du mur : alerte critique, avec la cause et l’action « Rallumer »', al.length === 1 && al[0].level === 'critical' && al[0].action === 'on' && /interrupteur mural/.test(al[0].text), al);
+  check('alertes : session exigée', (await call(null, 'GET', '/alerts')).status === 401);
+  await sw(O, { on: true }); check('rallumé : alerte levée', (await alertes()).length === 0);
+  const lire = async (c) => (await call(c, 'GET', `/devices/${id}/guard`)).body;
+  check('délai sans consommation : 2 h d’office, administrateur seulement', (await lire(A)).idleMin === 120 && !('idleMin' in (await lire(G))));
+  check('délai : enregistré sans toucher aux comptes, 0 accepté, valeurs refusées', (await garde(A, { on: true, idleMin: 60 })).body.idleMin === 60 && (await lire(A)).allow.join() === nom('manager') && (await garde(A, { on: true, idleMin: 0 })).body.idleMin === 0
+    && (await Promise.all([5, 2000, '60', 30.5].map((v) => garde(A, { on: true, idleMin: v })))).every((x) => x.status === 400) && (await lire(A)).idleMin === 0);
   check('minuterie, planning, arrêt quotidien, délestage, redémarrage échelonné : refusés', (await Promise.all([['timer', { minutes: 5 }], ['planning', { planning: { mode: 'site', offAfter: 0, on: false, onBefore: 0 } }], ['settings', { autoOffAt: '18:30' }], ['settings', { shed: { priority: 1 } }], ['settings', { restartAfterCut: true }]].map(([x, b]) => call(A, 'POST', `/devices/${id}/${x}`, b)))).every((x) => x.status === 409 && /protégé/.test(x.body.error)));
   check('supprimer le planning reste possible', (await call(G, 'POST', `/devices/${id}/planning`, { planning: null })).status === 200);
 

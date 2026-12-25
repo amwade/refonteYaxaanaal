@@ -8,15 +8,16 @@ exports.fonctions = (app) => {
 // Un équipement protégé marche en continu : jamais « hors horaires »
 app.deviceOffHours = function deviceOffHours(cfg, ts) { if (cfg.guard) return false; const own = app.plannings ? app.plannings.ownHours(cfg, ts) : null; return own === null ? (app.isOffHours(ts, app.localSites.of(cfg)) || Boolean(app.plannings?.inPause(cfg, ts))) : !own; };
 ;
-// Heure du dernier passage du relais à l'état donné, lue dans le journal (premier relevé après un démarrage) ; null si le
+// Dernier passage du relais à l'état donné, lue dans le journal (premier relevé après un démarrage) ; null si le
 // journal ne la connaît pas ou dit l'inverse (changement pendant que la passerelle était arrêtée)
-app.lastSwitchTs = function lastSwitchTs(id, on) {
+app.lastSwitch = function lastSwitch(id, on) {
   for (let i = app.events.length - 1; i >= 0; i--) {
     const e = app.events[i];
-    if (e.deviceId === id && (e.kind === 'on' || e.kind === 'off')) return e.kind === (on ? 'on' : 'off') ? e.ts : null;
+    if (e.deviceId === id && (e.kind === 'on' || e.kind === 'off')) return e.kind === (on ? 'on' : 'off') ? e : null;
   }
   return null;
 };
+app.lastSwitchTs = (id, on) => app.lastSwitch(id, on)?.ts ?? null;
 ;
 // Début de la période hors horaires en cours pour un équipement (« en marche hors horaires depuis 18:30 »), jamais avant
 // `floor` (allumé plus tard : on renvoie alors `floor` tel quel) ni plus de 7 jours en arrière. Pas de 15 min, puis minute

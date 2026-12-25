@@ -4,6 +4,7 @@ const { ShellyClient } = require('../adapter/shelly');
 const { discoverModules } = require('../../recherche/adapter/decouverte-appareils');
 const { checkPlanning, describePlanning } = require('../service/plannings');
 const { COMP_LABEL } = require('../service/equipements');
+const { IDLE_MIN } = require('../service/protection');
 const { SUIVANT } = require('../../../core/controller/suivant');
 
 // Nombre entier de min à max ; un booléen, un vide ou un texte qui n'est pas un nombre est refusé (null)
@@ -288,17 +289,17 @@ exports.equipements = async (app, ctx) => {
         return app.send(res, 200, app.publicDevice(dev));
       }
 
-      // GET  /api/devices/:id/guard → { on, mine } ; administrateur : { …, allow, accounts }. mine : ce compte peut l'éteindre.
-      // POST /api/devices/:id/guard { on, allow: [comptes] } (administrateur) : protection contre les arrêts (protection.js)
+      // GET  /api/devices/:id/guard → { on, mine } ; administrateur : { …, allow, idleMin, accounts }. mine : ce compte peut l'éteindre.
+      // POST /api/devices/:id/guard { on, allow: [comptes], idleMin } (administrateur) : protection contre les arrêts (protection.js)
       if (parts[3] === 'guard' && !parts[4]) {
-        const vue = () => app.send(res, 200, { on: app.isGuarded(dev), mine: !app.isGuarded(dev) || app.mayCut(dev, sess), ...(can('admin') && { allow: dev.cfg.guard?.allow || [], accounts: app.auth.accounts.filter((a) => !a.support).map((a) => ({ username: a.username, name: a.name, roleLabel: app.auth.publicAccount(a).roleLabel })) }) }, 'application/json', app.NO_STORE);
+        const vue = () => app.send(res, 200, { on: app.isGuarded(dev), mine: !app.isGuarded(dev) || app.mayCut(dev, sess), ...(can('admin') && { allow: dev.cfg.guard?.allow || [], idleMin: dev.cfg.guard?.idleMin ?? IDLE_MIN, accounts: app.auth.accounts.filter((a) => !a.support).map((a) => ({ username: a.username, name: a.name, roleLabel: app.auth.publicAccount(a).roleLabel })) }) }, 'application/json', app.NO_STORE);
         if (M === 'GET') return can('operate') ? vue() : refuse('operate');
         if (M === 'POST') {
           if (!can('admin')) return refuse('admin');
           const b = await app.readBody(req);
           if (typeof b.on !== 'boolean') return app.send(res, 400, { error: 'Choix manquant (on : true ou false)' });
           if (b.on && !app.hasRelay(dev)) return noRelay();
-          try { if (b.on) app.guardDevice(dev, actor, b.allow ?? undefined); else app.unguardDevice(dev, actor); } catch (e) { return app.send(res, e.status || 500, { error: e.message }); }
+          try { if (b.on) app.guardDevice(dev, actor, b.allow ?? undefined, b.idleMin ?? undefined); else app.unguardDevice(dev, actor); } catch (e) { return app.send(res, e.status || 500, { error: e.message }); }
           return vue();
         }
       }

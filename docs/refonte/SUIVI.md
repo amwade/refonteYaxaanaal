@@ -167,6 +167,7 @@ Demande de l'utilisateur, dans une rubrique de menu à part. Branche `feat/jumea
 - Page *Jumeaux numériques* (espace client et supervision) : pièces en 3D, équipements associés par repère, import d'un scan GLB ou d'un paquet, brouillon et versions,
   repères modifiables, photos, export et import. Repli en plan 2D sans 3D. Droits par compte et par site.
 - *Protection contre les arrêts* d'un équipement, posée d'office au repère d'un réfrigérateur.
+- Alerte d'un équipement protégé (deuxième demande du même jour) : éteint, injoignable ou ne consomme plus, délai réglable dans la fenêtre de protection. Essais `unite/protection.mjs` et `api/protection.mjs`.
 - Guide [../jumeaux-numeriques.md](../jumeaux-numeriques.md), technique, déploiement et retour arrière [JUMEAUX.md](JUMEAUX.md), contrats § 12 et 13. Guides par profil mis à jour.
 - Écart au cahier des charges : rubrique à part et non sous *Domotique* (choix de l'utilisateur) ; pas de mode de démonstration dans le produit, les essais passent par le banc.
 - Dépendance ajoutée au front : `three` 0.188, chargée à l'ouverture d'une pièce.

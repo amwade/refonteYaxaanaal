@@ -284,6 +284,19 @@ if (!partie || partie === 'schedules') {
   e = await ouvrir({ page: 'schedules', role: 'operator' }); check('opérateur : page fermée', e.texte('.head h1') !== 'Horaires et plannings'); e.fermer();
 }
 
+if (!partie || partie === 'devices') {
+  // --- Protection contre les arrêts : comptes et délai de l'alerte
+  const garde = { on: true, mine: false, allow: ['gest'], idleMin: 45, accounts: [{ username: 'gest', name: 'Awa', roleLabel: 'Gestionnaire de site' }, { username: 'oper', name: 'Modou', roleLabel: 'Opérateur' }] };
+  const api = { 'GET /devices': parc(marche({ guarded: true })), 'GET /devices/:id/guard': garde, 'POST /devices/:id/guard': garde };
+  e = await ouvrir({ page: 'devices', role: 'admin', api });
+  await fiche(e, dev().name); check('fiche : ce qui déclenche l\'alerte est dit', e.texte('#modal').includes('Une alerte part s’il s’éteint, ne répond plus ou ne consomme plus'));
+  e.cliquer(bouton(e, 'Régler')); await e.jusqua(() => e.texte('#modal h2') === 'Protection contre les arrêts' && e.$('#modal select'));
+  const delai = champ(e, "Alerte s'il ne consomme plus depuis");
+  check('délai posé par l\'API gardé, puis les délais proposés', [...delai.options].map((o) => o.textContent.trim()).join('|') === "45 minutes|30 minutes|1 heure|2 heures|4 heures|8 heures|Pas d'alerte" && delai.selectedIndex === 0, [...delai.options].map((o) => o.textContent));
+  e.remplir(delai, '240'); e.cliquer(coche(e, 'Modou')); const corps = await envoyer(e, 'POST /devices/:id/guard');
+  check('protection : comptes et délai envoyés', egal(corps, { on: true, allow: ['gest', 'oper'], idleMin: 240 }), corps); propre('protection', e); e.fermer();
+}
+
 if (!partie || partie === 'sensors') {
   const t = () => e.texte('#modal'), salle = releve('/sensors')[0], hall = releve('/sensors')[1];
   const decouverte = { modules: 2, sensors: [{ addr: 'aa', host: dev().host, name: 'Sonde', kind: 'climate', kindLabel: 'Température', values: { temperature: 24, battery: 90 }, rssi: -60, module: 'Clim' }, { addr: 'bb', host: 'x', name: 'Connu', kindLabel: 'Mouvement', values: {}, module: 'Clim', known: 'Détecteur hall' }], errors: [{ module: 'Lampe', error: 'délai dépassé' }] };

@@ -43,7 +43,7 @@ Menu *Jumeaux numériques*, si l'administrateur a autorisé votre compte.
 - *Comparer à la photo* affiche un cliché de la pièce à côté de la vue, s'il y en a un.
 - *Tout éteindre…* ne concerne que les équipements de cette pièce. Vérifiez la liste avant de confirmer.
 
-Un équipement protégé, comme un réfrigérateur, reste en marche. Pour l'éteindre, il faut un compte autorisé pour cet équipement et une confirmation.
+Un équipement protégé, comme un réfrigérateur, reste en marche. Pour l'éteindre, il faut un compte autorisé pour cet équipement et une confirmation. S'il est éteint, ne répond plus ou ne consomme plus, une alerte critique le signale : ouvrez *Alertes*, puis *Rallumer* ou allez vérifier sur place.
 
 # Suivre l'énergie
 

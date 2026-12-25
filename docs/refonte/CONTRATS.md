@@ -246,9 +246,12 @@ base64. `furnished` et `scene` vont ensemble, ou manquent tous les deux. Aucun �
 
 ## 13. Protection contre les arrêts
 
-- `GET /api/devices/:id/guard` (session) → `{ on, mine }` ; administrateur : `allow` et `accounts` en plus. `mine` : ce compte peut éteindre l'équipement.
-- `POST /api/devices/:id/guard { on, allow }` (administrateur). Fiche d'un équipement : `guarded`.
+- `GET /api/devices/:id/guard` (session) → `{ on, mine }` ; administrateur : `allow`, `idleMin` et `accounts` en plus. `mine` : ce compte peut éteindre l'équipement.
+- `POST /api/devices/:id/guard { on, allow, idleMin }` (administrateur). `idleMin` : minutes sans consommation avant l'alerte, 0 (jamais) ou de 15 à 1440, 120 d'office ; un champ absent ne change pas. Fiche d'un équipement : `guarded`.
 - `POST /api/devices/:id/switch { on: false, confirm }` : équipement protégé, 403 `reason: guard` si le compte n'est pas autorisé, 409 `reason: confirm` sans `confirm: true`. Une demande sans `on` est
   traitée comme un arrêt. L'allumage ne change pas.
 - 409 `reason: guard` : minuterie, planning, arrêt quotidien, délestage, redémarrage échelonné. Scénario et scène : équipement laissé en marche et nommé dans le résultat, sans échec.
 - Associer le repère d'un réfrigérateur pose la protection. 409 avec la raison si une minuterie ou un redémarrage échelonné est en place.
+- Alertes (`GET /api/alerts`, critiques, module énergie) : `<nom> éteint` (`action: "on"`, tout de suite, ou 30 min après un arrêt à la main par un compte autorisé), `<nom> injoignable` (gardée même quand
+  tous les modules le sont), `<nom> ne consomme plus` (allumé, sous `onThresholdW` pendant `idleMin`). Un trou de plus de 10 min dans les mesures remet cette durée à zéro. L'anomalie `sansconso`
+  ne juge pas un équipement protégé.

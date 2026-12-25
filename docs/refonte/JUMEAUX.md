@@ -87,6 +87,9 @@ l'isolement est essayé entre deux sites d'une même passerelle.
 Un arrêt à la main demande un compte de la liste (403, `reason: guard`) et `confirm: true` (409, `reason: confirm`). Les arrêts copiés dans
 le module sont retirés. L'équipement n'est jamais « hors horaires ».
 
+**Alertes** (`guardAlert`, demande du 25 déc. 2026) : équipement éteint, injoignable, ou allumé sans consommer depuis `idleMin` minutes (2 h d'office). La durée se lit dans les
+tranches de mesure de 5 min ; rien n'est gardé en plus. Un arrêt à la main par un compte autorisé laisse 30 min pour rallumer.
+
 Limite : l'interrupteur du mur, le bouton du module, son application et un planning écrit par elle ne passent pas par la plateforme.
 
 ## 7. Stockage
@@ -200,5 +203,6 @@ l'image, avec `WEBGL=1` et `frontend/tests/outils/capture.mjs`.
 - Pas essayé : vrai téléphone, Safari, Firefox, serveur en ligne, petit boîtier.
 - Pas de contact de porte pour le réfrigérateur : la plateforme n'a pas ce type de capteur.
 - Pas de jumeau sur l'affichage mural sans compte (`/mural`).
-- Un équipement protégé qui s'éteint par le mur ou le module ne déclenche pas d'alerte particulière.
+- « Ne consomme plus » compare à 3 W : un réfrigérateur en panne dont l'électronique consomme encore plus de 3 W n'est pas vu. L'alerte ne mesure pas la température.
+- Alertes d'un équipement protégé essayées sur simulateurs, sans vrai réfrigérateur ni vrai envoi Telegram ou e-mail.
 - Les photos ajoutées à la main ne reviennent pas avec le paquet d'origine : les ajouter de nouveau, ou garder le paquet téléchargé depuis *Gérer la pièce*.

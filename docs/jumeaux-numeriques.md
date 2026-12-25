@@ -81,6 +81,18 @@ Un repère sans module affiche *À associer*. Un module ne peut servir qu'à un 
 - Si le module attend un redémarrage échelonné ou si une minuterie est en cours, l'association est refusée avec la raison : retirez ce réglage, puis recommencez.
 - L'interrupteur du mur, le bouton du module et l'application du fabricant ne sont pas bloqués.
 
+### Être prévenu
+
+Une alerte critique part dans trois cas :
+
+- l'équipement protégé est **éteint**. Après un arrêt à la main par un compte autorisé, vous avez 30 minutes pour le rallumer ;
+- son module est **injoignable** depuis 2 minutes ;
+- il est allumé mais **ne consomme plus** depuis 2 heures. Ce délai se règle dans *Protection contre les arrêts*, de 30 minutes à 8 heures, ou *Pas d'alerte*.
+
+L'alerte est dans *Alertes*, avec *Rallumer* s'il est éteint. Pour la recevoir par Telegram ou e-mail, ajoutez un destinataire du module énergie dans *Alertes*, *Destinataires*.
+
+L'alerte se fonde sur la puissance, pas sur la température. Un réfrigérateur en panne qui consomme encore plus de 3 W n'est pas signalé.
+
 La même protection peut être posée sur un autre équipement, par exemple un serveur ou un congélateur.
 
 ## 4. Contrôler, puis publier

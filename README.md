@@ -191,7 +191,8 @@ Tout ce qui se consulte est sur la supervision ; tout ce qui agit (commande, ajo
   déploiement et retour arrière : [docs/refonte/JUMEAUX.md](docs/refonte/JUMEAUX.md).
 - **Protection contre les arrêts (déc. 2026)** : un équipement qui doit rester alimenté (réfrigérateur, serveur) se protège depuis sa fiche. Aucun arrêt
   groupé, planning, minuterie, scénario, délestage ni commande de la console centrale ne l'éteint plus ; seuls les comptes choisis le peuvent, à la main et
-  avec confirmation. L'interrupteur du mur et le module lui-même ne sont pas bloqués.
+  avec confirmation. L'interrupteur du mur et le module lui-même ne sont pas bloqués. Une alerte critique part s'il est éteint, injoignable, ou allumé sans
+  consommer depuis 2 h (délai réglable).
 - **Délestage (déc. 2026)** : sur la fiche du compteur général, le bloc *Délestage* coupe des équipements désignés
   (priorité 1 à 3, champ *Délestage* de leur fenêtre *Modifier*) quand la puissance appelée reste au-dessus de 95 % de la
   puissance souscrite pendant 2 minutes, un à la fois, puis les rallume quand elle redescend sous 80 %. Trois modes :

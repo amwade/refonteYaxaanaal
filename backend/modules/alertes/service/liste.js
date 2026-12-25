@@ -8,10 +8,12 @@ app.alerts = function alerts(names = true) {
   const dark = app.power ? app.power.darkIds() : new Set(); // tous injoignables : une seule alerte (lib/courant.js)
   for (const dev of app.devices.values()) {
     const d = app.publicDevice(dev);
-    if (!d.online && dark.has(d.id)) continue;
+    if (!d.online && dark.has(d.id) && !d.guarded) continue; // un équipement protégé garde son alerte et son « Rétabli »
     if (!d.online && d.link?.state === 'waiting') continue; // raccordement par Internet pas encore fait : pas une panne
-    if (!d.online) out.push({ level: 'critical', deviceId: d.id, title: `${d.name} injoignable`, text: d.lastError || 'Pas de réponse du module', action: null });
+    if (!d.online) out.push({ level: 'critical', deviceId: d.id, title: `${d.name} injoignable`, text: `${d.lastError || 'Pas de réponse du module'}${d.guarded ? '. Équipement protégé : son état n\'est plus connu, vérifiez sur place.' : ''}`, action: null });
     else {
+      const garde = app.guardAlert?.(dev);
+      if (garde) out.push(garde);
       if (d.status?.overtemp) out.push({ level: 'critical', deviceId: d.id, title: `${d.name} en surchauffe`, text: `Température interne ${d.status.tempC ?? '?'} °C : le module a coupé le relais.`, action: null });
       const thr = dev.cfg.onThresholdW ?? 3;
       if (d.offHoursNow && d.status?.output && (d.status.apower || 0) >= thr) {

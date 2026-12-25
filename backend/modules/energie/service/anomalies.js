@@ -198,7 +198,7 @@ class Anomalies {
     const r = s.rules.sansconso;
     for (const dev of this.devices().values()) {
       const id = dev.cfg.id, st = dev.status, thr = dev.cfg.onThresholdW ?? 3;
-      const idle = r.on && dev.online && st && st.relay && st.output === true && (st.apower || 0) < thr;
+      const idle = r.on && !dev.cfg.guard /* suivi par sa protection, avec son propre délai */ && dev.online && st && st.relay && st.output === true && (st.apower || 0) < thr;
       if (!idle) {
         this.idle.delete(id);
         const open = this.find(`sansconso:${id}`, 'open');

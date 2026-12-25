@@ -31,7 +31,8 @@ de déploiement ni d'envoi vers l'ancien dépôt sans son accord.
   domicile), rubrique de menu à part (`pages/jumeau/`, `modules/jumeau/`, `/api/twins`, `three`). Technique, déploiement et retour arrière `docs/refonte/JUMEAUX.md`, contrats § 12, mode
   d'emploi `docs/jumeaux-numeriques.md`. Règles : accès aux pièces par compte et par site (`interieurs`, `app.interiorAccess`), jamais d'office ni au support ; seule la copie contrôlée d'un GLB est
   servie ; une nouvelle pièce s'ajoute par import, jamais par du code propre à une pièce ; essais sur la pièce de synthèse `tests/outils/piece.mjs` ; modèles et photos hors sauvegarde.
-  **Protection contre les arrêts** : `cfg.guard`, `energie/service/protection.js` ; tout nouveau chemin qui éteint un relais doit la vérifier (contrats § 13). Non vérifié : vrais modules, vrai
+  **Protection contre les arrêts** : `cfg.guard`, `energie/service/protection.js` ; tout nouveau chemin qui éteint un relais doit la vérifier (contrats § 13). Alerte critique (`guardAlert`) : éteint, injoignable, ou sans
+  consommation depuis `guard.idleMin` (120 min d'office, valeur non confirmée sur un vrai réfrigérateur). Non vérifié : vrais modules, vrai
   téléphone, Safari, Firefox, serveur en ligne.
 - **Guides par profil** : `docs/guides/` (`node docs/guides/generer.mjs`), à tenir à jour avec l'écran.
 - **État (23 déc. 2026)** : lots 0 à 8 faits. La passerelle ne sert que `frontend/dist/` (503 sinon), il n'y a plus de `?v8=1` ni de repli.
