@@ -148,6 +148,42 @@ await partie('compteur', async () => {
   check('clé locale, réglage : type non modifiable, clé jamais montrée', !champ(e, 'Type de connexion') && champ(e, 'Clé locale').value === '' && champ(e, 'Identifiant').value === 'bfsimulateur0000000001');
   e.soumettre(); await e.jusqua(() => e.appel('POST /meters/:id/settings'));
   check('clé locale, réglage : clé vide envoyée vide', JSON.stringify(e.appel('POST /meters/:id/settings').corps) === JSON.stringify({ name: compteurs()[0].name, host: '10.1.1.7', password: '', via: '', deviceId: 'bfsimulateur0000000001' }), e.appel('POST /meters/:id/settings').corps); e.fermer();
+  // Compteur lu par le service en ligne de son fabricant : ni adresse ni boîtier, accès jamais montrés, heure de la mesure toujours dite
+  const SECRET = 'accesssecretsimule0123456789abcd', APPAREIL = 'bfsimulateur0000000009';
+  const refusFabricant = { statut: 502, corps: { error: "Access Secret refusé : il est faux, ou d'un autre projet (code 1004)" } };
+  e = await ouvrir({ page: 'energy-meter', api: { ...ajout, 'POST /meters': ({ corps }) => (corps.password === SECRET ? { ...compteurs()[0], name: corps.name } : refusFabricant) } }); await e.jusqua(() => e.trouver('texte:Ajouter le compteur'));
+  e.cliquer('texte:Ajouter le compteur'); await attendre(30); e.remplir(champ(e, 'Le compteur est'), 'fabricant'); await attendre(20);
+  check('service en ligne : quatre champs, ni adresse ni type de connexion, secret masqué', ['Centre de données', 'Access ID', 'Access Secret', 'Device ID'].every((l) => champ(e, l)) && !champ(e, 'Adresse IP') && !champ(e, 'Type de connexion') && champ(e, 'Access Secret').type === 'password', e.texte('#modal'));
+  check('service en ligne : retard, délestage et usage non commercial dits avant l\'ajout', /5 à 40 minutes de retard/.test(e.texte('#modal')) && /délestage n'est pas possible/.test(e.texte('#modal')) && /non commercial/.test(e.texte('#modal')) && !/tuya|smart life/i.test(e.texte()));
+  type(e, 1);
+  for (const [l, v, attendu] of [['Centre de données', '', 'Choisissez le centre'], ['Access ID', 'us-ouest', "Saisissez l'Access ID"], ['Access Secret', 'accessidsimule01', "Saisissez l'Access Secret"], ['Device ID', 'unautresecret0123456789', 'Saisissez le Device ID']]) {
+    const avantLui = { 'Access ID': 'Centre de données', 'Access Secret': 'Access ID', 'Device ID': 'Access Secret' }[l];
+    if (avantLui) e.remplir(champ(e, avantLui), v);
+    e.soumettre(); await attendre(20);
+    check(`service en ligne : « ${l} » exigé avant l'envoi`, !e.appel('POST /meters') && e.texte('#modal').includes(attendu), e.texte('#modal').slice(-300));
+  }
+  e.remplir(champ(e, 'Device ID'), ` ${APPAREIL} `); e.soumettre(); await e.jusqua(() => e.texte('#modal').includes('refusé'));
+  check('service en ligne : refus du serveur affiché, saisie gardée', e.texte('#modal').includes('Access Secret refusé') && e.$('#modal').hasAttribute('open') && champ(e, 'Access ID').value === 'accessidsimule01');
+  e.remplir(champ(e, 'Access Secret'), SECRET); e.soumettre(); await e.jusqua(() => !e.$('#modal').hasAttribute('open'));
+  check('service en ligne : corps envoyé', JSON.stringify(e.appel('POST /meters').corps) === JSON.stringify({ name: 'Compteur principal', site: 'principal', phases: 1, protocol: 'service-en-ligne', centre: 'us-ouest', accessId: 'accessidsimule01', password: SECRET, deviceId: APPAREIL }), e.appel('POST /meters').corps);
+  e.cliquer('texte:Ajouter le compteur'); await attendre(30); e.remplir(champ(e, 'Le compteur est'), 'fabricant'); await attendre(20);
+  check('service en ligne : fenêtre vierge ensuite, aucun accès gardé sur le poste', champ(e, 'Access Secret').value === '' && champ(e, 'Access ID').value === '' && !JSON.stringify({ ...e.win.localStorage }).includes(SECRET) && !e.erreurs.length, e.erreurs); e.fermer();
+
+  const a1228 = new Date().setHours(0, 28, 0, 0), a1200 = new Date().setHours(0, 5, 0, 0); // toujours aujourd'hui, quelle que soit l'heure de l'essai
+  const differe = compteurs({ online: true, state: 'ok', lastSeen: a1228, countedTo: a1200, delayed: true, phaseCount: 1, modelLabel: null, protocol: 'Service en ligne du fabricant', onlineService: true, localKey: false, centre: 'us-ouest', centreLabel: "Amérique de l'Ouest (Western America)", deviceId: APPAREIL, host: null, via: null, internet: false,
+    powerKw: 0.16, avgKw: 0.16, phases: [{ v: 231.4, a: 0.76, kw: 0.16, kva: 0.18, pf: 0.92, hz: null }], extra: { hz: null, totalKva: 0.18, totalA: 0.76, neutralA: null, inKwh: null, outKwh: null, imbalancePct: null, pfMin: 0.92, vMin: 231.4, pfLow: null, imbalanceHigh: null, calculated: ['kva', 'pf'] } });
+  e = await ouvrir({ page: 'energy-meter', api: { 'GET /meters': differe, 'POST /meters/:id/settings': { ok: true } } });
+  check('mesure différée : heure de la mesure et de l\'énergie, retard dit', e.texte('.main-meter').includes('Dernière mesure : 00:28.') && e.texte('.main-meter').includes("Dernier relevé d'énergie : 00:05.") && e.texte('.main-meter').includes('5 à 40 minutes de retard'), e.texte('.main-meter'));
+  check('mesure différée : jamais présentée comme une moyenne d\'une minute', lire(panneau(e, 'Puissance souscrite')).includes('Dernière mesure reçue : 00:28') && !e.texte().includes('dernière minute') && !e.texte().includes('Énergie comptée par le module'), lire(panneau(e, 'Puissance souscrite')));
+  check('mesure différée : énergie du compteur, pas « calculée », aucune marque', e.texte('.meter-totals').includes('Énergie du jour') && !e.texte('.meter-totals').includes('Énergie du jour (calculée)') && !/tuya|smart life/i.test(e.texte()));
+  e.cliquer('texte:Configurer'); await attendre(30);
+  check('service en ligne, réglage : accès vides et facultatifs, connexion non modifiable', !champ(e, 'Le compteur est') && !champ(e, 'Adresse IP') && champ(e, 'Centre de données').value === 'us-ouest' && champ(e, 'Device ID').value === APPAREIL && champ(e, 'Access ID').value === '' && champ(e, 'Access Secret').value === '' && e.texte('#modal').includes('Laissez vide pour le garder'), e.texte('#modal'));
+  e.soumettre(); await e.jusqua(() => e.appel('POST /meters/:id/settings'));
+  check('service en ligne, réglage : corps envoyé', JSON.stringify(e.appel('POST /meters/:id/settings').corps) === JSON.stringify({ name: compteurs()[0].name, centre: 'us-ouest', accessId: '', password: '', deviceId: APPAREIL }) && !e.erreurs.length, [e.appel('POST /meters/:id/settings').corps, e.erreurs]); e.fermer();
+  e = await ouvrir({ page: 'energy-overview', role: 'operator', api: { 'GET /meters': differe } });
+  check('vue d\'ensemble : heure de la mesure à côté de la puissance', lire(e.$('.kpis')).includes('dernière mesure : 00:28') && e.texte('.meter-overview').includes('dernière mesure : 00:28'), lire(e.$('.kpis'))); e.fermer();
+  e = await ouvrir({ page: 'dashboard', role: 'operator', api: { 'GET /meters': differe } });
+  check('tableau de bord : heure de la mesure à côté de la puissance', lire(e.$('.kpis')).includes('compteur général, dernière mesure : 00:28'), lire(e.$('.kpis'))); e.fermer();
   for (const role of ['manager', 'operator']) { e = await ouvrir({ page: 'energy-meter', role, api: { 'GET /meters': [] } }); check(`sans compteur, ${role} : pas d'ajout proposé`, !e.$$('button').some((b) => b.textContent.includes('Ajouter')) && e.texte('.main-meter').includes('Aucun compteur')); e.fermer(); }
 
   // Monophasé, valeurs absentes, hors ligne, supervision
@@ -383,6 +419,8 @@ await partie('delestage', async () => {
   await e.jusqua(() => e.$('#load-mode')); e.remplir('select[aria-label="Priorité de Pompe"]', '1'); await e.jusqua(() => e.texte().includes('Module sans relais'));
   check('priorité refusée : dite, ancienne valeur remise', e.texte().includes('Module sans relais') && e.$('select[aria-label="Priorité de Pompe"]').value === '3');
   e.fermer();
+  e = await ouvrir({ page: 'energy-load', role: 'manager', api: { ...base, 'GET /meters/:id/shed': { ...vue(), mode: 'off', unavailable: 'Ce compteur est lu par Internet, avec 5 à 40 minutes de retard : le délestage demande un compteur interrogé en direct' } } });
+  check('compteur lu après coup : délestage dit indisponible, ni mode ni seuils à régler', e.texte('.mode-delestage').includes('5 à 40 minutes de retard') && e.$('#load-mode').disabled && e.$('#load-mode').value === 'off' && !e.texte().includes('Enregistrer les seuils') && !e.erreurs.length, e.texte('.mode-delestage')); e.fermer();
   e = await ouvrir({ page: 'energy-load', role: 'manager', api: { ...base, 'GET /meters': [] } });
   check('sans compteur : dit, rien de réglable', e.texte().includes('sans compteur, il ne décide jamais') && !e.$('#load-mode') && !e.appels.some((a) => a.chemin.endsWith('/shed')));
   e.fermer();

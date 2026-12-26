@@ -32,8 +32,7 @@ function frame(period, now) {
 // read(a, b) → { <id>: { wh, off, peak, n } } sur [a, b[ (n : tranches mesurées ; off et peak : null si la source ne les donne pas),
 // ou null si la source ne garde plus un détail aussi ancien ; first(a, b, ids) → premier instant mesuré de cette barre
 function meterSource(meters, id, since, peak) {
-  const m = meters.get(id), list = m.windows.filter((w) => w.ts >= since);
-  if (m.current) list.push(meters.record(m.current));
+  const m = meters.get(id), list = meters.between(m, since, Infinity);
   return { slot: WINDOW_MS, first: (a) => list.find((w) => w.ts >= a).ts, read: (a, b) => {
     const w = list.filter((x) => x.ts >= a && x.ts < b), sum = (k) => w.reduce((s, x) => s + x[k], 0);
     return w.length ? { [id]: { wh: sum('wh'), off: null, peak: peak ? sum('peakWh') : null, n: w.length } } : {};

@@ -17,7 +17,7 @@ function checkPeak(v) {
 }
 
 // Tranches de [from, maintenant], celle en cours comprise
-const windows = (meters, m, from) => [...m.windows.filter((w) => w.ts >= from), ...(m.current && m.current.ts >= from ? [meters.record(m.current)] : [])];
+const windows = (meters, m, from) => meters.between(m, from, Infinity);
 
 // Autoconsommation du jour = production moins énergie réinjectée dans le réseau, mesurée par le compteur général du site.
 // Donnée seulement si le compteur général mesure la réinjection pendant toute la mesure solaire (à une tranche près) : sinon la part manquante

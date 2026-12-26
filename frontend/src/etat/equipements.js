@@ -109,7 +109,9 @@ export const compteurW = computed(() => (compteur.value?.online && compteur.valu
 export const totalW = computed(() => compteurW.value ?? (equipements.value.length ? suivisW.value : null));
 export const totalKwh = computed(() => (compteur.value ? compteur.value.today?.kwh ?? null : equipements.value.length ? suivisWh.value / 1000 : null));
 export const typeCompteur = (m) => ((m?.phaseCount ?? 3) === 1 ? 'Monophasé' : 'Triphasé');
-export const sourceMesure = computed(() => (compteur.value ? 'compteur général' : 'équipements suivis'));
+// Compteur lu après coup par le service de son fabricant : sa puissance n'est pas celle de l'instant, son heure est toujours dite
+export const heureMesure = (m) => (m?.delayed && m.online && m.lastSeen ? `dernière mesure : ${quand(m.lastSeen)}` : '');
+export const sourceMesure = computed(() => (compteur.value ? ['compteur général', heureMesure(compteur.value)].filter(Boolean).join(', ') : 'équipements suivis'));
 
 // Température intérieure : moyenne des capteurs de température du site qui répondent ; null sans capteur
 export const temperature = computed(() => {

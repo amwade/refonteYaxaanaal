@@ -11,7 +11,7 @@ import PanneauCompteur from '../../blocs/PanneauCompteur.vue';
 import ScenesRapides from '../../blocs/ScenesRapides.vue';
 import { nf } from '../../commun/outils.js';
 import { compteur } from '../../etat/donnees.js';
-import { totalKwh, totalW, typeCompteur, watts } from '../../etat/equipements.js';
+import { heureMesure, totalKwh, totalW, typeCompteur, watts } from '../../etat/equipements.js';
 import { useLecture } from '../../etat/lecture.js';
 import { niveau } from '../../etat/session.js';
 import { avecSite } from '../../etat/site.js';
@@ -34,7 +34,7 @@ const acces = computed(() => [['energy-tariffs', 'zap', 'Senelec et Woyofal'], [
   <template v-if="!niveau"><Entete titre="Énergie" sous="Lecture seule" /><PanneauCompteur v-if="compteur" :m="compteur" /><SansCompteur v-else /><Graphique /></template>
   <template v-else>
     <Entete titre="Gestion énergétique" sous="Consommation du site et suivi des usages." />
-    <div class="kpis"><Kpi ico="zap" ton="energy" libelle="Puissance totale" :valeur="watts(totalW)" :detail="compteur ? `Compteur principal · ${typeCompteur(compteur)}` : 'Équipements suivis'" /><Kpi ico="activity" libelle="Énergie aujourd’hui" :valeur="totalKwh == null ? '–' : `${nf(totalKwh, 2)} kWh`" :detail="compteur ? 'Compteur principal' : 'Équipements suivis'" />
+    <div class="kpis"><Kpi ico="zap" ton="energy" libelle="Puissance totale" :valeur="watts(totalW)" :detail="compteur ? ['Compteur principal', heureMesure(compteur) || typeCompteur(compteur)].join(' · ') : 'Équipements suivis'" /><Kpi ico="activity" libelle="Énergie aujourd’hui" :valeur="totalKwh == null ? '–' : `${nf(totalKwh, 2)} kWh`" :detail="compteur ? 'Compteur principal' : 'Équipements suivis'" />
       <Kpi ico="leaf" libelle="Production solaire" :valeur="production.v" :detail="production.d" /><Kpi ico="zap" libelle="Coût estimé" :valeur="cout.v" :detail="cout.d" /></div>
     <BlocCompteur />
     <div class="dash-grid"><Graphique /><Panneau balise="div" titre="Accès rapides"><div class="quick-links"><button v-for="[p, i, t] in acces" :key="p" type="button" class="quick-link" @click="aller(p)"><Ico :n="i" :s="20" /><span>{{ t }}</span><Ico n="arrow" :s="14" /></button></div></Panneau></div>

@@ -36,6 +36,7 @@ const coupes = computed(() => d.value.items.filter((x) => x.shed).map((x) => x.n
 const sous = computed(() => (d.value?.mode === 'on' ? 'Mode actif : de vrais équipements sont coupés, puis rallumés.' : 'Configuration et simulation, sans action sur les équipements.'));
 const simulation = computed(() => {
   const v = d.value, n = coupes.value.length, derniere = v.decisions.find((x) => x.sim);
+  if (v.unavailable) return 'Arrêtée.';
   if (v.mode === 'off') return "Arrêtée. En mode Simulation, la plateforme note ce qu'elle couperait, sans rien couper.";
   if (v.mode === 'on') return 'Arrêtée : en mode Actif, les décisions sont appliquées.';
   if (!v.subscribedKw || !v.items.length) return 'Aucune décision possible pour le moment.';
@@ -69,15 +70,16 @@ const duDelestage = (e) => e.kind === 'shed' || (e.kind === 'settings' && e.devi
   <Etat v-else-if="!d" :charge="l.charge" :erreur="l.erreur" @essayer="l.recharger()" />
   <template v-else>
     <Panneau titre="Mode de délestage" class="mode-delestage">
-      <LigneReglage titre="Mode" :texte="AIDE[d.mode]"><select id="load-mode" class="module-select" aria-label="Mode de délestage" :value="d.mode" :disabled="occupe === 'mode'" @change="changerMode"><option v-for="[k, t] in MODES" :key="k" :value="k">{{ t }}</option></select></LigneReglage>
+      <p v-if="d.unavailable" class="small" role="note">{{ d.unavailable }}.</p>
+      <LigneReglage titre="Mode" :texte="AIDE[d.mode]"><select id="load-mode" class="module-select" aria-label="Mode de délestage" :value="d.mode" :disabled="occupe === 'mode' || Boolean(d.unavailable)" @change="changerMode"><option v-for="[k, t] in MODES" :key="k" :value="k">{{ t }}</option></select></LigneReglage>
       <LigneReglage titre="Simulation" :texte="simulation"><Pastille :ton="d.mode === 'sim' ? 'good' : ''" :point="d.mode === 'sim'">{{ d.mode === 'sim' ? 'En cours' : 'Arrêtée' }}</Pastille></LigneReglage>
-      <LigneReglage v-if="!d.subscribedKw" titre="Puissance souscrite" texte="Non renseignée : sans elle, le délestage ne décide jamais."><Bouton primaire @click="ouvrir('abonnement-compteur', { id })">Renseigner l'abonnement</Bouton></LigneReglage>
+      <LigneReglage v-if="!d.subscribedKw && !d.unavailable" titre="Puissance souscrite" texte="Non renseignée : sans elle, le délestage ne décide jamais."><Bouton primaire @click="ouvrir('abonnement-compteur', { id })">Renseigner l'abonnement</Bouton></LigneReglage>
       <LigneReglage v-if="d.mode === 'on' && coupes.length" :titre="`${coupes.length} ${plural(coupes.length, 'équipement')} ${plural(coupes.length, 'coupé')} en ce moment`" :texte="coupes.join(', ')"><Pastille ton="warn">Délestage en cours</Pastille></LigneReglage>
       <p v-if="echec" class="error form-erreur" role="alert">{{ echec }}</p>
     </Panneau>
     <SectionTitre titre="Journal des événements" />
     <Evenements :limite="5" :filtre="duDelestage" />
-    <div class="dash-grid espace-haut"><SeuilsDelestage :key="id" :d="d" :regler="regler" />
+    <div class="dash-grid espace-haut"><SeuilsDelestage v-if="!d.unavailable" :key="id" :d="d" :regler="regler" />
       <Panneau titre="Dernières décisions" :sous="`Compteur « ${compteur.name} »`">
         <div v-if="d.decisions.length" class="defile"><div v-for="x in d.decisions.map((q) => ({ q, t: decision(q) }))" :key="`${x.q.ts}${x.q.deviceId}${x.q.kind}`" class="event-row"><div class="cell-flex"><span class="device-logo" :class="x.t.coupe ? 'attention' : 'normal'"><Ico :n="x.t.coupe ? 'warning' : 'check'" :s="18" /></span><div><b>{{ x.t.titre }}</b><span class="small">{{ x.t.detail }}</span></div></div><div class="small"><time :datetime="new Date(x.q.ts).toISOString()">{{ instant(x.q.ts) }}</time></div></div></div>
         <div v-else class="empty">Aucune décision pour l'instant.</div>

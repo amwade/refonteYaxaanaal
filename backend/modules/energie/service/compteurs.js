@@ -9,6 +9,7 @@
 const fs = require('fs');
 const path = require('path');
 const depot = require('../../../core/repository/stockage');
+const differe = require('./compteur-differe');
 
 const WINDOW_MS = 10 * 60000;
 const FINE_MS = 5 * 60000; // tranches gardées en plus, pour les données à 5 ou 15 min (compteur-export.js) ; les calculs restent sur 10 min
@@ -17,6 +18,7 @@ const AVG_MS = 60000; // alerte : moyenne d'une minute, pour ignorer les appels 
 const STALE_MS = 2 * 60000;
 const KEEP_DAYS = 400;
 const HYST_PCT = 3;
+const READ_STEP_MS = 6 * 3600000; // compteur lu après coup : période demandée par lecture, pour un rattrapage qui garde ce qui est déjà lu
 const PAUSE_MS = 5 * 60000; // mot de passe refusé ou module saturé : même pause que pour les équipements (releves.js)
 const INFO_RETRY_MS = 5 * 60000; // modèle du module resté sans réponse : demandé de nouveau après ce délai
 const DEFAULTS = { subscribedKw: null, peakStart: '19:00', peakEnd: '23:00', peakPrice: null, offPrice: null, fixedPerKw: null, alertPct: 90, pfMin: null, imbalanceMaxPct: null };
@@ -157,10 +159,11 @@ class Meters {
   open(cfg) {
     const windows = this.load(this.file(cfg.id));
     const s = this.saved[cfg.id] || {};
+    // follow, sent, pending : compteur lu après coup (suivi, envois encore utiles, tranches ouvertes), voir follow()
     // src : composant dont viennent les énergies cumulées gardées (un état d'avant ce champ vient d'un compteur triphasé)
     const m = { cfg, client: this.client(cfg), windows, current: null, fine: null, fineSince: this.fine ? this.load(this.fineFile(cfg.id))[0]?.ts ?? null : null, samples: [], lastTotal: s.total ?? null, lastTs: s.ts ?? null,
       lastRet: s.ret ?? null, src: s.src || (s.total == null ? null : 'em:0'), info: null, infoAt: 0,
-      online: false, lastError: null, lastSeen: null, power: null, phases: [], level: null, busy: false, retry: null };
+      online: false, lastError: null, lastSeen: null, power: null, phases: [], level: null, busy: false, retry: null, follow: s.follow || null, sent: [], pending: null, readTo: null };
     this.live.set(cfg.id, m);
     return m;
   }
@@ -172,6 +175,11 @@ class Meters {
     if (kept.length < all.length) depot.ecrire(f, kept.map((w) => `${JSON.stringify(w)}\n`).join(''));
     return kept;
   }
+
+  // Tranches de 10 min pas encore fermées : une seule pour un compteur interrogé en direct, plusieurs pour un compteur lu après coup
+  unclosed(m) { return m.pending || (m.current ? [this.record(m.current)] : []); }
+  // Tranches de [from, to[, ouvertes comprises
+  between(m, from, to) { return [...m.windows, ...this.unclosed(m)].filter((w) => w.ts >= from && w.ts < to); }
 
   // Tranches fermées de [from, to[, de 10 ou de 5 min
   closed(m, from, to, size = WINDOW_MS) {
@@ -228,6 +236,7 @@ class Meters {
     if (m.retry && m.retry.client === m.client && (now ?? Date.now()) < m.retry.at) return;
     m.busy = true;
     try {
+      if (m.client.delayed) return await this.follow(m, now ?? Date.now());
       const s = await m.client.call('Shelly.GetStatus');
       this.sample(m, s, now ?? Date.now());
       m.online = true; m.lastError = null; m.retry = null;
@@ -237,6 +246,53 @@ class Meters {
       m.online = false; m.lastError = e.message; m.samples = []; m.power = null;
     } finally { m.busy = false; }
   }
+
+  // Compteur lu après coup (adapter/service-en-ligne.js) : ses envois datés sont relus toutes les 5 min, puis rangés dans les mêmes tranches
+  // que les autres compteurs. Un arrêt de la plateforme est rattrapé, 7 jours au plus.
+  async follow(m, now) {
+    const { client, cfg } = m, gone = () => this.live.get(cfg.id) !== m || m.client !== client;
+    if (m.follow?.dev !== cfg.deviceId) {
+      Object.assign(m, { follow: differe.begin(cfg.deviceId, m.windows.length ? m.windows[m.windows.length - 1].ts + WINDOW_MS : 0, now), sent: [], pending: null, readTo: null, lastSeen: null });
+    }
+    m.follow = differe.resume(m.follow, now);
+    try {
+      for (let t = Math.max(m.follow.until, (m.readTo ?? 0) - differe.LATE_MS); t < now; t = m.readTo) {
+        const to = Math.min(t + READ_STEP_MS, now), got = await client.sent(t, to);
+        if (gone()) return;
+        m.sent = differe.merge(m.sent, got); m.readTo = to;
+      }
+    } catch (e) {
+      if (gone()) return;
+      m.retry = { client, at: now + (e.pauseMs || AVG_MS) };
+      // Coupure passagère d'Internet : les dernières mesures restent, leur heure est affichée. Un refus se dit tout de suite
+      if (e.refused || now - (m.readTo ?? 0) > differe.LATE_MS) this.lose(m, e.message, e.refused);
+      return;
+    }
+    m.retry = { client, at: now + differe.READ_MS };
+    const peak = (a, b) => peakShare(a, b, this.contract(m)), done = differe.close(m.follow, m.sent, now, peak);
+    if (done) {
+      m.windows.push(...done.ten);
+      this.append(this.file(cfg.id), done.ten);
+      if (this.fine && done.fine.length) { m.fineSince ??= done.fine[0].ts; this.append(this.fineFile(cfg.id), done.fine); }
+      m.follow = done.next; m.sent = done.sent;
+      this.saved[cfg.id] = { follow: m.follow };
+      this.persist(true);
+    }
+    m.pending = differe.build(m.follow, m.sent, now, WINDOW_MS, peak);
+    const last = differe.latest(m.follow, m.sent), counted = [...m.sent].reverse().find((e) => e.k === 'e');
+    m.lastSeen = last?.ts ?? null;
+    m.countedTo = counted?.ts ?? m.follow.addTs;
+    if (last && now - last.ts <= differe.HOLD_MS && last.w != null) {
+      const r = readStatus(client.status(last), 1);
+      Object.assign(m, { online: true, lastError: null, refused: false, power: r.power, phases: r.phases, extra: r.extra });
+      return;
+    }
+    const up = await client.online().catch(() => null); // un appel de plus, seulement quand le compteur se tait
+    if (!gone()) this.lose(m, up === false ? "Le compteur n'est plus relié à Internet : vérifier son alimentation et le Wi-Fi du site" : "Le compteur n'a envoyé aucune mesure depuis plus d'une heure");
+  }
+
+  lose(m, why, refused = false) { m.online = false; m.lastError = why; m.power = null; m.refused = refused; }
+  append(file, rows) { try { fs.mkdirSync(this.dir, { recursive: true }); depot.ajouter(file, rows.map((w) => `${JSON.stringify(w)}\n`).join('')); } catch { /* disque plein */ } }
 
   tick() { return Promise.all([...this.live.keys()].map((id) => this.poll(id))); }
 
@@ -328,8 +384,7 @@ class Meters {
   // Chiffres d'une période [from, to[
   period(m, from, to, now = Date.now()) {
     const c = this.contract(m), limit = c.subscribedKw ? c.subscribedKw * 1000 : null;
-    const list = m.windows.filter((w) => w.ts >= from && w.ts < to);
-    if (m.current && m.current.ts >= from && m.current.ts < to) list.push(this.record(m.current));
+    const list = this.between(m, from, to);
     let wh = 0, peakWh = 0, max = null, exceed = 0, pfWh = 0, vah = 0, imbMax = null, imbSum = 0, imbN = 0;
     for (const w of list) {
       wh += w.wh; peakWh += w.peakWh;
@@ -357,8 +412,7 @@ class Meters {
   // Un résumé par jour local de [from, to[ : énergie, part en pointe, puissance maximale (moyenne sur 10 min), dépassements
   daily(m, from, to, now = Date.now()) {
     const c = this.contract(m), limit = c.subscribedKw ? c.subscribedKw * 1000 : null;
-    const list = m.windows.filter((w) => w.ts >= from && w.ts < to);
-    if (m.current && m.current.ts >= from && m.current.ts < to) list.push(this.record(m.current));
+    const list = this.between(m, from, to);
     const days = [];
     for (let t = from; t < to; ) {
       const next = new Date(new Date(t).getFullYear(), new Date(t).getMonth(), new Date(t).getDate() + 1).getTime();
@@ -386,8 +440,7 @@ class Meters {
   // Chaque phase sur [from, to[, d'après les moyennes de 10 min : puissance (kW), tension (V), courant (A), puissance par heure du jour ;
   // null si aucune tranche n'a ce détail
   phaseStats(m, from, to, now = Date.now()) {
-    const list = m.windows.filter((w) => w.ts >= from && w.ts < to);
-    if (m.current && m.current.ts >= from && m.current.ts < to) list.push(this.record(m.current));
+    const list = this.between(m, from, to);
     const l = list.map((w) => ({ hour: new Date(w.ts).getHours(), f: this.phasesIn(m, w) })).filter((x) => x.f);
     if (!l.length) return null;
     const avg = (x) => (x.length ? x.reduce((a, b) => a + b, 0) / x.length : null), of = (i, k, h) => l.filter((x) => h == null || x.hour === h).map((x) => x.f[i][k]).filter((x) => x != null);
@@ -400,8 +453,7 @@ class Meters {
 
   // Courbe : une valeur par tranche de 10 min de [from, to[ (moyenne et maximum du total, en kW, et chaque phase) ; null = tranche non mesurée
   curve(m, from, to, now = Date.now()) {
-    const list = m.windows.filter((w) => w.ts >= from && w.ts < to);
-    if (m.current && m.current.ts >= from && m.current.ts < to) list.push(this.record(m.current));
+    const list = this.between(m, from, to);
     const by = new Map(list.map((w) => [w.ts, w]));
     const out = [];
     for (let t = Math.ceil(from / WINDOW_MS) * WINDOW_MS; t < to && t <= now; t += WINDOW_MS) {
@@ -413,8 +465,7 @@ class Meters {
 
   // Profil par heure du jour sur [from, to[ : puissance moyenne (des moyennes de 10 min) et maximale de chaque heure, en kW
   profile(m, from, to, now = Date.now()) {
-    const list = m.windows.filter((w) => w.ts >= from && w.ts < to && w.span >= MIN_SPAN_MS);
-    if (m.current && m.current.ts >= from && m.current.ts < to) { const r = this.record(m.current); if (r.span >= MIN_SPAN_MS) list.push(r); }
+    const list = this.between(m, from, to).filter((w) => w.span >= MIN_SPAN_MS);
     return Array.from({ length: 24 }, (_, h) => {
       const w = list.filter((x) => new Date(x.ts).getHours() === h);
       return { hour: h, n: w.length, avgKw: w.length ? round(w.reduce((a, x) => a + x.avgW, 0) / w.length / 1000, 2) : null,
@@ -422,23 +473,28 @@ class Meters {
     });
   }
 
-  // Puissance moyenne sur la dernière minute, en kW ; null sans mesure récente
+  // Puissance moyenne sur la dernière minute, en kW ; null sans mesure récente. Compteur lu après coup : sa dernière mesure connue
   recentKw(m, now = Date.now()) {
+    if (m.client?.delayed) return this.fresh(m, now) && m.power != null ? m.power / 1000 : null;
     const s = m.samples.filter((x) => now - x[0] < AVG_MS);
     return m.online && s.length ? s.reduce((a, x) => a + x[1], 0) / s.length / 1000 : null;
   }
+
+  // Mesure encore valable : 2 min pour un compteur interrogé en direct, une heure et une lecture pour un compteur lu après coup
+  fresh(m, now) { return m.online && now - m.lastSeen < (m.client?.delayed ? differe.HOLD_MS + differe.READ_MS : STALE_MS); }
 
   view(id, now = Date.now()) {
     const m = this.get(id), c = this.contract(m), kw = this.recentKw(m, now);
     const link = this.linkState(m.cfg);
     const d = new Date(now), month = new Date(d.getFullYear(), d.getMonth(), 1).getTime(), day = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-    const fresh = m.online && now - m.lastSeen < STALE_MS;
+    const fresh = this.fresh(m, now);
     return {
       id, name: m.cfg.name, online: fresh, state: fresh ? 'ok' : link?.state === 'waiting' ? 'waiting' : m.lastError ? 'offline' : 'wait',
       lastSeen: m.lastSeen, lastError: m.lastError, link,
       powerKw: fresh && m.power != null ? round(m.power / 1000, 2) : null, avgKw: fresh ? round(kw, 2) : null,
       pct: fresh && kw != null && c.subscribedKw ? Math.round((kw / c.subscribedKw) * 100) : null,
       phaseCount: phasesOf(m.cfg), phases: fresh ? m.phases : [], extra: fresh ? this.extraView(m, c) : null, contract: c, currency: this.currency(),
+      ...(m.client?.delayed ? { delayed: true, countedTo: m.countedTo ?? null } : {}),
       month: this.period(m, month, now + 1, now), today: this.period(m, day, now + 1, now), week: this.week(m, now)
     };
   }
@@ -469,7 +525,7 @@ class Meters {
       const { id, name } = m.cfg, c = this.contract(m), kw = this.recentKw(m, now);
       if (!m.online) {
         m.level = null;
-        if (m.lastError && this.linkState(m.cfg)?.state !== 'waiting') out.push({ level: 'critical', deviceId: id, title: `${name} injoignable`, text: m.lastError, action: null });
+        if (m.lastError && this.linkState(m.cfg)?.state !== 'waiting') out.push({ level: 'critical', deviceId: id, title: m.refused ? `Lecture de ${name} refusée` : `${name} injoignable`, text: m.lastError, action: null });
         continue;
       }
       if (!c.subscribedKw || kw == null) { m.level = null; continue; }
@@ -479,7 +535,8 @@ class Meters {
       const near = pct >= c.alertPct || (m.level && pct > c.alertPct - HYST_PCT);
       m.level = over ? 'over' : near ? 'near' : null;
       if (!m.level) continue;
-      const text = `${nf(kw)} kW sur la dernière minute pour ${nf(c.subscribedKw)} kW souscrits (${Math.round(pct)} %). Arrêtez les équipements non indispensables.`;
+      const when = m.client?.delayed ? `à la mesure de ${new Date(m.lastSeen).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : 'sur la dernière minute';
+      const text = `${nf(kw)} kW ${when} pour ${nf(c.subscribedKw)} kW souscrits (${Math.round(pct)} %). Arrêtez les équipements non indispensables.`;
       out.push(over ? { level: 'critical', deviceId: id, title: 'Puissance souscrite dépassée', text, action: null }
         : { level: 'warning', deviceId: id, title: 'Puissance proche de la souscription', text, action: null });
     }

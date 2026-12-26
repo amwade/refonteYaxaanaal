@@ -4,7 +4,7 @@
 import { execFile } from 'node:child_process'; import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os'; import { dirname, join } from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const ici = dirname(fileURLToPath(import.meta.url)), VERSION = '25 décembre 2026';
+const ici = dirname(fileURLToPath(import.meta.url)), VERSION = '26 décembre 2026';
 // Une ligne « @admin … » ne sort que dans le guide de l'administrateur, « @autres … » que dans les autres
 const lire = (n, admin) => readFileSync(join(ici, 'contenu', `${n}.md`), 'utf8').split('\n').filter((l) => !l.startsWith(admin ? '@autres ' : '@admin ')).map((l) => l.replace(/^@(admin|autres) /, '')).join('\n');
 const PROBLEMES = '# En cas de problème\n\n';

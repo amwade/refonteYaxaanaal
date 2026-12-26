@@ -62,7 +62,8 @@ try {
   Object.assign(cfg, { siteName: 'Serveur en ligne', port: P5, dataDir: 'data', pollIntervalSeconds: 2, hosted: true,
     https: { enabled: true, port: H5, addresses: [PUBLIQUE] }, video: { apiPort: 1993, webrtcPort: 8564 } });
   writeFileSync(join(DIR, 'config.json'), JSON.stringify(cfg, null, 2));
-  gw = lancer('server.js', [], { YAX_CONFIG: join(DIR, 'config.json'), PORT: String(P5), HTTPS_PORT: String(H5) });
+  const demarrer = () => lancer('server.js', [], { YAX_CONFIG: join(DIR, 'config.json'), PORT: String(P5), HTTPS_PORT: String(H5), YAX_SERVICE_COMPTEUR_API: `http://127.0.0.1:${P5 + 4}` });
+  gw = demarrer();
   const up = await until(async () => { try { return (await req(`${L}/api/auth/me`)).status === 200; } catch { return false; } }, 15000);
   check('passerelle en mode serveur en ligne démarrée', up, gw.log.slice(-400));
   if (!up) throw new Error('passerelle non démarrée');
@@ -186,6 +187,26 @@ try {
   const al = (Array.isArray(r.body) ? r.body : []).find((a) => a.deviceId === 'courant');
   check('alerte : même cause, sans « Wi-Fi »', al && /courant ou d'Internet sur le site/.test(al.text) && !/Wi-Fi/.test(al.text), al);
   check('alerte sans adresse IP', sansIp({ text: JSON.stringify(al || {}) }));
+
+  // ---------- Compteur principal lu par le service en ligne de son fabricant : ni boîtier ni passerelle sur le site ----------
+  const service = lancer('tools/mock-service-compteur.js', [String(P5 + 4)], {}), sim = (q) => req(`http://127.0.0.1:${P5 + 4}/sim/${q}`);
+  await until(async () => { try { return (await sim('etat')).status === 200; } catch { return false; } }, 5000);
+  r = await api(A, 'POST', '/meters', { name: 'Module', phases: 1, host: '192.168.1.40' });
+  check('compteur par une adresse du réseau local : toujours refusé en ligne (409)', r.status === 409, r.body);
+  r = await api(A, 'POST', '/meters', { name: 'Compteur maison', phases: 1, protocol: 'service-en-ligne', centre: 'us-ouest', accessId: 'accessidsimule01', password: 'accesssecretsimule0123456789abcd', deviceId: 'bfsimulateur0000000009' });
+  check('compteur par le service en ligne : ajouté sans boîtier (201)', r.status === 201 && r.body.online && r.body.powerKw === 1.2 && r.body.via === null, r.body);
+  const avant = r.body?.today?.kwh;
+  await stop(gw); await sim('kw?v=3'); gw = demarrer(); // une mesure envoyée pendant l'arrêt
+  await until(async () => { try { return (await req(`${L}/api/auth/me`)).status === 200; } catch { return false; } }, 15000);
+  r = await req(`${L}/api/auth/login`, 'POST', { username: 'admin.essai', password: 'motdepasse-essai-5' });
+  const C = r.cookie; let m = null;
+  await until(async () => { m = (await api(C, 'GET', '/meters')).body?.[0]; return m?.online; }, 15000);
+  check('plateforme relancée : mesure envoyée pendant l\'arrêt retrouvée', m?.powerKw === 3, m);
+  check('plateforme relancée : énergie du jour gardée, ni perdue ni comptée deux fois', avant > 0 && Math.abs(m.today.kwh - avant) < 0.7, [avant, m?.today]);
+  r = await api(C, 'GET', `/meters/${m.id}/curve?hours=24`);
+  check('plateforme relancée : aucun trou dans la courbe', r.body.points.filter((x) => x.avgKw == null).length <= 4, r.body.points.filter((x) => x.avgKw == null).length);
+  check('service seulement lu', (await sim('etat')).body.ecritures === 0);
+  await stop(service);
 } finally {
   for (const p of procs) await stop(p);
   rmSync(DIR, { recursive: true, force: true });

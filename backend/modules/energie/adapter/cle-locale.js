@@ -80,8 +80,8 @@ function phase(x) {
   return { v: b.readUInt16BE(0) / 10, a: b.readUIntBE(2, 3) / 1000, w: b.readIntBE(5, 3) };
 }
 // Compteurs monophasés connus, d'après les descriptions publiques du projet tuya-local. kwh : énergie cumulée ; ids : points relus.
-// add : l'énergie envoyée est un ajout (« 0,1 kWh de plus », toujours la même valeur) que le service du fabricant additionne, pas un cumul.
-// Vu sur un KE6309W le 26 déc. 2026 : le point 17 reste à 100 quelle que soit l'énergie consommée. L'énergie se calcule alors d'après la puissance.
+// add : l'énergie envoyée est l'ajout depuis l'envoi précédent (100 Wh ou moins sur un KE6309W), que le service du fabricant additionne, pas un cumul.
+// Vu sur un KE6309W le 26 déc. 2026 : relu sur le réseau local, le point 17 ne donne que le dernier ajout, sans dire quand il change. L'énergie se calcule alors d'après la puissance.
 const PROFILES = {
   phase: { ids: [1, 6], read: (d) => ({ ...phase(d[6]), kwh: int(d[1], 100), ret: int(d[23], 100), hz: int(d[32], 100), pf: int(d[50], 100) }) },
   simple: { add: true, ids: [17, 18, 19, 20], read: (d) => ({ v: int(d[20], 10), a: int(d[18], 1000), w: int(d[19], 10), kwh: int(d[17], 1000) }) },
@@ -292,4 +292,4 @@ async function probe({ host, key, deviceId, via, version }) {
   throw last;
 }
 
-module.exports = { PROTOCOL, PORT, VERSIONS, CMD, PROFILES, LocalKeyClient, probe, findProfile, readProfile, pack55, pack66, unpack, ecb, hmac, pointsOf };
+module.exports = { PROTOCOL, PORT, VERSIONS, CMD, PROFILES, LocalKeyClient, probe, findProfile, readProfile, plausible, derived, pack55, pack66, unpack, ecb, hmac, pointsOf };

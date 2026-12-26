@@ -5,8 +5,8 @@ import Ico from '../../ui/Ico.vue';
 import Interrupteur from '../../ui/Interrupteur.vue';
 import FicheRepere from './FicheRepere.vue';
 import { hhmm } from '../../commun/outils.js';
-import { S } from '../../etat/donnees.js';
-import { compteurW, watts } from '../../etat/equipements.js';
+import { S, compteur } from '../../etat/donnees.js';
+import { compteurW, heureMesure, watts } from '../../etat/equipements.js';
 import { basculer } from '../../etat/relais.js';
 
 const p = defineProps({ reperes: { type: Array, required: true }, choisi: { type: String, default: '' } });
@@ -24,5 +24,5 @@ const ligne = (x) => [x.etat, x.w != null && watts(x.w), !x.d && x.mesures[0]?.[
       <div v-if="x.id === choisi || $slots.edition" class="jumeau-detail"><FicheRepere v-if="x.id === choisi" :x="x"><slot name="fiche" :x="x" /></FicheRepere><slot name="edition" :x="x" /></div></div></div>
   <div v-else class="empty"><slot name="vide">Aucun équipement sur cette pièce.</slot></div>
   <dl v-if="suivis.length" class="jumeau-total"><div><dt>Puissance de ces équipements</dt><dd>{{ mesures.length ? watts(mesures.reduce((a, x) => a + x.w, 0)) : 'Indisponible' }}<small v-if="mesures.length < suivis.length">{{ mesures.length }} mesuré{{ mesures.length > 1 ? 's' : '' }} sur {{ suivis.length }}</small></dd></div>
-    <div v-if="compteurW != null"><dt>Compteur principal du site</dt><dd>{{ watts(compteurW) }}<small>ces équipements y sont déjà comptés</small></dd></div></dl>
+    <div v-if="compteurW != null"><dt>Compteur principal du site</dt><dd>{{ watts(compteurW) }}<small>{{ heureMesure(compteur) || 'ces équipements y sont déjà comptés' }}</small></dd></div></dl>
 </template>

@@ -177,7 +177,13 @@ Demande de l'utilisateur, dans une rubrique de menu à part. Branche `feat/jumea
 Demande de l'utilisateur (compteur KETLER KE6309W non détecté). Compteurs monophasés Tuya lus sur le réseau local, compteur principal et production solaire, recherche
 par écoute, à travers un boîtier aussi. Guide [../compteur-cle-locale.md](../compteur-cle-locale.md), contrats § 7. Essais `unite/cle-locale.mjs`, `api/compteur-cle-locale.mjs`.
 
+## Compteur principal sans boîtier (26 déc. 2026)
+Demande de l'utilisateur : ajouter le compteur principal à la plateforme en ligne sans boîtier ni passerelle sur le site. Lecture par le service en ligne du fabricant, essayée d'abord par un outil sur le vrai compteur
+(un envoi toutes les 5 à 10 min, 38 min au plus long). Guide [../compteur-service-en-ligne.md](../compteur-service-en-ligne.md), contrats § 7. Essais `unite/compteur-service-en-ligne.mjs`, `api/compteur-en-ligne.mjs`,
+fin de `api/serveur-en-ligne.mjs` (ajout sans boîtier, relance de la plateforme), `energie.mjs` côté écrans.
+
 ## Non vérifié
+- Compteur par le service en ligne : vrai service depuis la plateforme (service simulé seulement), accès depuis le serveur en Europe, total du mois face à la facture.
 - Compteur à clé locale : total du mois d'un vrai KE6309W face à la facture (tension, courant et puissance lus le 26 déc. 2026 ; énergie calculée d'après la puissance, ce modèle n'envoyant pas de cumul), versions 3.4 et 3.5 sur simulateur, triphasé non pris en charge.
 - Jumeaux numériques : vrais modules, vrai téléphone, Safari et Firefox, serveur en ligne, petit boîtier. Protection contre les arrêts : simulateurs seulement.
 - Rapports : Excel lui-même, impression, vrai logo d'un client. Détail par phase : un vrai compteur, monophasé ou triphasé.

@@ -3,6 +3,8 @@
 Pour les compteurs monophasés réglés avec l'application Smart Life ou Tuya Smart, dont le KETLER KE6309W. La passerelle lit le compteur
 directement sur le réseau du site. Elle ne lui envoie aucune commande et n'utilise pas le service en ligne du fabricant.
 
+Sans passerelle ni boîtier sur le site : [lecture par le service en ligne du fabricant](compteur-service-en-ligne.md).
+
 L'outil de raccordement (`tools/raccordement.js`) et la recherche de modules ne trouvent pas ces compteurs : ils parlent un autre protocole.
 La recherche se fait dans la fenêtre d'ajout du compteur.
 
@@ -48,7 +50,8 @@ l'application ; il faut alors la relire et la saisir dans *Configurer*.
 5. Saisir la clé locale, puis *Tester et ajouter*.
 
 La même connexion existe pour la production solaire. À travers un boîtier de site, il n'y a pas de recherche : l'adresse et l'identifiant se
-saisissent à la main. Un serveur en ligne ne joint ce compteur que par un boîtier.
+saisissent à la main. Un serveur en ligne ne joint pas ce compteur sans boîtier, sauf par le
+[service en ligne du fabricant](compteur-service-en-ligne.md).
 
 ## En cas d'échec
 
@@ -63,7 +66,7 @@ saisissent à la main. Un serveur en ligne ne joint ce compteur que par un boît
 - Monophasé seulement.
 - Le compteur donne la tension, l'intensité et la puissance. La puissance apparente et le facteur de puissance en sont
   calculés par la passerelle et marqués « calculé ». La fréquence reste vide si le compteur ne l'envoie pas.
-- **Énergie** : certains modèles, dont le KE6309W, n'envoient pas de total, seulement des ajouts de 0,1 kWh destinés au service
+- **Énergie** : certains modèles, dont le KE6309W, n'envoient pas de total, seulement l'énergie ajoutée depuis l'envoi précédent, destinée au service
   du fabricant. La passerelle calcule alors l'énergie d'après la puissance lue toutes les 10 s et la marque « calculée ».
   Ce qui est consommé pendant un arrêt de plus de 2 minutes (passerelle éteinte, ordinateur en veille, Wi-Fi coupé) n'est pas
   compté, ni les 10 dernières minutes au plus avant une relance ; la part mesurée de la période l'indique. Pour un suivi

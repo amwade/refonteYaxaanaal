@@ -1,4 +1,5 @@
-<!-- Puissance appelée face à la puissance souscrite : moyenne de la dernière minute, celle des alertes et du délestage. Sans
+<!-- Puissance appelée face à la puissance souscrite : moyenne de la dernière minute, celle des alertes et du délestage
+     (dernière mesure reçue pour un compteur lu après coup). Sans
      souscription renseignée, ni part ni jugement. -->
 <script setup>
 import { computed } from 'vue';
@@ -6,6 +7,7 @@ import Bouton from '../../ui/Bouton.vue';
 import Panneau from '../../ui/Panneau.vue';
 import Pastille from '../../ui/Pastille.vue';
 import { plural } from '../../commun/outils.js';
+import { quand } from '../../etat/equipements.js';
 import { droits } from '../../etat/session.js';
 import { ouvrir } from '../../ui/fenetres.js';
 import { dateHeure, entier, kw } from './compteur.js';
@@ -20,7 +22,7 @@ const coupes = computed(() => (p.m.shed?.mode === 'on' ? p.m.shed.count : 0));
 </script>
 
 <template>
-  <Panneau titre="Puissance souscrite" sous="Moyenne de la dernière minute"><template #tete><Bouton v-if="droits.gerer" ico="edit" @click="ouvrir('abonnement-compteur', { id: m.id })">Abonnement</Bouton></template>
+  <Panneau titre="Puissance souscrite" :sous="m.delayed ? `Dernière mesure reçue${m.lastSeen ? ` : ${quand(m.lastSeen)}` : ''}` : 'Moyenne de la dernière minute'"><template #tete><Bouton v-if="droits.gerer" ico="edit" @click="ouvrir('abonnement-compteur', { id: m.id })">Abonnement</Bouton></template>
     <template v-if="c.subscribedKw">
       <div class="chart-summary"><strong>{{ kw(m.avgKw, false) }} <span class="small">kW</span></strong><Pastille v-if="verdict" :ton="verdict[0]">{{ verdict[1] }}</Pastille></div>
       <div class="usage-row"><div class="control-row"><b>{{ m.pct == null ? '–' : `${m.pct} %` }}</b><span>{{ entier(c.subscribedKw) }} kW souscrits, alerte à {{ entier(c.alertPct) }} %</span></div>

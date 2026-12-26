@@ -21,6 +21,8 @@ const nf = (x, d = 1) => Number(x).toLocaleString('fr-FR', { maximumFractionDigi
 const noIp = (s) => String(s || '').replace(/\b\d{1,3}(\.\d{1,3}){3}(:\d+)?\b/g, '');
 
 function settings(raw) { return { ...DEFAULTS, ...(raw || {}) }; }
+// Compteur lu par le service en ligne de son fabricant : ses mesures arrivent 5 à 40 min après coup, elles ne peuvent décider d'une coupure
+const DELAYED = 'Ce compteur est lu par Internet, avec 5 à 40 minutes de retard : le délestage demande un compteur interrogé en direct';
 
 // Réglages reçus : seuls les champs connus, dans leurs bornes
 function checkSettings(body, current = DEFAULTS) {
@@ -78,12 +80,14 @@ class Shedder {
     if (!this.run.has(id)) this.run.set(id, { aboveSince: null, belowSince: null, lastAction: 0, cuts: [], sim: {}, reliefs: {} });
     return this.run.get(id);
   }
-  settings(meterId) { return settings(this.meters.cfg(meterId).shed); }
+  delayed(meterId) { return Boolean(this.meters.get(meterId).client?.delayed); }
+  settings(meterId) { return { ...settings(this.meters.cfg(meterId).shed), ...(this.delayed(meterId) ? { mode: 'off' } : {}) }; }
 
   // Réglage d'un compteur (gestionnaire). Quitter le mode actif rallume ce que le délestage a coupé.
   async setSettings(meterId, body, by) {
     const cfg = this.meters.cfg(meterId), cur = settings(cfg.shed);
     const next = checkSettings(body || {}, cur);
+    if (this.delayed(meterId)) throw httpError(409, DELAYED);
     cfg.shed = next;
     this.rt(meterId).sim = {};
     this.save();
@@ -126,7 +130,7 @@ class Shedder {
 
   // Une décision au plus par compteur et par passage
   async step(m, now) {
-    const id = m.cfg.id, set = settings(m.cfg.shed), c = this.meters.contract(m), r = this.rt(id);
+    const id = m.cfg.id, set = this.settings(id), c = this.meters.contract(m), r = this.rt(id);
     r.cuts = r.cuts.filter((t) => now - t < 3600000);
     const mine = Object.entries(this.state.shed).filter(([, s]) => s.meter === id);
     if (set.mode === 'off') { if (mine.length) await this.releaseAll(id, 'délestage désactivé'); r.aboveSince = r.belowSince = null; return; }
@@ -241,7 +245,7 @@ class Shedder {
 
   // Vue d'un compteur pour le back-office
   view(meterId, now = Date.now()) {
-    const m = this.meters.get(meterId), set = settings(m.cfg.shed), c = this.meters.contract(m), r = this.rt(meterId);
+    const m = this.meters.get(meterId), set = this.settings(meterId), c = this.meters.contract(m), r = this.rt(meterId);
     const shedNow = set.mode === 'on' ? this.state.shed : Object.fromEntries(Object.entries(r.sim).map(([k, s]) => [k, { ...s, meter: meterId }]));
     const items = this.candidates(m).map(({ dev, priority }) => {
       const last = [...(this.state.decisions[meterId] || [])].reverse().find((d) => d.deviceId === dev.cfg.id && d.kind === 'cut');
@@ -250,7 +254,7 @@ class Shedder {
         lastCut: last?.ts || null, shed: Boolean(s && s.meter === meterId), manualUntil: this.state.manual[dev.cfg.id] > now ? this.state.manual[dev.cfg.id] : null };
     }).sort((a, b) => a.priority - b.priority || a.name.localeCompare(b.name, 'fr'));
     const limit = c.subscribedKw ? Math.round(c.subscribedKw * set.startPct) / 100 : null, back = c.subscribedKw ? Math.round(c.subscribedKw * set.backPct) / 100 : null;
-    return { ...set, subscribedKw: c.subscribedKw ?? null, startKw: limit, backKw: back, items, shedCount: items.filter((x) => x.shed).length,
+    return { ...set, ...(this.delayed(meterId) ? { unavailable: DELAYED } : {}), subscribedKw: c.subscribedKw ?? null, startKw: limit, backKw: back, items, shedCount: items.filter((x) => x.shed).length,
       decisions: [...(this.state.decisions[meterId] || [])].reverse().slice(0, 10),
       limits: { cutsPerHour: MAX_CUTS_PER_HOUR, maxShedMin: MAX_SHED_MS / 60000, manualMin: MANUAL_MS / 60000 } };
   }

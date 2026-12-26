@@ -2,6 +2,7 @@
 // Compteurs généraux : accès au module (réseau local, boîtier de site ou liaison par Internet) et relevés
 const { ShellyClient } = require('../adapter/shelly');
 const { PROTOCOL: LOCAL_KEY, LocalKeyClient } = require('../adapter/cle-locale');
+const { PROTOCOL: ONLINE, CENTRES, OnlineClient } = require('../adapter/service-en-ligne');
 const { Meters, DEFAULTS, peakShare } = require('./compteurs');
 const donnees = require('./compteur-export');
 const { entry } = require('./tarifs');
@@ -43,10 +44,14 @@ function measureCache(app) {
 exports.fonctions = (app) => {
 app.meterClient = (cfg) => (app.isLink(cfg.host) ? app.liens.client(app.linkIdOf(cfg.host))
   : cfg.protocol === LOCAL_KEY ? new LocalKeyClient({ host: cfg.host, key: cfg.password, deviceId: cfg.deviceId, version: cfg.version, profile: cfg.profile, via: cfg.via })
+  : cfg.protocol === ONLINE ? new OnlineClient({ centre: cfg.centre, accessId: cfg.accessId, secret: cfg.password, deviceId: cfg.deviceId })
   : new ShellyClient({ host: cfg.host, password: cfg.password, via: cfg.via }));
 // Module d'un compteur (général ou solaire) : adresse, boîtier, marque, modèle et liaison. Vue complète seulement : la supervision ne
 // montre ni marque ni information technique. Modèle inconnu de la table : null, jamais le code du fabricant.
-app.meterModule = (cfg, info) => (cfg.protocol === LOCAL_KEY
+app.meterModule = (cfg, info) => (cfg.protocol === ONLINE
+  ? { host: null, internet: false, via: null, boxName: null, brand: 'Tuya', modelLabel: null, protocol: 'Service en ligne du fabricant', localKey: false, onlineService: true,
+    centre: cfg.centre, centreLabel: CENTRES[cfg.centre]?.[0] || null, deviceId: cfg.deviceId }
+  : cfg.protocol === LOCAL_KEY
   ? { host: cfg.host, internet: false, via: cfg.via || null, boxName: cfg.via ? app.boxName(cfg.via) : null, brand: 'Tuya', modelLabel: null,
     protocol: `Clé locale, version ${cfg.version}${cfg.via ? ', par boîtier de site' : ''}`, localKey: true, deviceId: cfg.deviceId }
   : { host: app.isLink(cfg.host) ? null : cfg.host, internet: app.isLink(cfg.host), via: cfg.via || null, boxName: cfg.via ? app.boxName(cfg.via) : null,

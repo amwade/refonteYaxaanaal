@@ -5,6 +5,7 @@ const { SUIVANT } = require('../../../core/controller/suivant');
 const { checkPhases, phasesOf, readStatus } = require('../service/compteurs');
 const { parseStep } = require('../service/compteur-export');
 const { PROTOCOL: LOCAL_KEY, VERSIONS, probe } = require('../adapter/cle-locale');
+const { PROTOCOL: ONLINE, CENTRES, OnlineClient } = require('../adapter/service-en-ligne');
 const { discoverMeters } = require('../../recherche/adapter/decouverte-compteurs');
 
 // Relevé d'essai : la mesure doit correspondre au nombre de phases choisi, sinon 422 et rien n'est changé
@@ -50,6 +51,25 @@ async function readLocalKey(app, body, { host, via }, phases) {
     throw app.httpError(e.unknown ? 422 : 502, e.unknown || e.auth ? e.message : `Connexion impossible : ${e.message}`);
   }
 }
+// Compteur lu par le service en ligne de son fabricant : accès vérifiés, puis dernières mesures lues. L'Access Secret est gardé comme un
+// mot de passe et l'Access ID avec lui : ni l'un ni l'autre n'est rendu.
+async function readOnline(app, body, self, phases) {
+  if (phases !== 1) throw app.httpError(422, 'Un compteur lu par le service en ligne de son fabricant se lit en monophasé seulement : choisissez « Monophasé »');
+  const t = (k) => String(body[k] || '').trim(), centre = t('centre'), accessId = t('accessId'), password = t('password'), deviceId = t('deviceId');
+  if (!Object.hasOwn(CENTRES, centre)) throw app.httpError(400, 'Choisissez le centre de données du projet');
+  if (!/^[\w-]{8,64}$/.test(accessId)) throw app.httpError(400, 'Access ID invalide : 8 à 64 lettres et chiffres');
+  if (!/^[\x21-\x7e]{16,128}$/.test(password)) throw app.httpError(400, 'Access Secret invalide : 16 signes au moins, sans espace');
+  if (!/^[A-Za-z0-9]{8,40}$/.test(deviceId)) throw app.httpError(400, 'Device ID invalide : 8 à 40 lettres et chiffres');
+  const host = `en-ligne:${deviceId}`, used = app.meters.list().find((c) => c.host === host && c.id !== self);
+  if (used) throw app.httpError(409, `Ce compteur est déjà enregistré : ${used.name}`);
+  try { await new OnlineClient({ centre, accessId, secret: password, deviceId }).call('Shelly.GetStatus'); } catch (e) { throw app.httpError(e.unknown ? 422 : 502, e.message); }
+  return { protocol: ONLINE, host, centre, accessId, password, deviceId };
+}
+const keepOnline = (cfg, b) => Object.fromEntries(['centre', 'accessId', 'password', 'deviceId'].map((k) => [k, b[k] || cfg[k]]));
+const onlineMoved = (cfg, b) => ['centre', 'accessId', 'deviceId'].some((k) => b[k] && b[k] !== cfg[k]) || Boolean(b.password);
+// Premier relevé d'un compteur qu'on vient d'ajouter : la lecture d'une journée d'envois peut durer, elle se finit après la réponse
+const firstPoll = (app, id) => Promise.race([app.meters.poll(id), new Promise((r) => { setTimeout(r, 6000).unref(); })]);
+
 // Réglage d'un compteur : son type de connexion ne change pas, un champ laissé vide garde l'ancienne valeur
 const keepAccess = (cfg, b) => (cfg.protocol === LOCAL_KEY
   ? { protocol: LOCAL_KEY, deviceId: b.deviceId || cfg.deviceId, version: b.version || (b.deviceId && b.deviceId !== cfg.deviceId ? null : cfg.version), password: b.password || cfg.password }
@@ -104,10 +124,10 @@ exports.compteurs = async (app, ctx) => {
         if (app.config.links.length >= 1000) return send(409, { error: 'Trop de modules raccordés par Internet sur cette passerelle (1 000 au plus)' });
         link = app.liens.create();
         cfg.host = `lien:${link.id}`;
-      } else Object.assign(cfg, await readTarget(app, b, null, phases));
+      } else Object.assign(cfg, await (b.protocol === ONLINE ? readOnline(app, b, null, phases) : readTarget(app, b, null, phases)));
       app.meters.add(cfg);
-      app.logEvent(cfg.id, 'admin', `${name} : compteur général ajouté`, [phases === 1 && 'monophasé', link ? 'par Internet' : cfg.via ? `boîtier « ${app.boxName(cfg.via)} »` : cfg.host].filter(Boolean).join(' · '), actor);
-      await app.meters.poll(cfg.id);
+      app.logEvent(cfg.id, 'admin', `${name} : compteur général ajouté`, [phases === 1 && 'monophasé', link ? 'par Internet' : cfg.protocol === ONLINE ? 'service en ligne du fabricant' : cfg.via ? `boîtier « ${app.boxName(cfg.via)} »` : cfg.host].filter(Boolean).join(' · '), actor);
+      await firstPoll(app, cfg.id);
       return send(201, { ...app.meterView(cfg.id, true), ...(link ? app.linkInfo(req, link.token, name) : {}) });
     }
     if (!id || !app.meters.has(id)) return send(404, { error: 'Compteur inconnu' });
@@ -163,8 +183,8 @@ exports.compteurs = async (app, ctx) => {
       const name = 'name' in b ? String(b.name || '').trim().slice(0, 80) : cfg.name;
       if (!name) return send(400, { error: 'Nom requis' });
       const phases = 'phases' in b ? checkPhases(b.phases) : phasesOf(cfg), rephased = phases !== phasesOf(cfg);
-      const moved = !app.isLink(cfg.host) && b.host && accessMoved(cfg, b, b.host, b.via || '');
-      const target = moved ? await readTarget(app, { host: b.host, via: b.via, ...keepAccess(cfg, b) }, id, phases) : null;
+      const online = cfg.protocol === ONLINE, moved = online ? onlineMoved(cfg, b) : !app.isLink(cfg.host) && b.host && accessMoved(cfg, b, b.host, b.via || '');
+      const target = !moved ? null : online ? await readOnline(app, keepOnline(cfg, b), id, phases) : await readTarget(app, { host: b.host, via: b.via, ...keepAccess(cfg, b) }, id, phases);
       // Nombre de phases seul : essayé sur le module en place. Un compteur par Internet jamais raccordé n'a encore rien à montrer : le choix
       // est gardé, le premier relevé dira si la mesure manque
       if (rephased && !target && !(app.isLink(cfg.host) && app.liens.state(app.linkIdOf(cfg.host))?.state === 'waiting')) await checkMeasure(app, app.meters.get(id).client, phases);
@@ -172,9 +192,9 @@ exports.compteurs = async (app, ctx) => {
       if (rephased) cfg.phases = phases;
       if (target) { delete cfg.via; Object.assign(cfg, target); app.meters.reconnect(id); }
       app.saveConfig();
-      app.logEvent(id, 'admin', `${name} : compteur modifié`, [target && 'adresse', rephased && (phases === 1 ? 'monophasé' : 'triphasé')].filter(Boolean).join(', ') || 'nom', actor);
+      app.logEvent(id, 'admin', `${name} : compteur modifié`, [target && (online ? 'accès au service en ligne' : 'adresse'), rephased && (phases === 1 ? 'monophasé' : 'triphasé')].filter(Boolean).join(', ') || 'nom', actor);
       if (rephased) app.meters.get(id).retry = null; // la mesure vient de répondre
-      if (target || rephased) await app.meters.poll(id);
+      if (target || rephased) await firstPoll(app, id);
       return send(200, app.meterView(id, true));
     }
     if (action === 'link' && !parts[4] && M === 'POST') {

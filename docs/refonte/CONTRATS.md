@@ -159,9 +159,20 @@ silence), `cameras`, `alarme`, `acces`. `status` : `ok`, `warn`, `bad`. Résulta
 - Valeurs calculées (26 déc. 2026) : ces compteurs n'envoient ni puissance apparente ni, en général, facteur de puissance. La passerelle les déduit de la tension, du
   courant et de la puissance (facteur `null` sous 20 VA) et les nomme dans `extra.calculated` (`["kva", "pf"]`), champ absent pour les autres compteurs. L'écran et le
   rapport le disent. `powerKw` et `avgKw` sont arrondis à 10 W (100 W avant), pour tous les compteurs.
-- Énergie calculée (26 déc. 2026) : le profil `simple` (KE6309W) envoie des ajouts de 0,1 kWh, pas un cumul. L'énergie est la moyenne de deux relevés × leur écart, 2 min au
+- Énergie calculée (26 déc. 2026) : le profil `simple` (KE6309W) envoie l'énergie ajoutée depuis l'envoi précédent, pas un cumul. L'énergie est la moyenne de deux relevés × leur écart, 2 min au
   plus ; au-delà, rien n'est compté. `extra.calculated` contient alors `"kwh"`, `extra.inKwh` est `null`, et chaque tranche gardée porte `ms`, la durée réellement comptée,
   dont se déduisent `coverage` et la part mesurée des exports. Compteurs à énergie cumulée inchangés (ni `ms`, ni `kwh`).
+- Compteur lu par le service en ligne de son fabricant (26 déc. 2026, `adapter/service-en-ligne.js`, `service/compteur-differe.js`, lecture seule, sans boîtier) : corps
+  `{ protocol: "service-en-ligne", centre, accessId, password, deviceId, name, site, phases: 1 }` pour `POST /api/meters` (`password` = Access Secret) ; `settings` : mêmes
+  champs, vides = gardés, accès essayé de nouveau seulement s'il change. `centre` : `us-ouest`, `us-est`, `eu-centre`, `eu-ouest` ; toute autre valeur, 400. 422 si triphasé ou si
+  l'appareil ne donne pas les mesures d'un compteur ; 502 avec la raison pour un refus du service ; 409 si l'appareil est déjà enregistré. Permis sur un serveur en ligne. Refusé par `POST /api/solar`.
+  Vue complète : `onlineService`, `centre`, `centreLabel`, `deviceId` ; l'Access ID et l'Access Secret ne sont jamais rendus.
+- Mesures relues après coup : `delayed: true`, `lastSeen` (heure de la dernière mesure) et `countedTo` (dernier envoi d'énergie), absents des autres compteurs. `avgKw` est la dernière
+  mesure connue, valable 60 min. Une lecture toutes les 5 min, 24 h relues à l'ajout, 7 jours rattrapés au plus après un arrêt ; suivi gardé dans `compteurs.json` (`follow`). L'énergie d'un envoi se
+  répartit sur son intervalle selon la puissance connue ; une tranche se ferme à l'envoi d'énergie suivant, 6 h au plus. Refus du service : lecture suspendue 5 ou 60 min, alerte « Lecture de … refusée ».
+- Délestage d'un compteur relu après coup : `GET /api/meters/:id/shed` donne `mode: "off"` et `unavailable` (la raison), `POST` répond 409.
+- Essais : `YAX_SERVICE_COMPTEUR_API` remplace l'adresse du service (`tools/mock-service-compteur.js`), jamais posée en production ; `banc.mjs` la pose toujours. Vérification de l'accès réel :
+  `tools/essai-compteur-internet.js`. Guide [../compteur-service-en-ligne.md](../compteur-service-en-ligne.md).
 - Essai d'un vrai compteur : `YAX_TRACE_COMPTEUR=1` écrit les points reçus dans la console, une fois par minute, sans clé, identifiant ni adresse.
 - `POST /api/meters/discover` (administrateur, 15 s d'écoute, rien d'envoyé) : `{ items: [{ address, deviceId, version, supported, known? }], seconds }` ; 409 sur
   un serveur en ligne. Simulateur `tools/mock-compteur.js`, guide [../compteur-cle-locale.md](../compteur-cle-locale.md).

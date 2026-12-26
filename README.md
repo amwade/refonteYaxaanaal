@@ -489,6 +489,7 @@ Déclencheur `time` : `when: { kind: 'time', … }` part une fois par jour chois
 | GET | `/api/meters` | Compteurs généraux (libre, réduit pour la supervision). `phases` : par phase `v`, `a`, `kw`, `kva`, `pf`, `hz` ; `extra` : `hz`, `neutralA`, `totalA`, `totalKva`, `inKwh`, `outKwh` (énergies cumulées du compteur), `imbalancePct` (écart maximal des courants à leur moyenne, `null` sous 1 A) ; une valeur que le module ne donne pas vaut `null` |
 | POST | `/api/meters` `{ …, phases }` · `/api/meters/:id/settings` `{ phases }` | `phases` : 1 (monophasé) ou 3 (absent : 3), choisi par l'administrateur, jamais déduit ; 422 si le module ne donne pas cette mesure. Réponse : `phaseCount` ; vue complète : `brand`, `modelLabel`, `protocol` |
 | POST | `/api/meters {protocol: "cle-locale", host, deviceId, password, phases: 1}` · `/api/meters/discover` | Compteur Wi-Fi à clé locale (`docs/compteur-cle-locale.md`), lecture seule ; recherche par écoute du réseau pendant 15 s (administrateur) |
+| POST | `/api/meters {protocol: "service-en-ligne", centre, accessId, password, deviceId, phases: 1}` | Compteur lu par le service en ligne de son fabricant, sans boîtier (`docs/compteur-service-en-ligne.md`), lecture seule, mesures datées (`delayed`, `lastSeen`, `countedTo`) ; l'Access ID et l'Access Secret (`password`) ne sont jamais rendus (administrateur) |
 | GET | `/api/solar?site=` | Production solaire d'un site (libre, réduite sans session) : `configured`, `powerKw`, `todayKwh`, `monthKwh`, `peakKwp`, `selfUse` et `injectedKwh` (du jour, `null` si le compteur général ne mesure pas l'énergie réinjectée). Jamais comptée comme une consommation |
 | POST | `/api/solar` `{ site, name?, host \| internet, password?, via?, phases, peakKwp? }` · `/api/solar/:site/settings` | Ajout (connexion essayée) et réglages (administrateur) ; une source par site (409) |
 | DELETE | `/api/solar/:site` | Retire la source et ses mesures (administrateur) |
@@ -592,6 +593,7 @@ node tools/mock-shelly.js 8082 "" 2pm     # Shelly 2PM : relais 1 = lampe, relai
 node tools/mock-shelly.js 8083 "" pm      # Shelly PM Mini : mesure seule, sans relais
 node tools/mock-shelly.js 8085 "" em1     # compteur monophasé (aussi : 3em triphasé, relais sans mesure, dimmer variateur, cover volet)
 node tools/mock-compteur.js 6668 0123456789abcdef 3.3 phase   # compteur Wi-Fi à clé locale
+node tools/mock-service-compteur.js 3009  # service en ligne d'un fabricant de compteurs, pour le banc (port du banc + 8)
 ```
 puis ajoutez-le dans l'espace client avec l'adresse `127.0.0.1:8081`. `MOCK_HOST=127.0.0.1` limite un simulateur à ce PC
 (Shelly, caméra, centrale, terminal ; sinon, il répond à tout le réseau local). Chaque Shelly simulé répond sans mot de passe

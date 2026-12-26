@@ -49,6 +49,7 @@ async function changerType(ev) {
     <div v-else class="empty">{{ m.state === 'offline' ? `Compteur hors ligne${m.lastSeen ? ` depuis ${quand(m.lastSeen)}` : ''}${m.lastError ? ` : ${m.lastError}` : ''}` : etat[1] }}</div>
     <div class="meter-totals"><div><span>Puissance apparente totale{{ calcule('kva') ? ' (calculée)' : '' }}</span><strong>{{ v(e.totalKva == null ? null : e.totalKva * 1000, 0, 'VA') }}</strong></div><div><span>Facteur de puissance global{{ calcule('pf') ? ' (calculé)' : '' }}</span><strong>{{ v(facteur, 2, '') }}</strong></div><div><span>Fréquence</span><strong>{{ v(e.hz, 1, 'Hz') }}</strong></div>
       <div><span>Énergie du jour{{ calcule('kwh') ? ' (calculée)' : '' }}</span><strong>{{ v(m.today?.kwh, 2, 'kWh') }}</strong></div><div v-if="nb === 3"><span>Déséquilibre des courants</span><strong>{{ v(e.imbalancePct, 0, '%') }}</strong></div><div v-if="nb === 3 && e.neutralA != null"><span>Courant de neutre</span><strong>{{ v(e.neutralA, 2, 'A') }}</strong></div></div>
+    <p v-if="m.delayed && m.lastSeen" class="small meter-note" role="note">Dernière mesure : {{ quand(m.lastSeen) }}.{{ m.countedTo ? ` Dernier relevé d'énergie : ${quand(m.countedTo)}.` : '' }} Ce compteur est lu par Internet : ses mesures arrivent avec 5 à 40 minutes de retard.</p>
     <p class="small meter-note">Mesures à l'arrivée électrique du site. Le compteur principal mesure le total ; les équipements suivis ne s'y ajoutent pas.</p>
   </section>
 </template>

@@ -108,6 +108,8 @@ La plateforme ne le devine pas, et refuse un type que le module ne mesure pas. L
 
 Compteur Wi-Fi réglé avec une application mobile : *Type de connexion*, *Compteur Wi-Fi à clé locale*, puis *Rechercher*. Il faut son identifiant et sa clé locale, un code de 16 signes que l'installateur lit sur le site de développement de l'application. Ce type de compteur est monophasé seulement.
 
+Même compteur, sans passerelle ni boîtier sur le site : *Le compteur est*, *lu par le service en ligne de son fabricant, sans boîtier*. L'installateur donne le centre de données, l'Access ID, l'Access Secret et le Device ID. Les mesures arrivent avec 5 à 40 minutes de retard ; leur heure est toujours affichée, et le délestage n'est pas possible. L'abonnement d'essai de ce service est réservé à un usage non commercial et se prolonge chez le fabricant : à sa fin, une alerte « Lecture de … refusée » le dit.
+
 ![Configurer le compteur principal](ad-compteur|fen)
 
 !> La pose d'un compteur dans un tableau électrique revient à un électricien. Retirer le compteur de la plateforme efface ses mesures et ses factures.

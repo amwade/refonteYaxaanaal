@@ -5,7 +5,7 @@ import Bouton from '../ui/Bouton.vue';
 import Ico from '../ui/Ico.vue';
 import { nf } from '../commun/outils.js';
 import { compteur } from '../etat/donnees.js';
-import { typeCompteur } from '../etat/equipements.js';
+import { heureMesure, typeCompteur } from '../etat/equipements.js';
 import { droits } from '../etat/session.js';
 import { aller } from '../coque/navigation.js';
 import { ouvrir } from '../ui/fenetres.js';
@@ -13,7 +13,7 @@ import { ouvrir } from '../ui/fenetres.js';
 const ETATS = { offline: 'hors ligne', waiting: 'en attente de raccordement', wait: 'en attente de mesure' };
 const sous = computed(() => {
   const m = compteur.value, d = m.shed?.mode === 'on' && m.shed.count ? `délestage : ${m.shed.count} coupé${m.shed.count > 1 ? 's' : ''}` : '';
-  return [typeCompteur(m), m.protocol, ETATS[m.state], d].filter(Boolean).join(' · ');
+  return [typeCompteur(m), m.protocol, ETATS[m.state], heureMesure(m), d].filter(Boolean).join(' · ');
 });
 </script>
 

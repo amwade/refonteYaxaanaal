@@ -6,13 +6,13 @@ import Jauge from '../../ui/Jauge.vue';
 import Panneau from '../../ui/Panneau.vue';
 import { plural } from '../../commun/outils.js';
 import { compteur, equipements } from '../../etat/donnees.js';
-import { compteurW, puissance, suivisW, watts } from '../../etat/equipements.js';
+import { compteurW, heureMesure, puissance, suivisW, watts } from '../../etat/equipements.js';
 
 const mesures = computed(() => equipements.value.filter((d) => puissance(d) != null).sort((a, b) => puissance(b) - puissance(a) || a.name.localeCompare(b.name, 'fr', { numeric: true })));
 const muets = computed(() => equipements.value.length - mesures.value.length);
 const total = computed(() => compteurW.value ?? suivisW.value);
 const autres = computed(() => (compteurW.value == null || !mesures.value.length ? null : Math.max(0, compteurW.value - suivisW.value)));
-const sous = computed(() => (!compteur.value ? 'Aucun compteur principal sur ce site : le total est celui des équipements suivis.' : compteurW.value == null ? 'Compteur principal sans mesure : parts calculées sur les équipements suivis.' : 'Le compteur principal reste la référence : aucun double comptage.'));
+const sous = computed(() => (!compteur.value ? 'Aucun compteur principal sur ce site : le total est celui des équipements suivis.' : compteurW.value == null ? 'Compteur principal sans mesure : parts calculées sur les équipements suivis.' : compteur.value.delayed ? `Compteur principal, ${heureMesure(compteur.value)} ; équipements lus en direct. L'écart entre les deux est une indication.` : 'Le compteur principal reste la référence : aucun double comptage.'));
 const part = (w) => (total.value > 0 ? (w / total.value) * 100 : 0);
 </script>
 

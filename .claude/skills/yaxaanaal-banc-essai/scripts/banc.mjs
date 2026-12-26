@@ -108,7 +108,8 @@ async function demarrer() {
     c.unref(); pids.push({ role: 'simulateur', profile: s.profile, port: s.port, pid: c.pid });
   }
   const log = openSync(join(DIR, 'passerelle.log'), 'a');
-  const g = spawn(process.execPath, ['server.js'], { cwd: P, env: { ...process.env, YAX_CONFIG: CFG, HTTPS_PORT: String(HTTPS), PORT: String(PORT) }, detached: true, stdio: ['ignore', log, log] });
+  // Service en ligne des compteurs : simulé (tools/mock-service-compteur.js) ou absent, jamais le vrai
+  const g = spawn(process.execPath, ['server.js'], { cwd: P, env: { YAX_SERVICE_COMPTEUR_API: `http://127.0.0.1:${PORT + 8}`, ...process.env, YAX_CONFIG: CFG, HTTPS_PORT: String(HTTPS), PORT: String(PORT) }, detached: true, stdio: ['ignore', log, log] });
   g.unref(); pids.push({ role: 'passerelle', port: PORT, https: HTTPS, pid: g.pid });
   writeFileSync(PIDS, JSON.stringify(pids, null, 2) + '\n');
   for (let i = 0; i < 60; i++) {

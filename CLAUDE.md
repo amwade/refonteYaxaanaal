@@ -38,8 +38,13 @@ de déploiement ni d'envoi vers l'ancien dépôt sans son accord.
   Tuya 3.3 à 3.5, **lecture seule**, `call()` comme `ShellyClient`), recherche par écoute seule `recherche/adapter/decouverte-compteurs.js`, écran `blocs/AccesCompteur.vue`,
   simulateur `tools/mock-compteur.js`, contrats § 7, guide `docs/compteur-cle-locale.md`. Monophasé, compteur principal et solaire. La clé locale est un mot de passe
   (`cfg.password`), saisie par l'utilisateur, jamais rendue. Puissance apparente et facteur de puissance calculés (`extra.calculated`), dits tels. Vrai KE6309W lu le 26 déc. 2026
-  (tension, courant, puissance). Son point 17 est un ajout de 0,1 kWh, pas un cumul : énergie calculée d'après la puissance
+  (tension, courant, puissance). Son point 17 est l'énergie ajoutée depuis l'envoi précédent, pas un cumul : énergie calculée d'après la puissance
   (`integrate`, `w.ms`, arrêts de plus de 2 min non comptés) ; total du mois jamais comparé à une facture.
+- **Compteur principal sans boîtier (26 déc. 2026)**, demande de l'utilisateur (« accessible depuis internet sans besoin de passerelle ») : service en ligne du fabricant,
+  `energie/adapter/service-en-ligne.js` (Tuya, **lecture seule**, quatre centres fixes, jamais d'adresse saisie), `energie/service/compteur-differe.js` (tranches d'après des envois datés),
+  `Meters.follow()`, `client.delayed` ; tout nouveau calcul sur les tranches passe par `meters.between()`, jamais `m.current` seul. Écran `blocs/AccesEnLigne.vue`, `heureMesure()` : une puissance relue après coup
+  se montre toujours avec son heure. Pas de délestage, pas de solaire. Access ID et Secret (`cfg.accessId`, `cfg.password`) saisis par l'utilisateur, jamais rendus. Offre d'essai interdite à l'usage commercial :
+  pour sa maison, pas pour ses clients. Simulateur `tools/mock-service-compteur.js`, contrats § 7, guide `docs/compteur-service-en-ligne.md`. Non vérifié : vrai service depuis la plateforme, accès depuis le serveur en Europe.
 - **Guides par profil** : `docs/guides/` (`node docs/guides/generer.mjs`), à tenir à jour avec l'écran.
 - **État (23 déc. 2026)** : lots 0 à 8 faits. La passerelle ne sert que `frontend/dist/` (503 sinon), il n'y a plus de `?v8=1` ni de repli.
   Écrans dans `frontend/src/{entrees,coque,ui,blocs,etat,pages,styles,console}` ; `commun/outils.js` et `commun/live.js` sont les seuls
