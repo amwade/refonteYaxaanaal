@@ -138,7 +138,7 @@ node $BANC arreter /chemin/banc
 
 ## 9. Déployer sur le serveur en conteneurs
 
-Seulement avec l'accord de l'utilisateur, qui lance lui-même les scripts. Le code en service est `c7b7c86` depuis le 26 déc. 2026.
+Seulement avec l'accord de l'utilisateur, qui lance lui-même les scripts. Le code en service est `0a0c21c` depuis le 26 déc. 2026.
 
 1. Faire et télécharger une sauvegarde : *Administration*, *Système et sauvegardes*.
 2. Enregistrer le travail (`git status` sans fichier modifié) ; `docker/remplacer.sh` envoie le dernier enregistrement.
@@ -146,7 +146,7 @@ Seulement avec l'accord de l'utilisateur, qui lance lui-même les scripts. Le co
    nouvelle ne répond pas :
 
 ```bash
-YAX_REFERENCE=c7b7c86 bash docker/remplacer.sh <adresse du serveur>
+YAX_REFERENCE=0a0c21c bash docker/remplacer.sh <adresse du serveur>
 ```
 
 4. Contrôler : connexion, relevés des modules, page *Jumeaux numériques*.

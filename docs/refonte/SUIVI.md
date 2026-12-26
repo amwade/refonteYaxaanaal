@@ -163,7 +163,7 @@ Quatre demandes de l'utilisateur.
 - Retour arrière : revenir à `c032bec` ; l'ancien code ignore `ph`, `clientId` et les fichiers `.5min.jsonl`.
 
 ## Jumeaux numériques et protection contre les arrêts (25 déc. 2026)
-Demande de l'utilisateur, dans une rubrique de menu à part. Branche `feat/jumeaux-numeriques`, à partir de `932e118`. Déployée sur le serveur en ligne le 26 déc. 2026 (`c7b7c86`), pas fusionnée.
+Demande de l'utilisateur, dans une rubrique de menu à part. Branche `feat/jumeaux-numeriques`, à partir de `932e118`. Déployée sur le serveur en ligne le 26 déc. 2026 (`c7b7c86` puis `0a0c21c`), pas fusionnée.
 - Page *Jumeaux numériques* (espace client et supervision) : pièces en 3D, équipements associés par repère, import d'un scan GLB ou d'un paquet, brouillon et versions,
   repères modifiables, photos, export et import. Repli en plan 2D sans 3D. Droits par compte et par site.
 - *Protection contre les arrêts* d'un équipement, posée d'office au repère d'un réfrigérateur.
@@ -183,7 +183,7 @@ Demande de l'utilisateur : ajouter le compteur principal à la plateforme en lig
 fin de `api/serveur-en-ligne.mjs` (ajout sans boîtier, relance de la plateforme), `energie.mjs` côté écrans.
 
 ## Non vérifié
-- Compteur par le service en ligne : vrai service depuis la plateforme (service simulé seulement), accès depuis le serveur en Europe, total du mois face à la facture.
+- Compteur par le service en ligne : vrai compteur lu depuis la plateforme (service simulé seulement ; accès depuis le serveur en Europe accepté le 26 déc. 2026, par l'outil d'essai), énergie comptée face à l'index du fournisseur (sur 5,8 h : 1,80 kWh comptés, 1,31 kWh d'après la puissance).
 - Compteur à clé locale : total du mois d'un vrai KE6309W face à la facture (tension, courant et puissance lus le 26 déc. 2026 ; énergie calculée d'après la puissance, ce modèle n'envoyant pas de cumul), versions 3.4 et 3.5 sur simulateur, triphasé non pris en charge.
 - Jumeaux numériques : vrais modules, vrai téléphone, Safari et Firefox, serveur en ligne, petit boîtier. Protection contre les arrêts : simulateurs seulement.
 - Rapports : Excel lui-même, impression, vrai logo d'un client. Détail par phase : un vrai compteur, monophasé ou triphasé.

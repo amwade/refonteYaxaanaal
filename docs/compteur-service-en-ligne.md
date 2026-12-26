@@ -90,6 +90,9 @@ Ce choix n'existe pas pour la production solaire.
   écart peut manquer dans la puissance maximale ; elle reste comptée dans l'énergie.
 - Une mesure vaut jusqu'à la suivante, une heure au plus. Au-delà, la courbe garde un trou.
 - Puissance apparente et facteur de puissance calculés par la plateforme, et marqués comme tels. Pas de fréquence.
-- **Non vérifié** : lecture d'un vrai compteur depuis la plateforme (essayée sur un service simulé), accès depuis un serveur en Europe, total
-  du mois face à la facture.
+- Accès depuis un serveur en Europe à un projet d'un centre d'Amérique : accepté le 26 décembre 2026.
+- Énergie à contrôler : sur 5,8 h de ce même jour, le compteur a compté 1,80 kWh, et ses puissances n'en donnent que 1,31. La plateforme affiche
+  l'énergie du compteur. Pour savoir si elle est juste, relever l'index du compteur du fournisseur à 24 h d'intervalle et comparer.
+- **Non vérifié** : lecture d'un vrai compteur depuis la plateforme (essayée sur un service simulé), énergie face à cet index, total du mois
+  face à la facture.
 - Technique : [refonte/CONTRATS.md](refonte/CONTRATS.md) § 7.

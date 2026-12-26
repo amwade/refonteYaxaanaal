@@ -44,7 +44,7 @@ de déploiement ni d'envoi vers l'ancien dépôt sans son accord.
   `energie/adapter/service-en-ligne.js` (Tuya, **lecture seule**, quatre centres fixes, jamais d'adresse saisie), `energie/service/compteur-differe.js` (tranches d'après des envois datés),
   `Meters.follow()`, `client.delayed` ; tout nouveau calcul sur les tranches passe par `meters.between()`, jamais `m.current` seul. Écran `blocs/AccesEnLigne.vue`, `heureMesure()` : une puissance relue après coup
   se montre toujours avec son heure. Pas de délestage, pas de solaire. Access ID et Secret (`cfg.accessId`, `cfg.password`) saisis par l'utilisateur, jamais rendus. Offre d'essai interdite à l'usage commercial :
-  pour sa maison, pas pour ses clients. Simulateur `tools/mock-service-compteur.js`, contrats § 7, guide `docs/compteur-service-en-ligne.md`. Non vérifié : vrai service depuis la plateforme, accès depuis le serveur en Europe.
+  pour sa maison, pas pour ses clients. Simulateur `tools/mock-service-compteur.js`, contrats § 7, guide `docs/compteur-service-en-ligne.md`. Accès depuis le serveur en Europe accepté (26 déc. 2026). Non vérifié : vrai compteur lu depuis la plateforme, énergie comptée face à l'index du fournisseur.
 - **Guides par profil** : `docs/guides/` (`node docs/guides/generer.mjs`), à tenir à jour avec l'écran.
 - **État (23 déc. 2026)** : lots 0 à 8 faits. La passerelle ne sert que `frontend/dist/` (503 sinon), il n'y a plus de `?v8=1` ni de repli.
   Écrans dans `frontend/src/{entrees,coque,ui,blocs,etat,pages,styles,console}` ; `commun/outils.js` et `commun/live.js` sont les seuls
