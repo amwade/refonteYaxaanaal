@@ -27,7 +27,13 @@ vérifiées par nous ; le site peut avoir changé.
    *Compte et sécurité*, *Région*.
 3. *Service API* : vérifier que `IoT Core` et `Authorization` sont dans la liste, sinon s'y abonner. L'abonnement d'essai dure un mois ; une
    clé déjà lue reste valable ensuite.
-4. *Devices* : noter l'identifiant (*Device ID*). *API Explorer*, *Get Device Details* avec cet identifiant : la réponse contient `local_key`.
+4. Copier l'identifiant du compteur : dans le projet, onglet *Devices*, colonne *Device ID* (une suite d'environ 20 lettres et chiffres).
+5. Demander la clé avec cet identifiant :
+   - menu de gauche, *Cloud*, puis *API Explorer* ;
+   - en haut, choisir le même centre de données que dans le projet ;
+   - dans la liste, *Device Management* (ou *Devices Management*), puis *Query Device Details in Bulk* ; selon la version du site, *Query Device Details* ;
+   - coller l'identifiant dans la case `device_ids` (ou `device_id`), puis *Submit Request* ;
+   - dans la réponse, chercher la ligne `"local_key"` : la clé est le texte de 16 signes entre les guillemets qui suivent, sans les guillemets.
 
 La clé est un secret, comme un mot de passe : ne pas l'envoyer par message. Elle change à chaque nouvelle association du compteur dans
 l'application ; il faut alors la relire et la saisir dans *Configurer*.
