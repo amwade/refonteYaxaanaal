@@ -18,9 +18,13 @@ La clé locale est un code de 16 signes propre à chaque appareil. L'application
 Tuya. Étapes reprises de la documentation de [tinytuya](https://github.com/jasonacox/tinytuya#setup-wizard---getting-local-keys), non
 vérifiées par nous ; le site peut avoir changé.
 
-1. Créer un compte sur [iot.tuya.com](https://iot.tuya.com), puis *Cloud*, *Create Cloud Project*. Région : « Central Europe » d'abord.
-2. Dans le projet : *Devices*, *Link Tuya App Account*, *Add App Account*. Scanner le code QR depuis l'onglet *Moi* de Smart Life. Si le
-   compteur n'apparaît pas, changer la région du projet.
+1. Créer un compte sur [iot.tuya.com](https://iot.tuya.com), puis *Cloud*, *Create Cloud Project*. Centres de données : cocher « Central Europe » et
+   « Western Europe ». Le [tableau de Tuya](https://developer.tuya.com/en/docs/iot/oem-app-data-center-distributed?id=Kafi0ku9l07qb) range le Sénégal
+   dans l'un ou l'autre selon la date de création de l'application mobile.
+2. Dans le projet : *Devices*, *Link Tuya App Account*, *Add App Account*. Scanner le code QR depuis l'onglet *Moi* de Smart Life. Le
+   centre de données se choisit en haut à droite de la page. Message « Data centers inconsistency », ou compteur absent : choisir l'autre centre et
+   scanner de nouveau. Un centre absent de la liste s'ajoute par *Overview*, *Edit*. Le pays du compte se lit dans Smart Life : *Moi*, réglages,
+   *Compte et sécurité*, *Région*.
 3. *Service API* : vérifier que `IoT Core` et `Authorization` sont dans la liste, sinon s'y abonner. L'abonnement d'essai dure un mois ; une
    clé déjà lue reste valable ensuite.
 4. *Devices* : noter l'identifiant (*Device ID*). *API Explorer*, *Get Device Details* avec cet identifiant : la réponse contient `local_key`.
