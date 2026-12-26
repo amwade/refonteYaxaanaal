@@ -49,6 +49,9 @@ q = await lire({ 1: 10, 6: un(2300, 4000, 800), 32: 5000, 50: 85 }, 'phase');
 check('facteur de puissance et fréquence envoyés par le compteur : gardés, pas calculés', q.phases[0].pf === 0.85 && q.phases[0].hz === 50 && q.extra.calculated.join() === 'kva', q);
 check('autres compteurs : rien de calculé', !('calculated' in readStatus({ 'em1:0': { voltage: 230, current: 5, act_power: 900 } }, 1).extra) && readStatus({ 'em1:0': { voltage: 230, current: 5, act_power: 900 } }, 1).phases[0].kva === null);
 
+q = await lire({ 17: 100, 18: 1000, 19: 2000, 20: 2300, 21: 1, 22: 500, 23: 10000, 24: 5000, 25: 1000, 26: 0 }, 'simple');
+check('points envoyés par un KE6309W, valeurs inventées : 230 V, 1 A, 200 W, énergie à calculer', q.power === 200 && q.phases[0].v === 230 && q.phases[0].a === 1 && q.phases[0].kva === 0.23 && q.total === null && q.integrate && q.extra.inKwh === null, q);
+
 // Trace d'un essai réel : coupée d'office, une ligne par minute, ni clé ni adresse
 { const lignes = [], log = console.log, c = new LocalKeyClient({ host: '192.0.2.9', key: 'clesecrete000001', deviceId: 'identifiant00001', profile: 'phase' });
   c.points = async () => ({ 1: 10, 6: un(2300, 4000, 900) }); console.log = (l) => lignes.push(l);
@@ -69,9 +72,10 @@ try {
     check(`${nom} : version et mesures trouvées seules`, p.version === version && p.profile === profile, p);
     await etat(port, 'kw?v=2.5');
     const c = new LocalKeyClient({ ...o, ...p }), r = readStatus(await c.call('Shelly.GetStatus'), 1);
-    check(`${nom} : mesure de l'instant, pas la dernière envoyée`, r.power === 2500 && r.phases[0].v === 230.4 && r.total >= 123450 && r.ret === null, r);
+    check(`${nom} : mesure de l'instant, pas la dernière envoyée`, r.power === 2500 && r.phases[0].v === 230.4 && r.ret === null, r);
+    check(`${nom} : ${profile === 'simple' ? 'énergie envoyée par ajouts : pas de cumul, à calculer' : 'énergie cumulée'}`, profile === 'simple' ? r.total === null && r.integrate : r.total >= 123450 && !r.integrate, r);
     const f = r.phases[0];
-    check(`${nom} : puissance apparente et facteur de puissance calculés, dits tels`, Math.abs(f.kva - Math.max(2.5, f.v * f.a / 1000)) <= 0.01 && f.pf > 0.9 && f.pf <= 1 && r.extra.totalKva === f.kva && r.extra.calculated.join() === 'kva,pf', r);
+    check(`${nom} : puissance apparente et facteur de puissance calculés, dits tels`, Math.abs(f.kva - Math.max(2.5, f.v * f.a / 1000)) <= 0.01 && f.pf > 0.9 && f.pf <= 1 && r.extra.totalKva === f.kva && r.extra.calculated.join() === (profile === 'simple' ? 'kva,pf,kwh' : 'kva,pf'), r);
     check(`${nom} : fréquence seulement si le compteur l'envoie`, f.hz === (profile === 'suite-102' ? 50.01 : null), r);
     check(`${nom} : aucune mesure triphasée inventée`, readStatus(await c.call('Shelly.GetStatus'), 3) === null);
     const non = await refus(c.call('Switch.Set', { id: 0, on: false }));

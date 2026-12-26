@@ -62,7 +62,7 @@ app.solarView = function solarView(site, full, now = Date.now()) {
   const m = app.solar.get(cfg.id), v = app.solar.view(cfg.id, now), d = new Date(now), day = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const today = windows(app.solar, m, day), month = windows(app.solar, m, new Date(d.getFullYear(), d.getMonth(), 1).getTime());
   // Sans énergie cumulée donnée par le module, les tranches valent 0 Wh : ce n'est pas une production nulle, elle est inconnue
-  const energy = (list) => (list.length && m.lastTotal !== null ? list.reduce((a, w) => a + w.wh, 0) : null);
+  const energy = (list) => (list.length && (m.lastTotal !== null || list.some((w) => w.ms != null)) ? list.reduce((a, w) => a + w.wh, 0) : null);
   const produced = energy(today), made = energy(month);
   const general = app.meters.list().find((c) => app.localSites.of(c) === site);
   const use = general ? selfUse(produced, today, windows(app.meters, app.meters.get(general.id), day)) : { selfUse: null, injectedKwh: null };

@@ -19,7 +19,7 @@ function collect(meters, id, ym, now, ctx = {}) {
   return { id, name: m.cfg.name, phaseCount: phasesOf(m.cfg), ym, label: monthLabel(ym), from, to, complete: now >= to, contract: meters.contract(m), currency: meters.currency(),
     period: meters.period(m, from, to, now), prev: meters.period(m, p.from, p.to, now), prevLabel: monthLabel(shift(ym, -1)),
     days: meters.daily(m, from, end, now), profile: meters.profile(m, from, end, now),
-    week: meters.period(m, Math.max(from, end - 7 * 86400000), end, now), tracked: ctx.trackedKwh ?? null, apparente: `énergie active sur énergie apparente${m.extra?.calculated?.includes('kva') ? ', calculée à partir de la tension et du courant' : ''}`, phases: meters.phaseStats(m, from, end, now) };
+    week: meters.period(m, Math.max(from, end - 7 * 86400000), end, now), tracked: ctx.trackedKwh ?? null, integree: Boolean(m.extra?.calculated?.includes('kwh')), apparente: `énergie active sur énergie apparente${m.extra?.calculated?.includes('kva') ? ', calculée à partir de la tension et du courant' : ''}`, phases: meters.phaseStats(m, from, end, now) };
 }
 
 // Constats chiffrés ; chaque phrase s'appuie sur une mesure
@@ -32,6 +32,7 @@ function interpret(d, now) {
   else out.push('Montant non calculé : les prix de la pointe et du hors pointe ne sont pas renseignés (abonnement du compteur).');
   if (p.coverage < 80) out.push(`Mesures sur ${p.coverage} % de la période seulement : les totaux sont sous-estimés.`);
   else out.push(`Mesures sur ${p.coverage} % de la période.`);
+  if (d.integree) out.push("Ce compteur n'envoie pas de total : son énergie est calculée d'après la puissance lue à chaque relevé. Ce qui est consommé pendant un arrêt de la plateforme n'est pas compté.");
   if (d.prev.coverage >= 80 && p.coverage >= 80 && d.complete && d.prev.kwh > 0) {
     const pct = Math.round(((p.kwh - d.prev.kwh) / d.prev.kwh) * 100);
     out.push(`Par rapport à ${d.prevLabel} : énergie ${pct === 0 ? 'stable' : pct > 0 ? 'en hausse' : 'en baisse'} (${pct > 0 ? '+' : pct < 0 ? '−' : ''}${Math.abs(pct)} %, ${nf(p.kwh, 0)} kWh contre ${nf(d.prev.kwh, 0)} kWh).`);

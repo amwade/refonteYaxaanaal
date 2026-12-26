@@ -4,7 +4,7 @@
 // de 5 min, qui n'existent que depuis cette fonction. Rien n'est reconstitué : une ligne n'existe que si une tranche a été mesurée.
 const { buildWorkbook } = require('../../../core/xlsx');
 const { freeCover, siteLandmarks } = require('./rapport-commun');
-const { WINDOW_MS, FINE_MS, phaseNames, phasesOf } = require('./compteurs');
+const { WINDOW_MS, FINE_MS, covered, phaseNames, phasesOf } = require('./compteurs');
 
 const MIN = 60000, MAX_CHART = 3000;
 const httpError = (status, message) => Object.assign(new Error(message), { status });
@@ -44,8 +44,8 @@ function aggregate(meters, m, { from, to, step }, now) {
   for (const w of meters.closed(m, from, to, base)) {
     const [a, b] = bounds(w.ts, step, from), k = Math.max(w.span, 1);
     let g = groups.get(a);
-    if (!g) groups.set(a, g = { start: Math.max(a, from), end: Math.min(b, to), n: 0, t: 0, w: 0, max: 0, wh: 0, peakWh: 0, va: 0, vaT: 0, imb: null, ph: null });
-    g.n++; g.t += k; g.w += w.avgW * k; g.max = Math.max(g.max, w.maxW); g.wh += w.wh; g.peakWh += w.peakWh;
+    if (!g) groups.set(a, g = { start: Math.max(a, from), end: Math.min(b, to), ms: 0, t: 0, w: 0, max: 0, wh: 0, peakWh: 0, va: 0, vaT: 0, imb: null, ph: null });
+    g.ms += covered(w, base); g.t += k; g.w += w.avgW * k; g.max = Math.max(g.max, w.maxW); g.wh += w.wh; g.peakWh += w.peakWh;
     if (w.va != null) { g.va += w.va * k; g.vaT += k; }
     if (w.imb != null) g.imb = Math.max(g.imb ?? 0, w.imb);
     const ph = meters.phasesIn(m, w, base);
@@ -56,7 +56,7 @@ function aggregate(meters, m, { from, to, step }, now) {
   }
   const avg = ([sum, t], d) => (t ? round(sum / t, d) : null);
   return [...groups.values()].map((g) => ({ start: g.start, end: g.end, avgKw: round(g.w / g.t / 1000, 2), maxKw: round(g.max / 1000, 2), kwh: round(g.wh / 1000, 3), peakKwh: round(g.peakWh / 1000, 3),
-    kva: g.vaT ? round(g.va / g.vaT / 1000, 2) : null, imb: g.imb, pct: Math.min(100, Math.round((g.n * base * 100) / Math.max(base, Math.min(g.end, last) - g.start))),
+    kva: g.vaT ? round(g.va / g.vaT / 1000, 2) : null, imb: g.imb, pct: Math.min(100, Math.round((g.ms * 100) / Math.max(base, Math.min(g.end, last) - g.start))),
     phases: g.ph && g.ph.map((f) => ({ kw: avg(f.kw, 2), v: avg(f.v, 1), a: avg(f.a, 2) })) }));
 }
 

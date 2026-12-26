@@ -55,6 +55,11 @@ try {
   check('nouvelle clé fausse : refusée, l\'ancienne reste', r.status === 502 && (await call(admin, 'GET', '/meters')).body[0].name === 'Arrivée', r.text);
   r = await call(admin, 'POST', `/meters/${id}/settings`, { host: '127.0.0.1:8742', password: '', deviceId: ID2 });
   check('compteur remplacé : version retrouvée', r.status === 200 && r.body.protocol === 'Clé locale, version 3.4' && r.body.powerKw === 1.2 && r.body.deviceId === ID2, r.text);
+  const avant = (await call(admin, 'GET', '/meters')).body[0].today.kwh; // énergie du premier compteur, gardée
+  await etat(8742, 'kw?v=60');
+  for (let i = 0; i < 40 && !(v.today.kwh > avant); i++) { await attendre(500); v = (await call(admin, 'GET', '/meters')).body[0]; }
+  check('énergie envoyée par ajouts : calculée d\'après la puissance, dite telle', v.today.kwh > avant && v.today.kwh - avant < 0.5 && v.extra.calculated.includes('kwh') && v.extra.inKwh === null, [avant, v.today, v.extra]);
+  await etat(8742, 'kw?v=1.2');
   r = await call(admin, 'POST', `/meters/${id}/settings`, { phases: 3 });
   check('passage en triphasé : 422', r.status === 422, r.text);
 

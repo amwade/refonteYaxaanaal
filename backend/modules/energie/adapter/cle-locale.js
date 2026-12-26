@@ -80,9 +80,11 @@ function phase(x) {
   return { v: b.readUInt16BE(0) / 10, a: b.readUIntBE(2, 3) / 1000, w: b.readIntBE(5, 3) };
 }
 // Compteurs monophasés connus, d'après les descriptions publiques du projet tuya-local. kwh : énergie cumulée ; ids : points relus.
+// add : l'énergie envoyée est un ajout (« 0,1 kWh de plus », toujours la même valeur) que le service du fabricant additionne, pas un cumul.
+// Vu sur un KE6309W le 26 déc. 2026 : le point 17 reste à 100 quelle que soit l'énergie consommée. L'énergie se calcule alors d'après la puissance.
 const PROFILES = {
   phase: { ids: [1, 6], read: (d) => ({ ...phase(d[6]), kwh: int(d[1], 100), ret: int(d[23], 100), hz: int(d[32], 100), pf: int(d[50], 100) }) },
-  simple: { ids: [17, 18, 19, 20], read: (d) => ({ v: int(d[20], 10), a: int(d[18], 1000), w: int(d[19], 10), kwh: int(d[17], 1000) }) },
+  simple: { add: true, ids: [17, 18, 19, 20], read: (d) => ({ v: int(d[20], 10), a: int(d[18], 1000), w: int(d[19], 10), kwh: int(d[17], 1000) }) },
   'simple-101': { ids: [18, 19, 20, 101], read: (d) => ({ v: int(d[20], 10), a: int(d[18], 1000), w: int(d[19], 10), kwh: int(d[101], 100) }) },
   'suite-101': { ids: [101, 102, 103, 105], read: (d) => ({ v: int(d[101], 10), a: int(d[102], 1000), w: int(d[103], 10), kwh: int(d[105], 1000) }) },
   'suite-102': { ids: [1, 102, 103, 104], read: (d) => ({ v: int(d[102], 10), a: int(d[103], 1000), w: int(d[104], 1), kwh: int(d[1], 100), ret: int(d[23], 100), hz: int(d[32], 100) }) },
@@ -121,10 +123,11 @@ class LocalKeyClient {
     const name = this.profile || findProfile(dps), m = name && readProfile(name, dps);
     if (!m) throw new Error(`Le compteur répond, mais ses mesures ne sont pas reconnues. Points reçus : ${listPoints(dps) || 'aucun'}`);
     this.trace(name, dps);
-    const c = derived(m);
+    const c = derived(m), add = Boolean(PROFILES[name].add);
+    if (add) c.calculated.push('kwh');
     return {
-      'em1:0': { voltage: m.v, current: m.a, act_power: m.w, aprt_power: c.va, pf: c.pf, freq: m.hz ?? null, calculated: c.calculated },
-      'em1data:0': { total_act_energy: m.kwh == null ? null : Math.round(m.kwh * 1000), total_act_ret_energy: m.ret == null ? null : Math.round(m.ret * 1000) }
+      'em1:0': { voltage: m.v, current: m.a, act_power: m.w, aprt_power: c.va, pf: c.pf, freq: m.hz ?? null, calculated: c.calculated, integrate: add },
+      'em1data:0': { total_act_energy: m.kwh == null || add ? null : Math.round(m.kwh * 1000), total_act_ret_energy: m.ret == null ? null : Math.round(m.ret * 1000) }
     };
   }
 

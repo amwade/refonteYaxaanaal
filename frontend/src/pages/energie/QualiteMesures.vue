@@ -13,7 +13,7 @@ const tuiles = computed(() => [
   { k: trois.value ? 'Facteur de puissance le plus bas' : `Facteur de puissance${e.value.calculated?.includes('pf') ? ' (calculé)' : ''}`, v: v(e.value.pfMin, 2, ''), j: juge(e.value.pfLow, 'Sous le minimum réglé', 'Au-dessus du minimum réglé') },
   ...(trois.value ? [{ k: 'Déséquilibre des courants', v: v(e.value.imbalancePct, 0, '%'), j: juge(e.value.imbalanceHigh, 'Au-dessus du maximum réglé', 'Sous le maximum réglé') }, { k: 'Courant total', v: v(e.value.totalA, 2, 'A') }] : []),
   { k: 'Fréquence', v: v(e.value.hz, 2, 'Hz') },
-  { k: 'Énergie comptée par le module', v: v(e.value.inKwh, 1, 'kWh') },
+  ...(e.value.calculated?.includes('kwh') ? [] : [{ k: 'Énergie comptée par le module', v: v(e.value.inKwh, 1, 'kWh') }]),
   ...(e.value.outKwh > 0 ? [{ k: 'Énergie réinjectée', v: v(e.value.outKwh, 1, 'kWh') }] : [])
 ]);
 </script>

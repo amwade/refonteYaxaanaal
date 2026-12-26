@@ -22,7 +22,7 @@ const etat = { connexions: 0, demandes: 0, rafraichissements: 0, refus: 0, comma
 function points(p) {
   const now = Date.now(); wh += kw * (now - at) / 3600; at = now;
   const w = Math.round(p * 1000), v = 2304, a = Math.round(w / 230.4 * 1000), e = Math.floor(wh / 10);
-  if (profil === 'simple') return { 17: Math.floor(wh), 18: a, 19: w * 10, 20: v, 26: 0 };
+  if (profil === 'simple') return { 17: 100, 18: a, 19: w * 10, 20: v, 21: 1, 22: 500, 23: 10000, 24: 5000, 25: 1000, 26: 0 }; // mêmes points qu'un KE6309W, valeurs inventées : 17 ne bouge pas
   if (profil === 'suite-102') return { 1: e, 32: 5001, 102: v, 103: a, 104: w };
   if (profil === 'inconnu') return { 18: a, 19: w * 100, 20: v * 10, 133: 5001 };
   const b = Buffer.alloc(8); b.writeUInt16BE(v, 0); b.writeUIntBE(a, 2, 3); b.writeIntBE(w, 5, 3);

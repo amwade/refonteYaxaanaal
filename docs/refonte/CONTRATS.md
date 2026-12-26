@@ -159,6 +159,9 @@ silence), `cameras`, `alarme`, `acces`. `status` : `ok`, `warn`, `bad`. Résulta
 - Valeurs calculées (26 déc. 2026) : ces compteurs n'envoient ni puissance apparente ni, en général, facteur de puissance. La passerelle les déduit de la tension, du
   courant et de la puissance (facteur `null` sous 20 VA) et les nomme dans `extra.calculated` (`["kva", "pf"]`), champ absent pour les autres compteurs. L'écran et le
   rapport le disent. `powerKw` et `avgKw` sont arrondis à 10 W (100 W avant), pour tous les compteurs.
+- Énergie calculée (26 déc. 2026) : le profil `simple` (KE6309W) envoie des ajouts de 0,1 kWh, pas un cumul. L'énergie est la moyenne de deux relevés × leur écart, 2 min au
+  plus ; au-delà, rien n'est compté. `extra.calculated` contient alors `"kwh"`, `extra.inKwh` est `null`, et chaque tranche gardée porte `ms`, la durée réellement comptée,
+  dont se déduisent `coverage` et la part mesurée des exports. Compteurs à énergie cumulée inchangés (ni `ms`, ni `kwh`).
 - Essai d'un vrai compteur : `YAX_TRACE_COMPTEUR=1` écrit les points reçus dans la console, une fois par minute, sans clé, identifiant ni adresse.
 - `POST /api/meters/discover` (administrateur, 15 s d'écoute, rien d'envoyé) : `{ items: [{ address, deviceId, version, supported, known? }], seconds }` ; 409 sur
   un serveur en ligne. Simulateur `tools/mock-compteur.js`, guide [../compteur-cle-locale.md](../compteur-cle-locale.md).

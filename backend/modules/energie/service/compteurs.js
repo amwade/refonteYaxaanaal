@@ -98,14 +98,14 @@ function readThree(s) {
 // mesure sa charge). Un module triphasé réglé en monophasé : sa première phase, et le total du module pour la puissance et l'énergie.
 // Le courant du neutre n'a pas de sens ici (c'est celui de la phase).
 function readSingle(s) {
-  const one = (src, l, power, data) => (given(power) === null ? null : { src, power: given(power), va: given(data.va), total: given(data.total), ret: given(data.ret),
+  const one = (src, l, power, data) => (given(power) === null ? null : { src, power: given(power), va: given(data.va), total: given(data.total), ret: given(data.ret), integrate: data.integrate === true,
     phases: [{ v: num(l.v, 1), a: num(l.a, 2), kw: kilo(l.w, 2), kva: kilo(l.va, 2), pf: num(l.pf, 2), hz: num(l.hz, 2) }],
     extra: { hz: num(l.hz, 2), neutralA: null, totalKva: kilo(data.va, 2), totalA: num(data.a, 2), inKwh: kilo(data.total, 1), outKwh: kilo(data.ret, 1),
       ...(data.calculated ? { calculated: data.calculated } : {}) } }); // valeurs calculées par la passerelle, dites telles à l'écran
   const em1 = s?.['em1:0'], em1d = s?.['em1data:0'], em = s?.['em:0'], emd = s?.['emdata:0'];
   if (em1) {
     const r = one('em1:0', { v: em1.voltage, a: em1.current, w: em1.act_power, va: em1.aprt_power, pf: em1.pf, hz: em1.freq }, em1.act_power,
-      { va: em1.aprt_power, a: em1.current, total: em1d?.total_act_energy, ret: em1d?.total_act_ret_energy, calculated: em1.calculated });
+      { va: em1.aprt_power, a: em1.current, total: em1d?.total_act_energy, ret: em1d?.total_act_ret_energy, calculated: em1.calculated, integrate: em1.integrate });
     if (r) return r;
   }
   for (const src of ['pm1:0', 'switch:0']) {
@@ -119,6 +119,8 @@ function readSingle(s) {
     { va: em.total_aprt_power, a: em.total_current, total: emd?.total_act, ret: emd?.total_act_ret }) : null;
 }
 
+// Durée mesurée d'une tranche : toute la tranche, sauf si l'énergie est calculée d'après la puissance (ms)
+const covered = (w, size) => (w.ms == null ? size : Math.min(w.ms, size));
 const PHASE_KEYS = ['kw', 'v', 'a']; // valeurs gardées par phase et par tranche, dans cet ordre
 const phaseNames = (count) => (count === 1 ? ['L'] : ['L1', 'L2', 'L3']);
 
@@ -275,6 +277,15 @@ class Meters {
       if (m.lastRet !== null && r.ret >= m.lastRet && now > m.lastTs) for (const w of slots) w.ret = (w.ret || 0) + r.ret - m.lastRet;
       m.lastRet = r.ret;
     }
+    // Module sans énergie cumulée : puissance × durée entre deux relevés. Au-delà de 2 min sans relevé, rien n'est compté ni supposé ;
+    // ms, la durée comptée, donne la part réellement mesurée
+    if (r.integrate) {
+      const dt = m.read ? now - m.read.ts : 0, wh = (Math.max(0, m.read?.w ?? 0) + Math.max(0, power)) * dt / 7200000;
+      const ok = dt > 0 && dt <= STALE_MS, peak = ok ? wh * peakShare(m.read.ts, now, this.contract(m)) : 0;
+      for (const w of slots) { w.ms = (w.ms || 0) + (ok ? dt : 0); if (ok) { w.wh += wh; w.peakWh += peak; } }
+      m.read = { ts: now, w: power };
+      m.lastTotal = null; delete this.saved[m.cfg.id];
+    } else m.read = null;
     // Énergie d'après le compteur cumulé du module : un arrêt de la plateforme n'en fait pas perdre
     const { total } = r;
     if (total !== null) {
@@ -295,7 +306,7 @@ class Meters {
   }
 
   record(w) {
-    return { ts: w.ts, avgW: Math.round(w.sum / w.n), maxW: Math.round(w.max), wh: round(w.wh, 2), peakWh: round(w.peakWh, 2), span: w.last - w.first,
+    return { ts: w.ts, avgW: Math.round(w.sum / w.n), maxW: Math.round(w.max), wh: round(w.wh, 2), peakWh: round(w.peakWh, 2), span: w.last - w.first, ...(w.ms != null ? { ms: w.ms } : {}),
       ...(w.vaN ? { va: Math.round(w.vaSum / w.vaN) } : {}), ...(w.imb != null ? { imb: w.imb } : {}), ...(w.ret != null ? { ret: round(w.ret, 2) } : {}),
       ...(w.ph?.some((f) => f.some(([, n]) => n)) ? { ph: w.ph.map((f) => f.map(([sum, n], j) => (n ? round(sum / n, j === 1 ? 1 : 2) : null))) } : {}) };
   }
@@ -325,7 +336,7 @@ class Meters {
       if (w.span < MIN_SPAN_MS) continue;
       if (!max || w.avgW > max.avgW) max = w;
       if (limit && w.avgW > limit) exceed++;
-      if (w.va > 0 && w.wh > 0) { pfWh += w.wh; vah += (w.va * w.span) / 3600000; }
+      if (w.va > 0 && w.wh > 0) { pfWh += w.wh; vah += (w.va * (w.ms ?? w.span)) / 3600000; }
       if (w.imb != null) { imbMax = Math.max(imbMax ?? 0, w.imb); imbSum += w.imb; imbN++; }
     }
     const peakKwh = peakWh / 1000, offKwh = Math.max(0, wh - peakWh) / 1000;
@@ -339,7 +350,7 @@ class Meters {
       maxKw: max ? round(max.avgW / 1000, 1) : null, maxTs: max ? max.ts : null, exceed: limit ? exceed : null,
       pf: vah > 0 ? round(Math.min(1, pfWh / vah), 2) : null, imbMax, imbAvg: imbN ? Math.round(imbSum / imbN) : null,
       peakCost, offCost, fixedCost, cost: peakCost == null || offCost == null ? null : peakCost + offCost + (fixedCost || 0),
-      coverage: elapsed ? Math.min(100, Math.round((list.length * WINDOW_MS * 100) / elapsed)) : 0
+      coverage: elapsed ? Math.min(100, Math.round((list.reduce((a, w) => a + covered(w, WINDOW_MS), 0) * 100) / elapsed)) : 0
     };
   }
 
@@ -482,4 +493,4 @@ class Meters {
   }
 }
 
-module.exports = { Meters, checkContract, isPeak, peakShare, phasesOf, phaseNames, checkPhases, readStatus, missingMeasure, DEFAULTS, WINDOW_MS, FINE_MS };
+module.exports = { Meters, checkContract, isPeak, peakShare, phasesOf, phaseNames, checkPhases, readStatus, missingMeasure, covered, DEFAULTS, WINDOW_MS, FINE_MS };
