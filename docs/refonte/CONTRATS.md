@@ -230,14 +230,15 @@ Modules avec `light:N` (variateur) ou `cover:N` (volet). Ajout par `POST /api/de
 `/api/twins` : session et autorisation du compte pour le site exigées à chaque lecture (`interieurs`), sinon 401 ou 403. Écriture : gestionnaire
 autorisé, jamais avec `vue=supervision`. Une écriture rend la fiche (`GET /api/twins/:id`).
 
-- `GET /api/twins?site=` → `{ items: [{ id, site, name, building, rooms, cover, scan, updatedAt, marks }], access: { "<site>": null | "grant" | "internet" } }`.
-  Gestionnaire : `photos`, `published`, `current`, `archived`, `toLink` en plus. Les autres ne reçoivent que les pièces publiées.
+- `GET /api/twins?site=` → `{ items: [{ id, site, name, building, rooms, scan, updatedAt, marks }], access: { "<site>": null | "grant" | "internet" } }`.
+  Gestionnaire : `published`, `current`, `archived`, `toLink` en plus. Les autres ne reçoivent que les pièces publiées.
 - `POST /api/twins?site=&name=&building=&rooms=<JSON>&scan=` (corps : GLB) → 201 ; `POST /api/twins/package?site=&name=&building=&rooms=&twin=` (corps : paquet) →
   `{ already, restored, report, twin }`. Avec `check=1` : contrôle seul, rien n'est écrit ; `existing.lost` compte les fichiers absents. Déjà importé sur ce site : 200, `already: true`,
   `restored` fichiers remis en place.
 - `:id` : `POST { name, building, rooms, scan }`, `DELETE`, `POST undo`, `POST publish { v | null }`, `POST version { v }`, `POST archive { archived }`, `DELETE versions/:v`, `POST floor { correct }`.
 - `GET :id/model?v=&source=1`, `GET :id/furnished?v=`, `GET :id/package` ; `POST :id/model?scan=` (nouveau scan, en brouillon). Fichier absent : 410.
-- `POST :id/photos { title, image, thumb }`, `GET :id/photos/:p[/thumb]`, `DELETE :id/photos/:p`.
+- Photos (26 déc. 2026) : aucune route, aucun champ. Celles d'un paquet sont gardées avec la pièce et ne ressortent que par `GET :id/package` (gestionnaire autorisé), pour que le paquet
+  rendu soit celui qui a été importé.
 - `POST :id/marks { version, label, xyz, deviceId? }`, `POST :id/marks/:m { version, rev, xyz | reset | confirm, label, deviceId, sensors }`, `DELETE :id/marks/:m`. `version` ou `rev` dépassé :
   409, `conflict: true`. Équipement d'un autre site ou d'une autre pièce, ou déjà associé : 409.
 - `GET :id/marks/export`, `POST :id/marks/import { version, data, links? }` (sans `links` : contrôle seul). `POST :id/views { version, name, view }`, `DELETE :id/views/:v`.

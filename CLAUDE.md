@@ -28,7 +28,9 @@ de déploiement ni d'envoi vers l'ancien dépôt sans son accord.
   qu'aux exports ; maximum, dépassements, factures et rapport du mois restent sur 10 min.
 - **En-tête des rapports (24 déc. 2026)** : logo du client à gauche, Yaxaanaal à droite, nom, ID client (`clientId`), adresse et téléphone au centre, en PDF comme en Excel. Ces champs ne vont jamais à la supervision.
 - **Jumeaux numériques (25 déc. 2026)**, demande de l'utilisateur (dossier `Yaxaanaal_Jumeaux_Claude_Code/`, **ignoré par git, à ne jamais enregistrer** : scans, photos et plans de son
-  domicile), rubrique de menu à part (`pages/jumeau/`, `modules/jumeau/`, `/api/twins`, `three`). Technique, déploiement et retour arrière `docs/refonte/JUMEAUX.md`, contrats § 12, mode
+  domicile) ; code `pages/jumeau/`, `modules/jumeau/`, `/api/twins`, `three`. **26 déc. 2026, demande de l'utilisateur** : jamais d'entrée dans le menu, un onglet *Jumeau numérique* de *Domotique* entre
+  *Capteurs* et *Horaires et plannings*, seulement pour la pièce choisie (`espaceChoisi`, `useOnglet`) ; **aucune photo de pièce**, ni à l'écran ni par une route (celles des paquets restent stockées).
+  Technique, déploiement et retour arrière `docs/refonte/JUMEAUX.md`, contrats § 12, mode
   d'emploi `docs/jumeaux-numeriques.md`. Règles : accès aux pièces par compte et par site (`interieurs`, `app.interiorAccess`), jamais d'office ni au support ; seule la copie contrôlée d'un GLB est
   servie ; une nouvelle pièce s'ajoute par import, jamais par du code propre à une pièce ; essais sur la pièce de synthèse `tests/outils/piece.mjs` ; modèles et photos hors sauvegarde.
   **Protection contre les arrêts** : `cfg.guard`, `energie/service/protection.js` ; tout nouveau chemin qui éteint un relais doit la vérifier (contrats § 13). Alerte critique (`guardAlert`) : éteint, injoignable, ou sans

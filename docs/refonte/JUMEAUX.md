@@ -1,7 +1,7 @@
 # Jumeaux numériques : fonctionnement, déploiement et retour arrière
 
-Demande de l'utilisateur (25 déc. 2026) : intégrer les maquettes 3D de deux pièces (espace familial et cuisine), dans une rubrique
-*Jumeaux numériques* du menu principal. Mode d'emploi : [../jumeaux-numeriques.md](../jumeaux-numeriques.md). Contrats des routes et des
+Demande de l'utilisateur (25 déc. 2026) : intégrer les maquettes 3D de deux pièces (espace familial et cuisine). Depuis le 26 déc. 2026, à sa
+demande, le jumeau s'ouvre depuis sa pièce (*Domotique*, onglet *Jumeau numérique*), sans entrée de menu, et aucune photo n'est montrée. Mode d'emploi : [../jumeaux-numeriques.md](../jumeaux-numeriques.md). Contrats des routes et des
 formats : [CONTRATS.md](CONTRATS.md), § 12 et 13.
 
 Rien du domicile de l'utilisateur n'est dans ce dépôt : ni scan, ni photo, ni plan, ni position de repère. Les sources, la conversion et les
@@ -12,7 +12,7 @@ paquets sont dans `Yaxaanaal_Jumeaux_Claude_Code/`, ignoré par git, comme tout 
 
 | Besoin | Existant réutilisé | Ajouté |
 |---|---|---|
-| Menu, page, supervision | Menu et niveaux de `coque/navigation.js`, composants `ui/` | Entrée `twins`, `pages/jumeau/` ; la même vue pour toutes les pièces |
+| Menu, page, supervision | Menu et niveaux de `coque/navigation.js`, composants `ui/` | Section `twins` de Domotique, `pages/jumeau/` ; la même vue pour toutes les pièces |
 | État, puissance, énergie | `S` et `etat/equipements.js` (relevé toutes les 5 s) | Rien : aucune mesure propre au jumeau |
 | Commandes | `etat/relais.js`, route `switch`, code de commande, journal | Confirmation et compte autorisé pour un équipement protégé |
 | Extinction groupée | Fenêtre `eteindre` | Liste limitée à la pièce ; équipements protégés écartés et nommés |
@@ -35,8 +35,8 @@ backend/modules/energie/service/protection.js  équipement protégé contre les 
 backend/tools/migration-jumeaux.js             fichiers ↔ base
 frontend/src/pages/jumeau/Jumeau.vue           vue commune aux deux applications et à toutes les pièces
 frontend/src/pages/jumeau/{moteur,nuanceurs}.js  rendu 3D ; scene.js : règles sans three ; plan.js et Plan2D.vue : repli 2D
-frontend/src/pages/jumeau/{Fen*,Edition}.vue   import, association, gestion, comptes, photos, repères
-frontend/src/blocs/Pieces3D.vue                raccourci « Voir en 3D » depuis les espaces
+frontend/src/pages/jumeau/{Fen*,Edition}.vue   import, association, gestion, comptes, repères
+frontend/src/coque/{SousMenu.vue,navigation.js}  section de la pièce choisie
 ```
 
 ## 3. Coordonnées
@@ -63,7 +63,7 @@ nom local d'un repère, jamais un équipement.
 | Qui | Ce qu'il reçoit |
 |---|---|
 | Sans session, accès support, compte non autorisé | Rien (401 ou 403), à la lecture comme à l'écriture |
-| Opérateur autorisé, supervision | Version publiée et non archivée : modèle, photos, repères sans donnée de gestion |
+| Opérateur autorisé, supervision | Version publiée et non archivée : modèle, repères sans donnée de gestion |
 | Gestionnaire autorisé | Brouillons, versions, import, repères, exports |
 | Administrateur | Donne et retire les autorisations ; s'autorise lui-même pour voir. L'action est au journal |
 | Console de l'éditeur (super administrateur SaaS) | Aucune route, aucune image, aucun compte de pièce |
@@ -97,7 +97,7 @@ Limite : l'interrupteur du mur, le bouton du module, son application et un plann
 | Donnée | Fichiers | Base |
 |---|---|---|
 | Fiches | `data/jumeaux.json` (0600) | `jumeaux.documents`, `jumeaux.plans` |
-| Modèles et photos | `data/jumeaux/<id>/` (0700, fichiers 0600) | S3, liste dans `jumeaux.fichiers` |
+| Modèles, et photos des paquets (jamais affichées) | `data/jumeaux/<id>/` (0700, fichiers 0600) | S3, liste dans `jumeaux.fichiers` |
 
 Les tables se créent au démarrage (`CREATE … IF NOT EXISTS`) et ne modifient aucune table existante. Une passerelle déjà en base écrit
 directement dans S3. La migration ne sert que si des pièces ont été importées en mode fichiers avant le passage en base :
@@ -126,7 +126,7 @@ launchctl kickstart -k gui/$(id -u)/sn.yaxaanaal.passerelle          # relance l
 ```
 
 Sans le service : `node backend/demarrer.js`, qui installe ce qui manque et construit les écrans si les sources ont changé.
-Espace client : `http://localhost:3000/admin/`, menu *Jumeaux numériques*.
+Espace client : `http://localhost:3000/admin/`, *Domotique*, une pièce, *Jumeau numérique*.
 
 Essai sans matériel, sur un banc avec des modules simulés :
 
@@ -149,7 +149,7 @@ Seulement avec l'accord de l'utilisateur, qui lance lui-même les scripts. Le co
 YAX_REFERENCE=0a0c21c bash docker/remplacer.sh <adresse du serveur>
 ```
 
-4. Contrôler : connexion, relevés des modules, page *Jumeaux numériques*.
+4. Contrôler : connexion, relevés des modules, *Jumeau numérique* d'une pièce.
 5. Autoriser les comptes, puis importer les deux paquets depuis l'écran. Le serveur est joint par Internet : l'import passe en HTTPS, et
    *Accès depuis Internet* décide des gestionnaires et opérateurs qui voient les pièces hors du site.
 
@@ -205,4 +205,4 @@ l'image, avec `WEBGL=1` et `frontend/tests/outils/capture.mjs`.
 - Pas de jumeau sur l'affichage mural sans compte (`/mural`).
 - « Ne consomme plus » compare à 3 W : un réfrigérateur en panne dont l'électronique consomme encore plus de 3 W n'est pas vu. L'alerte ne mesure pas la température.
 - Alertes d'un équipement protégé essayées sur simulateurs, sans vrai réfrigérateur ni vrai envoi Telegram ou e-mail.
-- Les photos ajoutées à la main ne reviennent pas avec le paquet d'origine : les ajouter de nouveau, ou garder le paquet téléchargé depuis *Gérer la pièce*.
+- Les photos d'un paquet importé restent sur la passerelle, sans route pour les lire. Elles ne s'effacent qu'avec la pièce : la supprimer, puis importer un paquet préparé sans photos.

@@ -116,13 +116,12 @@
 <li>Confirmez avec le bouton rouge, qui rappelle le nombre d'équipements.</li>
 </ol>
 <h2 id="c4">4. Voir une pièce en 3D</h2>
-<p>Menu <i>Jumeaux numériques</i>, si l'administrateur a autorisé votre compte.</p>
+<p>Menu <i>Domotique</i>, <i>Équipements</i> : choisissez la pièce dans la liste des espaces. Si elle a un jumeau numérique et que l'administrateur a autorisé votre compte, l'onglet <i>Jumeau numérique</i> apparaît après <i>Capteurs</i>. Il montre cette pièce seulement.</p>
 <figure class=""><div><img src="img/op-jumeau.jpg" alt="Une pièce en 3D et ses équipements"></div><figcaption>Une pièce en 3D et ses équipements</figcaption></figure>
 <ul>
 <li>Un repère numéroté marque la place de chaque équipement. Touchez-le pour ouvrir sa fiche.</li>
 <li>Choisissez un équipement dans la liste : la vue se recadre sur lui.</li>
 <li>Faites glisser pour tourner autour de la pièce ; deux doigts ou la molette pour agrandir.</li>
-<li><i>Comparer à la photo</i> affiche un cliché de la pièce à côté de la vue, s'il y en a un.</li>
 <li><i>Tout éteindre…</i> ne concerne que les équipements de cette pièce. Vérifiez la liste avant de confirmer.</li>
 </ul>
 <p>Un équipement protégé, comme un réfrigérateur, reste en marche. Pour l'éteindre, il faut un compte autorisé pour cet équipement et une confirmation. S'il est éteint, ne répond plus ou ne consomme plus, une alerte critique le signale : ouvrez <i>Alertes</i>, puis <i>Rallumer</i> ou allez vérifier sur place.</p>
@@ -226,9 +225,9 @@
 <p>L'objectif mensuel, en kWh, déclenche une alerte à 80 % et une autre au dépassement.</p>
 <p>En tête des rapports PDF et Excel figurent le logo du client à gauche, le logo de Yaxaanaal à droite, et au centre le nom du site, l'<i>ID client</i>, l'adresse et le téléphone. Un champ laissé vide n'est pas affiché. L'<i>ID client</i> est votre référence pour ce client : numéro de contrat ou de dossier, 30 signes au plus.</p>
 <h2 id="c12">12. Mettre une pièce en 3D</h2>
-<p>Menu <i>Jumeaux numériques</i>. Un administrateur doit d'abord autoriser votre compte.</p>
+<p>Menu <i>Domotique</i>, <i>Équipements</i> : choisissez la pièce dans la liste des espaces, puis l'onglet <i>Jumeau numérique</i>. Un administrateur doit d'abord autoriser votre compte.</p>
 <ol>
-<li><i>Importer une pièce</i>, puis choisissez le paquet de l'installateur (<code>.yaxjumeau.json</code>) ou un scan en un seul fichier GLB. Le fichier est contrôlé et montré avant l'import.</li>
+<li><i>Importer cette pièce</i>, puis choisissez le paquet de l'installateur (<code>.yaxjumeau.json</code>) ou un scan en un seul fichier GLB. Le fichier est contrôlé et montré avant l'import.</li>
 <li>Vérifiez le nom, le bâtiment et la pièce : seuls les équipements rangés dans cette pièce pourront être associés.</li>
 <li><i>Importer en brouillon</i>. <i>Annuler l'import</i> reste possible avant la publication.</li>
 <li>Choisissez un repère, puis <i>Associer un équipement</i> : le module, son canal, et des capteurs s'il y en a.</li>
@@ -238,9 +237,10 @@
 <ul>
 <li><i>Modifier les repères</i> ajoute ou déplace un repère : touchez la surface voulue, puis <i>Enregistrer la position</i>.</li>
 <li><i>Gérer la pièce</i> garde jusqu'à cinq versions. Publier une version plus ancienne revient en arrière.</li>
+<li>Aucune photo de la pièce n'est affichée. Celles d'un paquet restent sur la passerelle et dans le fichier téléchargé depuis <i>Gérer la pièce</i>.</li>
 <li>Le repère d'un réfrigérateur protège son module contre les arrêts, dès l'association.</li>
 </ul>
-<p class="limite"><b>Attention.</b> Les modèles 3D et les photos ne sont pas dans la sauvegarde de la passerelle. Gardez le fichier d'origine : importé de nouveau, il remet ce qui manque.</p>
+<p class="limite"><b>Attention.</b> Les modèles 3D ne sont pas dans la sauvegarde de la passerelle. Gardez le fichier d'origine : importé de nouveau, il remet ce qui manque.</p>
 <h2 id="c13">13. Suivre les coûts et les économies</h2>
 <h3>Abonnement Senelec</h3>
 <p><i>Énergie</i>, <i>Senelec et Woyofal</i>, puis <i>Modifier</i> en face de <i>Abonnement Senelec</i>. Recopiez la catégorie qui figure sur la facture du site.</p>

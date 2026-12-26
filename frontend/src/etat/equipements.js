@@ -1,5 +1,5 @@
 // Équipements et capteurs : état en clair, lieux, icônes, chiffres du site. Tout vient des relevés ; une valeur absente reste absente.
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { calWhen, dur, hhmm, nf, plural, senDeg, senIssue, senMotion } from '../commun/outils.js';
 import { SUPERVISION } from './api.js';
 import { S, capteurs, compteur, equipements } from './donnees.js';
@@ -98,6 +98,10 @@ export const pieces = computed(() => {
   }
   return [...m.values()];
 });
+
+// Pièce choisie dans Domotique : gardée d'une section à l'autre (coque/navigation.js l'oublie en quittant Domotique). null : aucune, ou « Sans pièce »
+export const espaceChoisi = ref('');
+export const pieceChoisie = computed(() => (espaceChoisi.value.split('\u001f')[1] ? pieces.value.find((x) => x.cle === espaceChoisi.value) || null : null));
 
 // Chiffres du site. La puissance est celle du compteur général s'il répond, sinon la somme des équipements suivis (jamais les deux).
 export const enLigne = computed(() => equipements.value.filter((d) => d.online).length);

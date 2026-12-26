@@ -5,7 +5,7 @@
 // Le réseau local, le PC de la passerelle et les administrateurs ne sont jamais limités. Tout est permis tant que rien n'est coupé.
 const { scrub: noIp } = require('../../sites/service/console');
 
-const MODULES = { video: 'Vidéosurveillance', alarme: 'Alarme', acces: "Contrôle d'accès", interieurs: 'Plans et photos des pièces' };
+const MODULES = { video: 'Vidéosurveillance', alarme: 'Alarme', acces: "Contrôle d'accès", interieurs: 'Pièces en 3D' };
 const ROLES = { manager: 'Gestionnaire de site', operator: 'Opérateur' };
 const CHOICES = ['role', 'allow', 'state'];
 const MESSAGE = "Contenu non autorisé depuis Internet : seul l'état est visible. Demandez l'accès à un administrateur ou connectez-vous depuis le réseau local.";
@@ -104,7 +104,7 @@ app.internetSettings = () => ({
 });
 app.setInternetRule = function setInternetRule({ site, module, role, allowed }, actor) {
   if (!app.localSites.has(site)) throw httpError(400, 'Site inconnu');
-  if (!MODULES[module]) throw httpError(400, 'Module inconnu : vidéosurveillance, alarme, contrôle d\'accès ou plans et photos des pièces');
+  if (!MODULES[module]) throw httpError(400, 'Module inconnu : vidéosurveillance, alarme, contrôle d\'accès ou pièces en 3D');
   if (!ROLES[role]) throw httpError(400, 'Rôle inconnu : gestionnaire de site ou opérateur');
   if (typeof allowed !== 'boolean') throw httpError(400, 'Autorisation manquante (allowed : true ou false)');
   const all = (app.config.internetAccess ||= {}), cur = all[site]?.[module]?.[role] !== false;

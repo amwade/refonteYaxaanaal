@@ -178,11 +178,6 @@ tw.dropMark(t2, 'r1', 'Moi');
 check('repère ajouté à la main : retirable', t2.marks.length === 3 && /^404/.test(refus(() => tw.dropMark(t2, 'r1', 'Moi'))));
 
 const b64 = (x) => x.toString('base64');
-await tw.addPhoto(t2, { title: 'Vue depuis la porte', image: b64(avecExif(DAMIER, 6)), thumb: b64(avecExif(DAMIER, 6)) }, 'Moi');
-const ph = t2.photos[0], lu = [await tw.photoFile(t2, ph.id, false), await tw.photoFile(t2, ph.id, true)];
-check('photo et miniature gardées sans position ni appareil', lu.every((x) => !x.includes('GPS') && !x.includes('Telephone') && cleanJpeg(x).orientation === 6));
-check('photo : autre format, trop lourde, absente, déjà là : refusées', /^400/.test(await refusA(() => tw.addPhoto(t2, { image: b64(png), thumb: b64(DAMIER) }))) && /^413/.test(await refusA(() => tw.addPhoto(t2, { image: b64(Buffer.alloc(MAX.photo + 1)), thumb: b64(DAMIER) }))) && /^400/.test(await refusA(() => tw.addPhoto(t2, {}))) && /^409/.test(await refusA(() => tw.addPhoto(t2, { image: b64(avecExif(DAMIER, 6)), thumb: b64(DAMIER) }))) && t2.photos.length === 1);
-check('chemin à la place d’un numéro de photo : refusé', /^404/.test(await refusA(async () => tw.photoFile(t2, '../../jumeaux', false))));
 const vue = { yaw: 1, pitch: 0.7, target: [1, 1, 1], width: 5, height: 4 };
 tw.addView(t2, { name: 'Coin repas', version: 1, view: vue }, 'Moi'); tw.addView(t2, { name: 'coin repas', version: 1, view: { ...vue, yaw: 2 } }, 'Moi');
 check('vue enregistrée, remplacée sous le même nom', t2.views.length === 1 && t2.views[0].yaw === 2 && /^400/.test(refus(() => tw.addView(t2, { name: 'Loin', version: 1, view: { ...vue, width: 1e9 } }, 'Moi'))));
@@ -202,8 +197,8 @@ check('aperçu du paquet : bilan complet, rien n’est écrit', bilan.furnished 
 const imp = await tw.importPackage(ouvrir(), dest, 'Moi'), p1 = imp.twin, fi = (...x) => path.join(dossier, 'jumeaux', p1.id, ...x);
 check('paquet importé en brouillon : version, photos, repères à associer', !imp.already && p1.published === 0 && p1.photos.length === 2 && p1.marks.length === 3 && p1.marks.every((m) => m.deviceId === null) && tw.view(p1, true).marks.every((m) => m.state === 'free' && !m.own));
 check('même contenu renommé : même empreinte ; photo en moins ou vue changée : autre empreinte', ouvrir().digest === ouvrir({ nom: 'Autre nom' }).digest && new Set([ouvrir(), ouvrir({ photos: 1 }), ouvrir({ sc: scene({ views: scene().views.slice(0, 2) }) })].map((x) => x.digest)).size === 3);
-check('fichiers importés sans métadonnées', !fs.readFileSync(fi('v1', 'amenage.glb')).includes('GPS') && !(await tw.photoFile(p1, p1.photos[0].id)).includes('GPS'));
-check('la vue garde sa photo, sous son numéro dans la pièce', tw.view(p1, true).scene.views[0].photo === p1.photos[0].id && tw.summary(p1, true).cover === p1.photos[0].id);
+check('fichiers importés sans métadonnées', !fs.readFileSync(fi('v1', 'amenage.glb')).includes('GPS') && (await Promise.all(p1.photos.flatMap((x) => [`${x.id}.jpg`, `${x.id}-mini.jpg`]).map((f) => tw.read(tw.at(p1, 'photos', f))))).every((x) => !x.includes('GPS') && !x.includes('Telephone')));
+check('photos du paquet gardées avec la pièce, jamais données à un écran, même au gestionnaire', p1.versions[0].scene.views[0].photo === p1.photos[0].id && [tw.view(p1, true), tw.summary(p1, true)].every((x) => !/photo|"cover"/i.test(JSON.stringify(x)) && !p1.photos.some((f) => JSON.stringify(x).includes(f.id))));
 check('position du repère : celle de la scène, dans le repère du scan', JSON.stringify(tw.view(p1, true).marks[1].xyz) === JSON.stringify(SC.toScan(CADRE, [0, 2, 0])));
 const deux2 = await tw.importPackage(ouvrir({ nom: 'Renommé' }), dest, 'Moi');
 check('même paquet une seconde fois : déjà là, rien de plus', deux2.already && deux2.twin === p1 && tw.items.length === n0 + 1 && p1.versions.length === 1);
@@ -235,6 +230,7 @@ const p2 = (await tw.importPackage(ouvrir({ photos: 1 }), dest, 'Moi')).twin; tw
 check('import publié : ne s’annule plus', /^409.*publié/.test(await refusA(() => tw.undoImport(p2, 'Moi'))));
 tw.publish(p2, null, 'Moi');
 check('annuler l’import d’une nouvelle pièce la retire', (await tw.undoImport(p2, 'Moi')) === null && !tw.find(p2.id) && !fs.existsSync(path.join(dossier, 'jumeaux', p2.id)));
+check('photo trop lourde dans un paquet : refusée', /^413/.test(refus(() => ouvrir({ change: (p) => ({ ...p, photos: [{ ...p.photos[0], image: b64(Buffer.alloc(MAX.photo + 1)) }] }) }))));
 check('paquet abîmé : rien n’est écrit', /^400/.test(refus(() => ouvrir({ sc: scene({ floor: 'absent' }) }))) && /^400/.test(refus(() => ouvrir({ rendu: piece().subarray(0, 900) }))) && /^400/.test(refus(() => ouvrir({ change: (p) => ({ ...p, photos: [{ ...p.photos[0], image: b64(png) }] }) }))));
 { // scan seul : aperçu sans écriture, import annulable tant qu'il n'est pas publié
   const n = tw.items.length, buf = piece({ decale: 7 }), vu = await tw.reportScan(buf, 'principal');

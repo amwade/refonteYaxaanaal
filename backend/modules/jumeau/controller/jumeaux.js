@@ -1,5 +1,5 @@
 'use strict';
-// Jumeaux numériques des pièces. Session et habilitation « Plans et photos » exigées pour chaque ressource, lecture comprise ;
+// Jumeaux numériques des pièces. Session et habilitation « Pièces en 3D » exigées pour chaque ressource, lecture comprise ;
 // écriture : gestionnaire habilité. Les autres comptes habilités ne reçoivent que la version publiée. Toute écriture rend la fiche (GET :id).
 //   GET  /api/twins?site=                    → { items, access } ; access : { <site>: null | grant | site | internet }
 //   POST /api/twins?site=&name=&building=&rooms=<JSON>&scan=   corps : un scan GLB seul → 201 ; &check=1 : bilan, rien n'est écrit
@@ -12,7 +12,7 @@
 //   POST :id/model?scan=                     corps : nouveau scan GLB, en brouillon (positions à contrôler)
 //   GET  :id/model?v=&source=1 · :id/furnished?v= · :id/package   scan affiché ou reçu · rendu aménagé · paquet complet (gestionnaire)
 //   POST :id/floor { correct }
-//   POST :id/photos { title, image, thumb } (JPEG en base64) · GET :id/photos/:p[/thumb] · DELETE :id/photos/:p
+//   Photos : aucune route. Celles d'un paquet restent dans le paquet de restauration, jamais dans une fiche (demande du 26 déc. 2026).
 //   POST :id/marks { version, label, xyz, deviceId? } · POST :id/marks/:m { version, rev, xyz | reset | confirm, label, deviceId, sensors } · DELETE :id/marks/:m
 //   GET  :id/marks/export · POST :id/marks/import { version, data, links? } (sans links : contrôle seul)
 //   POST :id/views { version, name, view } · DELETE :id/views/:v
@@ -20,7 +20,7 @@ const { SUIVANT } = require('../../../core/controller/suivant');
 const { FORBIDDEN, LIMITS, MAX } = require('../service/jumeaux');
 const { publicFloor } = require('../service/glb');
 
-const REASONS = { internet: "Plans et photos non autorisés depuis Internet : connectez-vous depuis le réseau local ou demandez l'accès à un administrateur" };
+const REASONS = { internet: "Pièces en 3D non autorisées depuis Internet : connectez-vous depuis le réseau local ou demandez l'accès à un administrateur" };
 
 exports.jumeaux = async (app, ctx) => {
   const { req, res, url, parts, sess, ip, actor, M, full, deny, can, refuse } = ctx;
@@ -29,8 +29,8 @@ exports.jumeaux = async (app, ctx) => {
   const twins = app.twins, id = parts[2], what = parts[3], sub = parts[4], extra = parts[5];
   const send = (status, body) => app.send(res, status, body, 'application/json', app.NO_STORE);
   const file = (data, type, name) => app.send(res, 200, data, type, { ...app.NO_STORE, 'X-Content-Type-Options': 'nosniff', 'Content-Length': data.length, ...(name && { 'Content-Disposition': `attachment; filename="${name}"` }) });
-  const json = async (limit) => {
-    const b = await app.readJson(req, limit);
+  const json = async () => {
+    const b = await app.readJson(req);
     if (!b || typeof b !== 'object' || Array.isArray(b)) throw app.httpError(400, 'Requête invalide');
     return b;
   };
@@ -72,7 +72,7 @@ exports.jumeaux = async (app, ctx) => {
     }
 
     const visible = () => { const t = twins.get(id); open(t.site); if (!manage && !twins.open(t)) throw app.httpError(403, FORBIDDEN); return t; };
-    const t = visible(); // avant toute autre réponse : le modèle, chaque photo, chaque miniature et chaque export passent ici
+    const t = visible(); // avant toute autre réponse : le modèle et chaque export passent ici
     // Écriture : la fiche est relue à son tour dans la file, l'habilitation aussi
     const write = async (work) => { const x = await twins.run(() => work(visible())); return send(200, x ? twins.view(x, manage) : { ok: true, removed: true }); };
     if (!what) {
@@ -97,11 +97,6 @@ exports.jumeaux = async (app, ctx) => {
       if (!manage) return refuse('manage');
       const f = await twins.exportPackage(t);
       return file(f.data, 'application/json; charset=utf-8', f.name);
-    }
-    if (what === 'photos') {
-      if (!sub && M === 'POST') { tooBig(9e6); const b = await json(9e6); return write((x) => twins.addPhoto(x, b, actor)); }
-      if (sub && M === 'GET' && (!extra || extra === 'thumb')) return file(await twins.photoFile(t, sub, Boolean(extra)), 'image/jpeg');
-      if (sub && !extra && M === 'DELETE') return write((x) => twins.dropPhoto(x, sub, actor));
     }
     if (what === 'marks') {
       if (sub === 'export' && M === 'GET') {

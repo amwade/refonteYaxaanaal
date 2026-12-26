@@ -11,7 +11,7 @@ check('aucun écran ne cite une marque de matériel', !citees.length, citees);
 
 const menus = (e) => e.$$('.nav-btn[class] span').map((s) => s.textContent).join('|');
 let e = await ouvrir({ role: 'admin' });
-check('Nexus, administrateur : les dix menus de la maquette dans l\'ordre, et Jumeaux numériques', menus(e) === 'Tableau de bord|Sites et espaces|Domotique|Jumeaux numériques|Énergie|Automatisations|Sécurité|Alertes|Rapports|Maintenance|Administration', menus(e));
+check('Nexus, administrateur : les dix menus de la maquette dans l\'ordre, sans entrée pour les jumeaux numériques', menus(e) === 'Tableau de bord|Sites et espaces|Domotique|Énergie|Automatisations|Sécurité|Alertes|Rapports|Maintenance|Administration', menus(e));
 check('logo une seule fois, dans la barre des interfaces', e.$$('.studio img').length === 1 && e.$$('.logo').length === 0);
 const choix = () => e.$$('.choice').map((b) => `${b.textContent}${b.getAttribute('aria-pressed') === 'true' ? ' ✓' : ''}`).join('|');
 check('barre : les trois interfaces, celle du poste enfoncée', choix() === 'Connect Home|Nexus ✓|Control Center', choix());

@@ -279,7 +279,7 @@ class Twins {
     if (target?.archived) throw httpError(409, 'Jumeau numérique archivé : sortez-le des archives avant de lui donner une version');
     const t = target || this.create({ site, name: b.name || report.name, building: b.building, rooms: b.rooms });
     const fresh = p.photos.filter((x) => !t.photos.some((y) => y.sha === x.sha));
-    if (t.photos.length + fresh.length > MAX.photos) throw httpError(409, `${MAX.photos} photos au plus : retirez-en de cette pièce avant d'importer ce paquet`);
+    if (t.photos.length + fresh.length > MAX.photos) throw httpError(409, `${MAX.photos} photos au plus par pièce : importez ce paquet comme une nouvelle pièce`);
     const before = { current: t.current, published: t.published }, added = await this.addVersion(t, p.scan.glb, p.model, p.scan.ref, { digest: p.digest, furnished: p.furnished }), photos = [];
     try {
       for (const x of fresh) { photos.push(x.id = newId()); await this.writePhoto(t, x); }
@@ -319,31 +319,12 @@ class Twins {
     return { data: writePackage({ name: t.name, scan: { ref: v.scan, glb: scan }, furnished: v.furnished && await this.read(this.at(t, `v${v.v}`, 'amenage.glb')), scene, photos }), name: `piece-${v.scan.replace(/[^\w-]+/g, '-')}.yaxjumeau.json` };
   }
 
-  // ---------- Photos ----------
+  // ---------- Photos d'un paquet : gardées pour le paquet de restauration, jamais envoyées à un écran ----------
   async writePhoto(t, x) {
     await this.put(this.at(t, 'photos', `${x.id}.jpg`), x.full.data); await this.put(this.at(t, 'photos', `${x.id}-mini.jpg`), x.mini.data);
     t.photos.push({ id: x.id, title: x.title, addedAt: this.now(), width: x.full.width, height: x.full.height, sha: x.sha });
   }
   async dropFiles(t, id) { for (const f of [`${id}.jpg`, `${id}-mini.jpg`]) await this.drop(this.at(t, 'photos', f)); }
-  async addPhoto(t, b, by) {
-    if (t.photos.length >= MAX.photos) throw httpError(409, `${MAX.photos} photos au plus par pièce`);
-    const raw = (v, label) => { const x = typeof v === 'string' && /^[A-Za-z0-9+/]+={0,2}$/.test(v) ? Buffer.from(v, 'base64') : null; if (!x?.length) throw httpError(400, `${label} manquante ou illisible`); return x; };
-    const image = raw(b.image, 'Photo'), r = readPhoto({ title: b.title, image, thumb: raw(b.thumb, 'Miniature') }), x = { id: newId(), sha: sha(r.full.data), ...r };
-    if (t.photos.some((p) => p.sha === x.sha)) throw httpError(409, 'Cette photo est déjà là');
-    try { await this.writePhoto(t, x); this.save(); } catch (e) { await this.dropFiles(t, x.id); this.items = JSON.parse(this.saved); throw e; }
-    this.log(`Photo ajoutée : ${t.name}`, x.title, by);
-    return t;
-  }
-  photo(t, id) { const p = t.photos.find((x) => x.id === id); if (!p) throw httpError(404, 'Photo inconnue'); return p; }
-  photoFile(t, id, thumb) { const p = this.photo(t, id); return this.read(this.at(t, 'photos', `${p.id}${thumb ? '-mini' : ''}.jpg`)); }
-  async dropPhoto(t, id, by) {
-    const p = this.photo(t, id);
-    t.photos = t.photos.filter((x) => x !== p);
-    for (const v of t.versions) for (const x of v.scene?.views || []) if (x.photo === p.id) delete x.photo;
-    this.save(); await this.dropFiles(t, p.id);
-    this.log(`Photo retirée : ${t.name}`, p.title, by);
-    return t;
-  }
 
   // ---------- Repères et associations ----------
   // Un repère a un nom local à la pièce (« frigo »), jamais celui d'un module. Le module est choisi à la main parmi ceux de la pièce.
@@ -488,9 +469,9 @@ class Twins {
   }
   open(t) { return Boolean(t.published) && !t.archived; } // visible d'un compte habilité qui n'est pas gestionnaire
   summary(t, manage) {
-    const v = this.version(t, manage ? t.current : t.published), cover = v.scene?.views.find((x) => x.photo)?.photo || t.photos[0]?.id || null;
-    return { id: t.id, site: t.site, name: t.name, building: t.building, rooms: t.rooms, cover, scan: v.scan, updatedAt: v.addedAt, marks: t.marks.length,
-      ...(manage && { photos: t.photos.length, published: t.published, current: t.current, archived: t.archived, toLink: t.marks.filter((m) => !m.deviceId).length }) };
+    const v = this.version(t, manage ? t.current : t.published);
+    return { id: t.id, site: t.site, name: t.name, building: t.building, rooms: t.rooms, scan: v.scan, updatedAt: v.addedAt, marks: t.marks.length,
+      ...(manage && { published: t.published, current: t.current, archived: t.archived, toLink: t.marks.filter((m) => !m.deviceId).length }) };
   }
   // manage : faux pour la supervision et l'opérateur, qui ne reçoivent que la version publiée et ce qui s'affiche
   view(t, manage) {
@@ -501,9 +482,9 @@ class Twins {
       if (!manage) return state === 'check' ? null : { ...base, state: gone || state === 'room' ? 'gone' : state, deviceId: state === 'ok' ? m.deviceId : null, sensors: state === 'ok' || state === 'free' ? sensors : [] };
       return { ...base, state, deviceId: m.deviceId, ...(gone && { name: m.name || '' }), sensors, rev: m.rev, moved: p?.from === 'hand' && Boolean(v.scene?.marks.some((x) => x.id === m.id)), own: !this.inScene(t, m) };
     }).filter(Boolean);
-    const { marks: _marks, ...scene } = v.scene || {};
+    const { marks: _marks, views = [], ...scene } = v.scene || {};
     return { ...this.summary(t, manage), model: { v: v.v, scan: v.scan, ...this.drawing(v, v.floor && { ...v.floor, fixed: v.floorFixed, overlap: v.floor.overlap && !v.floorFixed }), furnished: Boolean(v.furnished) },
-      scene: v.scene ? scene : null, views: t.views.filter((x) => x.v === v.v).map(({ v: _v, ...x }) => x), photos: t.photos.map(({ id, title, width, height }) => ({ id, title, width, height })), marks, manage,
+      scene: v.scene ? { ...scene, views: views.map(({ photo: _photo, ...x }) => x) } : null, views: t.views.filter((x) => x.v === v.v).map(({ v: _v, ...x }) => x), marks, manage,
       ...(manage && { versions: t.versions.map((x) => ({ v: x.v, scan: x.scan, addedAt: x.addedAt, bytes: x.bytes + (x.furnished?.bytes || 0), triangles: x.triangles, furnished: Boolean(x.furnished) })), undo: Boolean(t.lastImport && t.lastImport.v !== t.published) }) };
   }
 }
@@ -514,7 +495,7 @@ exports.LIMITS = LIMITS;
 exports.FORBIDDEN = FORBIDDEN;
 
 exports.fonctions = (app) => {
-  // Qui peut voir les plans et photos d'un site ? null si permis, sinon la raison : 'grant' (pas d'habilitation), 'site' (site fermé au
+  // Qui peut voir les pièces en 3D d'un site ? null si permis, sinon la raison : 'grant' (pas d'habilitation), 'site' (site fermé au
   // compte), 'internet' (contenu coupé depuis Internet). Aucun rôle n'y donne droit d'office, ni l'accès support.
   app.interiorAccess = function interiorAccess(sess, ip, site) {
     if (!sess || sess.support || !Array.isArray(sess.interieurs) || !sess.interieurs.includes(site)) return 'grant';

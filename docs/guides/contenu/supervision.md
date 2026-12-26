@@ -14,8 +14,7 @@ En haut, le bandeau noir donne le choix de la présentation (*Connect Home*, *Ne
 | Menu | Contenu |
 | *Tableau de bord* | Puissance du moment, énergie du jour, état de l'alarme, liste des équipements, bilan du jour et du mois |
 | *Sites et espaces* | Les pièces du site et leurs équipements |
-| *Domotique* | L'état de chaque équipement et de son interrupteur, la température, l'humidité et les mouvements des capteurs |
-| *Jumeaux numériques* | Les pièces publiées, en 3D, sans commande. Seulement après connexion d'un compte autorisé |
+| *Domotique* | L'état de chaque équipement et de son interrupteur, la température, l'humidité et les mouvements des capteurs. Après connexion d'un compte autorisé, l'onglet *Jumeau numérique* de la pièce choisie, sans commande |
 | *Énergie* | Compteur principal, consommations, qualité électrique, groupe électrogène |
 | *Sécurité* | Images des caméras, état des zones d'alarme, état des portes |
 

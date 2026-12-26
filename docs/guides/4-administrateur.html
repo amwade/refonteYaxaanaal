@@ -141,10 +141,10 @@
 <li><i>Accès support</i> : ouvre un compte temporaire, de 1 à 7 jours, pour le fournisseur. Son mot de passe n'est affiché qu'une fois. Fermez l'accès dès la fin de l'intervention.</li>
 </ul>
 <figure class="fen"><div><img src="img/ad-support.jpg" alt="Ouvrir un accès au support"></div><figcaption>Ouvrir un accès au support</figcaption></figure>
-<h3>Pièces en 3D et photos</h3>
+<h3>Pièces en 3D</h3>
 <p>Ces images montrent l'intérieur des lieux. Aucun compte ne les voit d'office, pas même le vôtre.</p>
 <figure class="fen"><div><img src="img/ad-jumeau.jpg" alt="Les comptes autorisés pour un site"></div><figcaption>Les comptes autorisés pour un site</figcaption></figure>
-<p><i>Jumeaux numériques</i>, <i>Comptes autorisés</i> : cochez les personnes concernées. L'accès support ne peut pas être autorisé. Dans <i>Accès depuis Internet</i>, la ligne <i>Plans et photos des pièces</i> réserve ces images au réseau du site.</p>
+<p><i>Domotique</i>, <i>Équipements</i> : choisissez une pièce, puis <i>Jumeau numérique</i>, <i>Comptes autorisés</i>, et cochez les personnes concernées. L'autorisation vaut pour toutes les pièces du site. L'accès support ne peut pas être autorisé. Dans <i>Accès depuis Internet</i>, la ligne <i>Pièces en 3D</i> réserve ces images au réseau du site.</p>
 <h2 id="c5">5. Ajouter le matériel</h2>
 <h3>Un équipement</h3>
 <p><i>Domotique</i>, <i>Équipements</i>, puis <i>Ajouter un appareil</i>.</p>
@@ -214,7 +214,7 @@
 <li><i>Sauvegarder maintenant</i>, puis téléchargez le fichier et gardez-en une copie ailleurs.</li>
 </ol>
 <p class="limite"><b>Attention.</b> Personne ne peut retrouver une phrase perdue, pas même le support. Les sauvegardes deviennent alors illisibles.</p>
-<p>Les modèles 3D et les photos des pièces ne sont pas dans la sauvegarde : gardez leurs fichiers d'origine.</p>
+<p>Les modèles 3D des pièces ne sont pas dans la sauvegarde : gardez leurs fichiers d'origine.</p>
 <p>Pour restaurer : <i>Restaurer</i>, le fichier, la phrase, puis <i>Vérifier la sauvegarde</i>. Un résumé s'affiche avant de confirmer. La restauration remplace tout le contenu de la passerelle et la redémarre.</p>
 <h2 id="c8">8. Entretenir la plateforme</h2>
 <h3>Diagnostic</h3>
@@ -262,13 +262,12 @@
 <li>Confirmez avec le bouton rouge, qui rappelle le nombre d'équipements.</li>
 </ol>
 <h2 id="c10">10. Voir une pièce en 3D</h2>
-<p>Menu <i>Jumeaux numériques</i>, si l'administrateur a autorisé votre compte.</p>
+<p>Menu <i>Domotique</i>, <i>Équipements</i> : choisissez la pièce dans la liste des espaces. Si elle a un jumeau numérique et que l'administrateur a autorisé votre compte, l'onglet <i>Jumeau numérique</i> apparaît après <i>Capteurs</i>. Il montre cette pièce seulement.</p>
 <figure class=""><div><img src="img/op-jumeau.jpg" alt="Une pièce en 3D et ses équipements"></div><figcaption>Une pièce en 3D et ses équipements</figcaption></figure>
 <ul>
 <li>Un repère numéroté marque la place de chaque équipement. Touchez-le pour ouvrir sa fiche.</li>
 <li>Choisissez un équipement dans la liste : la vue se recadre sur lui.</li>
 <li>Faites glisser pour tourner autour de la pièce ; deux doigts ou la molette pour agrandir.</li>
-<li><i>Comparer à la photo</i> affiche un cliché de la pièce à côté de la vue, s'il y en a un.</li>
 <li><i>Tout éteindre…</i> ne concerne que les équipements de cette pièce. Vérifiez la liste avant de confirmer.</li>
 </ul>
 <p>Un équipement protégé, comme un réfrigérateur, reste en marche. Pour l'éteindre, il faut un compte autorisé pour cet équipement et une confirmation. S'il est éteint, ne répond plus ou ne consomme plus, une alerte critique le signale : ouvrez <i>Alertes</i>, puis <i>Rallumer</i> ou allez vérifier sur place.</p>
@@ -372,9 +371,9 @@
 <p>L'objectif mensuel, en kWh, déclenche une alerte à 80 % et une autre au dépassement.</p>
 <p>En tête des rapports PDF et Excel figurent le logo du client à gauche, le logo de Yaxaanaal à droite, et au centre le nom du site, l'<i>ID client</i>, l'adresse et le téléphone. Un champ laissé vide n'est pas affiché. L'<i>ID client</i> est votre référence pour ce client : numéro de contrat ou de dossier, 30 signes au plus.</p>
 <h2 id="c18">18. Mettre une pièce en 3D</h2>
-<p>Menu <i>Jumeaux numériques</i>. Un administrateur doit d'abord autoriser votre compte.</p>
+<p>Menu <i>Domotique</i>, <i>Équipements</i> : choisissez la pièce dans la liste des espaces, puis l'onglet <i>Jumeau numérique</i>. Un administrateur doit d'abord autoriser votre compte.</p>
 <ol>
-<li><i>Importer une pièce</i>, puis choisissez le paquet de l'installateur (<code>.yaxjumeau.json</code>) ou un scan en un seul fichier GLB. Le fichier est contrôlé et montré avant l'import.</li>
+<li><i>Importer cette pièce</i>, puis choisissez le paquet de l'installateur (<code>.yaxjumeau.json</code>) ou un scan en un seul fichier GLB. Le fichier est contrôlé et montré avant l'import.</li>
 <li>Vérifiez le nom, le bâtiment et la pièce : seuls les équipements rangés dans cette pièce pourront être associés.</li>
 <li><i>Importer en brouillon</i>. <i>Annuler l'import</i> reste possible avant la publication.</li>
 <li>Choisissez un repère, puis <i>Associer un équipement</i> : le module, son canal, et des capteurs s'il y en a.</li>
@@ -384,9 +383,10 @@
 <ul>
 <li><i>Modifier les repères</i> ajoute ou déplace un repère : touchez la surface voulue, puis <i>Enregistrer la position</i>.</li>
 <li><i>Gérer la pièce</i> garde jusqu'à cinq versions. Publier une version plus ancienne revient en arrière.</li>
+<li>Aucune photo de la pièce n'est affichée. Celles d'un paquet restent sur la passerelle et dans le fichier téléchargé depuis <i>Gérer la pièce</i>.</li>
 <li>Le repère d'un réfrigérateur protège son module contre les arrêts, dès l'association.</li>
 </ul>
-<p class="limite"><b>Attention.</b> Les modèles 3D et les photos ne sont pas dans la sauvegarde de la passerelle. Gardez le fichier d'origine : importé de nouveau, il remet ce qui manque.</p>
+<p class="limite"><b>Attention.</b> Les modèles 3D ne sont pas dans la sauvegarde de la passerelle. Gardez le fichier d'origine : importé de nouveau, il remet ce qui manque.</p>
 <h2 id="c19">19. Suivre les coûts et les économies</h2>
 <h3>Abonnement Senelec</h3>
 <p><i>Énergie</i>, <i>Senelec et Woyofal</i>, puis <i>Modifier</i> en face de <i>Abonnement Senelec</i>. Recopiez la catégorie qui figure sur la facture du site.</p>
@@ -496,7 +496,7 @@
 <tr><td>Un module ne s'ajoute pas</td><td>Vérifiez que l'ordinateur de la passerelle et le module sont sur le même réseau, puis le mot de passe du module.</td></tr>
 <tr><td>Une caméra, une centrale ou un terminal refuse le mot de passe</td><td>N'insistez pas : attendez 5 minutes, vérifiez le mot de passe dans l'interface de l'appareil, puis réessayez une fois.</td></tr>
 <tr><td>Aucun message Telegram ou e-mail ne part</td><td><i>Système et sauvegardes</i>, <i>État de la passerelle</i>, ligne <i>Envoi des alertes</i> ; vérifiez aussi l'accès à Internet.</td></tr>
-<tr><td>« Fichier absent de cette passerelle » dans <i>Jumeaux numériques</i></td><td>La passerelle a été restaurée sur un autre poste : importez de nouveau le fichier de la pièce, puis <i>Remettre les fichiers</i>.</td></tr>
+<tr><td>« Fichier absent de cette passerelle » dans <i>Jumeau numérique</i></td><td>La passerelle a été restaurée sur un autre poste : importez de nouveau le fichier de la pièce, puis <i>Remettre les fichiers</i>.</td></tr>
 <tr><td>Tous les modules sont hors ligne</td><td>Coupure de courant ou de Wi-Fi, ou adresse réseau de la passerelle changée.</td></tr>
 <tr><td>Le navigateur signale un certificat non reconnu</td><td>Installez le certificat sur ce poste, voir <i>Accès à distance</i>.</td></tr>
 </table>

@@ -18,9 +18,11 @@ const a = regles(css), b = regles(ici);
 check(`feuille de style : ${a.length} règles de la maquette, dans le même ordre`, a.length === b.length && a.every((r, i) => r === b[i]), a.filter((r, i) => r !== b[i]).slice(0, 3));
 const js = (nom) => new Function(`return ${new RegExp(`const ${nom}=([\\s\\S]*?)\\n(?=const |let |function )`).exec(ref)[1].trim().replace(/;$/, '')}`)();
 const nav = lire('../src/coque/navigation.js'), val = (nom) => new Function(`return ${new RegExp(`const ${nom} = ([\\s\\S]*?);\\n`).exec(nav)[1]}`)();
-// « Jumeaux numériques » (twins) : rubrique demandée le 25 déc. 2026, absente de la maquette
-check('dix menus : mêmes identifiants, icônes, libellés et ordre ; Jumeaux numériques en plus', JSON.stringify(js('menus')) === JSON.stringify(val('MENUS').filter(([id]) => id !== 'twins')), js('menus'));
-check('sous-menus : mêmes libellés et même ordre', JSON.stringify(js('submenus')) === JSON.stringify(val('SOUS_MENUS')), js('submenus'));
+// « Jumeau numérique » (twins) : section de Domotique propre à la pièce choisie (26 déc. 2026), absente de la maquette ; jamais dans le menu
+check('dix menus : mêmes identifiants, icônes, libellés et ordre', JSON.stringify(js('menus')) === JSON.stringify(val('MENUS')), js('menus'));
+const sous = val('SOUS_MENUS');
+check('sous-menus : mêmes libellés et même ordre, Jumeau numérique en plus', JSON.stringify(js('submenus')) === JSON.stringify({ ...sous, devices: sous.devices.filter(([id]) => id !== 'twins') }), js('submenus'));
+check('Jumeau numérique : entre Capteurs et Horaires et plannings', sous.devices.map(([id]) => id).join() === 'devices,sensors,twins,schedules', sous.devices);
 const parcours = new Function(`return ${/const parcours=(\{[\s\S]*?\n\})/.exec(ref)[1]}`)(), niveaux = val('NIVEAU');
 check('niveaux d\'accès des 31 pages', Object.keys(parcours).every((k) => parcours[k][0] === niveaux[k]) && Object.keys(niveaux).filter((k) => k !== 'twins').length === Object.keys(parcours).length, Object.keys(parcours).filter((k) => parcours[k][0] !== niveaux[k]));
 const icons = new Function(`return ${/const icons=(\{[\s\S]*?\});\s*\nconst ico=/.exec(ref)[1]}`)();

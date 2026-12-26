@@ -50,9 +50,9 @@ En tête des rapports PDF et Excel figurent le logo du client à gauche, le logo
 
 # Mettre une pièce en 3D
 
-Menu *Jumeaux numériques*. Un administrateur doit d'abord autoriser votre compte.
+Menu *Domotique*, *Équipements* : choisissez la pièce dans la liste des espaces, puis l'onglet *Jumeau numérique*. Un administrateur doit d'abord autoriser votre compte.
 
-1. *Importer une pièce*, puis choisissez le paquet de l'installateur (`.yaxjumeau.json`) ou un scan en un seul fichier GLB. Le fichier est contrôlé et montré avant l'import.
+1. *Importer cette pièce*, puis choisissez le paquet de l'installateur (`.yaxjumeau.json`) ou un scan en un seul fichier GLB. Le fichier est contrôlé et montré avant l'import.
 2. Vérifiez le nom, le bâtiment et la pièce : seuls les équipements rangés dans cette pièce pourront être associés.
 3. *Importer en brouillon*. *Annuler l'import* reste possible avant la publication.
 4. Choisissez un repère, puis *Associer un équipement* : le module, son canal, et des capteurs s'il y en a.
@@ -62,9 +62,10 @@ Menu *Jumeaux numériques*. Un administrateur doit d'abord autoriser votre compt
 
 - *Modifier les repères* ajoute ou déplace un repère : touchez la surface voulue, puis *Enregistrer la position*.
 - *Gérer la pièce* garde jusqu'à cinq versions. Publier une version plus ancienne revient en arrière.
+- Aucune photo de la pièce n'est affichée. Celles d'un paquet restent sur la passerelle et dans le fichier téléchargé depuis *Gérer la pièce*.
 - Le repère d'un réfrigérateur protège son module contre les arrêts, dès l'association.
 
-!> Les modèles 3D et les photos ne sont pas dans la sauvegarde de la passerelle. Gardez le fichier d'origine : importé de nouveau, il remet ce qui manque.
+!> Les modèles 3D ne sont pas dans la sauvegarde de la passerelle. Gardez le fichier d'origine : importé de nouveau, il remet ce qui manque.
 
 # Suivre les coûts et les économies
 

@@ -143,9 +143,10 @@ mot de passe, priorité de délestage, autres relais, nouvelle adresse de raccor
 (courbes, pile, signal, seuils), ajout, retrait. Horaires : tableau des plannings et prochaine action, Nouveau planning ; puis horaires du site (semaine), jours
 fériés (dont ceux du Sénégal), périodes particulières.
 
-**jumeau** (`twins`, rubrique *Jumeaux numériques*, demande de l'utilisateur du 25 déc. 2026). Une seule vue (`Jumeau.vue`) pour toutes les pièces et les deux applications ; une pièce de plus est une
-scène de plus, jamais un composant de plus. Choix du bâtiment et de la pièce, points de vue, rendu, murs, plein écran, photos, repères et fiches ; import, versions, association, positions, comptes
-autorisés. `#twins/<id>` ouvre une pièce ; raccourci *Voir en 3D* depuis les espaces (`blocs/Pieces3D.vue`). `three` ne se charge qu'à l'ouverture d'une pièce. Détail : [JUMEAUX.md](JUMEAUX.md).
+**jumeau** (`twins`, section *Jumeau numérique* de *Domotique*, entre *Capteurs* et *Horaires et plannings* ; demandes de l'utilisateur des 25 et 26 déc. 2026). Jamais dans le menu : la section n'existe
+que si une pièce est choisie dans *Équipements* (`espaceChoisi`, `pieceChoisie` de `etat/equipements.js`, oubliée en quittant Domotique) et montre le jumeau de cette pièce (`useOnglet`, `couvre` de `jumeau.js`). Une seule vue (`Jumeau.vue`) pour toutes les pièces et les deux applications ; une pièce de plus est une
+scène de plus, jamais un composant de plus. Points de vue, rendu, murs, plein écran, repères et fiches, aucune photo ; import, versions, association, positions, comptes
+autorisés. `#twins/<pièce>` rouvre la même pièce, `#twins/<id>` un jumeau précis. `three` ne se charge qu'à l'ouverture d'une pièce. Détail : [JUMEAUX.md](JUMEAUX.md).
 
 **energie** (`energy`, `energy-meter`, `energy-consumption`, `energy-quality`, `energy-load`). Vue d'ensemble de la maquette, plus le compteur prépayé si le site en a un. Compteur :
 puissance souscrite et jauge, maximums, pointe et hors pointe, courbes (24 h, 7 jours, profil par heure), qualité, abonnement, ajout, réglage, retrait. Consommations :

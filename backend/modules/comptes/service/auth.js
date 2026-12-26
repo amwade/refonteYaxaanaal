@@ -524,7 +524,7 @@ class AuthManager {
     if (roleOf(a) === 'admin') throw httpError(409, "Un administrateur a toujours l'accès complet : l'exception ne s'applique qu'aux gestionnaires et opérateurs");
     const next = { ...(a.internet || {}) };
     for (const [m, v] of Object.entries(body || {})) {
-      if (!INTERNET_MODULES[m]) throw httpError(400, "Module inconnu : vidéosurveillance, alarme, contrôle d'accès ou plans et photos des pièces");
+      if (!INTERNET_MODULES[m]) throw httpError(400, "Module inconnu : vidéosurveillance, alarme, contrôle d'accès ou pièces en 3D");
       if (!INTERNET_CHOICES.includes(v)) throw httpError(400, 'Choix invalide : suivre le rôle, autoriser ou état seulement');
       if (v === 'role') delete next[m]; else next[m] = v;
     }
@@ -536,7 +536,7 @@ class AuthManager {
       Object.keys(INTERNET_MODULES).map((m) => `${INTERNET_MODULES[m]} : ${word[next[m]] || 'selon le rôle'}`).join(' · '), by.actor);
     return this.publicAccount(a);
   }
-  // Plans et photos des pièces : habilitation donnée par un administrateur, compte par compte et site par site. Aucun rôle ne l'a
+  // Pièces en 3D : habilitation donnée par un administrateur, compte par compte et site par site. Aucun rôle ne l'a
   // d'office, pas même le sien ; l'accès support ne peut pas la recevoir. Un retrait vaut tout de suite, sessions ouvertes comprises.
   setInteriors(username, sites, by) {
     const a = this.find(username);
@@ -548,7 +548,7 @@ class AuthManager {
     if (JSON.stringify(next) === JSON.stringify(before)) return this.publicAccount(a);
     if (next.length) a.interieurs = next; else delete a.interieurs;
     this.save();
-    this.logEvent('back-office', 'account', `Plans et photos des pièces : ${a.name} (${a.username})`, next.length ? `accès ouvert pour ${plural(next.length, 'site')}` : 'accès retiré', by.actor);
+    this.logEvent('back-office', 'account', `Pièces en 3D : ${a.name} (${a.username})`, next.length ? `accès ouvert pour ${plural(next.length, 'site')}` : 'accès retiré', by.actor);
     return this.publicAccount(a);
   }
   // Site retiré de la console : il disparaît des comptes limités (un compte sans aucun site ne voit plus rien)

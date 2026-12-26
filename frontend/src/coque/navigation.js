@@ -1,16 +1,17 @@
-// Menus, sous-menus et niveaux d'accès de la maquette (menus, submenus, parcours) : mêmes libellés, même ordre. « Jumeaux numériques »
-// s'y ajoute (demande de l'utilisateur, 25 déc. 2026).
+// Menus, sous-menus et niveaux d'accès de la maquette (menus, submenus, parcours) : mêmes libellés, même ordre. « Jumeau numérique »
+// s'y ajoute dans Domotique, pour la pièce choisie seulement (demande de l'utilisateur, 26 déc. 2026 : pas d'entrée dans le menu).
 import { ref, watch } from 'vue';
+import { espaceChoisi } from '../etat/equipements.js';
 import { compteDistant, compteLimite, droits, niveau, session } from '../etat/session.js';
 import { fermer } from '../ui/fenetres.js';
 import { ui } from './interface.js';
 
-export const MENUS = [['dashboard', 'grid', 'Tableau de bord'], ['rooms', 'building', 'Sites et espaces'], ['devices', 'light', 'Domotique'], ['twins', 'cube', 'Jumeaux numériques'], ['energy', 'zap', 'Énergie'],
+export const MENUS = [['dashboard', 'grid', 'Tableau de bord'], ['rooms', 'building', 'Sites et espaces'], ['devices', 'light', 'Domotique'], ['energy', 'zap', 'Énergie'],
   ['automations', 'activity', 'Automatisations'], ['security', 'shield', 'Sécurité'], ['notifications', 'bell', 'Alertes'], ['reports', 'activity', 'Rapports'],
   ['maintenance', 'server', 'Maintenance'], ['settings', 'settings', 'Administration']];
 export const SOUS_MENUS = {
   rooms: [['rooms', 'Espaces et pièces'], ['sites', 'Sites et bâtiments']],
-  devices: [['devices', 'Équipements'], ['sensors', 'Capteurs'], ['schedules', 'Horaires et plannings']],
+  devices: [['devices', 'Équipements'], ['sensors', 'Capteurs'], ['twins', 'Jumeau numérique'], ['schedules', 'Horaires et plannings']],
   energy: [['energy', 'Vue d’ensemble'], ['energy-meter', 'Compteur principal'], ['energy-consumption', 'Consommations'], ['energy-tariffs', 'Senelec et Woyofal'], ['energy-savings', 'Économies d’énergie'],
     ['energy-quality', 'Qualité électrique'], ['energy-load', 'Délestage'], ['energy-generator', 'Groupe électrogène'], ['anomalies', 'Anomalies'], ['factures', 'Factures Senelec'], ['energy-solar', 'Solaire · projet']],
   automations: [['automations', 'Scénarios et règles'], ['automation-history', 'Historique']],
@@ -35,7 +36,7 @@ export function visible(p) {
   if (!(p in NIVEAU)) return false;
   if (compteDistant.value) return p === 'sites'; // compte réservé aux autres passerelles
   if (compteLimite.value && FERMEES.has(p)) return false;
-  if (p === 'twins' && !session.me?.interieurs?.length && !droits.gerer) return false; // intérieur des lieux : comptes habilités, ou gestionnaire à qui la page dit quoi demander
+  if (p === 'twins' && !session.me?.interieurs?.length && !droits.gerer) return false; // intérieur des lieux : comptes habilités, ou gestionnaire à qui la page dit quoi demander ; l'onglet, lui, suit la pièce choisie (pages/jumeau/jumeau.js)
   return NIVEAU[p] <= niveau.value && !(ui.value === 'home' && parent(p) === 'settings'); // Connect Home : pas d'Administration
 }
 // Première section permise d'un menu (« Sites et espaces » d'un compte réservé aux autres passerelles ouvre Sites et bâtiments)
@@ -52,6 +53,7 @@ function lireAdresse() {
 export function suivreAdresse() {
   const { p, par } = lireAdresse();
   if (p !== page.value) fermer();
+  if (parent(p) !== 'devices') espaceChoisi.value = '';
   parametre.value = par; page.value = p;
   document.title = `${titrePage(p)} · Yaxaanaal`;
 }

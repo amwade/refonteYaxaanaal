@@ -33,14 +33,13 @@ La fiche montre aussi les mesures du moment, l'historique sur 6 heures, 24 heure
 
 # Voir une pièce en 3D
 
-Menu *Jumeaux numériques*, si l'administrateur a autorisé votre compte.
+Menu *Domotique*, *Équipements* : choisissez la pièce dans la liste des espaces. Si elle a un jumeau numérique et que l'administrateur a autorisé votre compte, l'onglet *Jumeau numérique* apparaît après *Capteurs*. Il montre cette pièce seulement.
 
 ![Une pièce en 3D et ses équipements](op-jumeau)
 
 - Un repère numéroté marque la place de chaque équipement. Touchez-le pour ouvrir sa fiche.
 - Choisissez un équipement dans la liste : la vue se recadre sur lui.
 - Faites glisser pour tourner autour de la pièce ; deux doigts ou la molette pour agrandir.
-- *Comparer à la photo* affiche un cliché de la pièce à côté de la vue, s'il y en a un.
 - *Tout éteindre…* ne concerne que les équipements de cette pièce. Vérifiez la liste avant de confirmer.
 
 Un équipement protégé, comme un réfrigérateur, reste en marche. Pour l'éteindre, il faut un compte autorisé pour cet équipement et une confirmation. S'il est éteint, ne répond plus ou ne consomme plus, une alerte critique le signale : ouvrez *Alertes*, puis *Rallumer* ou allez vérifier sur place.

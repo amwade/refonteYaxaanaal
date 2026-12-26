@@ -1,4 +1,4 @@
-<!-- Importer une pièce : paquet préparé (scan, rendu aménagé, photos, repères) ou scan seul. Site choisi, bilan et aperçu d'abord ; rien n'est
+<!-- Importer une pièce : paquet préparé (scan, rendu aménagé, repères) ou scan seul. Site choisi, bilan et aperçu d'abord ; rien n'est
      écrit avant « Importer ». Le résultat est un brouillon privé, qui s'annule. Le même fichier ne s'importe qu'une fois par site. -->
 <script setup>
 import { computed, onBeforeUnmount, reactive, ref, shallowRef } from 'vue';
@@ -21,9 +21,9 @@ import { webgl } from './webgl.js';
 const p = defineProps({ ctx: { type: Object, required: true } });
 const liste = useLecture('/twins', 0); // sites où ce compte est habilité, et leurs pièces
 const permis = computed(() => sites.value.filter((s) => liste.v?.access[s.id] === null));
-// Plusieurs sites : le choix est demandé, jamais supposé (sauf nouvelle version d'une pièce ouverte)
-const lieu = ref(!plusieursSites.value || p.ctx.cible ? siteId.value : ''), cible = ref(p.ctx.cible || '');
-const nom = ref(''), batiment = ref(''), pieces = ref([]), scan = ref(''), fichier = ref(null), controle = reactive({ occupe: false, erreur: '' }), bilan = ref(null), paquet = shallowRef(null);
+// Plusieurs sites : le choix est demandé, jamais supposé (sauf depuis une pièce : c'est son site)
+const lieu = ref(!plusieursSites.value || p.ctx.cible || p.ctx.piece ? siteId.value : ''), cible = ref(p.ctx.cible || '');
+const nom = ref(''), batiment = ref(p.ctx.piece?.batiment || ''), pieces = ref(p.ctx.piece ? [p.ctx.piece.nom] : []), scan = ref(''), fichier = ref(null), controle = reactive({ occupe: false, erreur: '' }), bilan = ref(null), paquet = shallowRef(null);
 const duSite = computed(() => (liste.v?.items || []).filter((x) => x.site === lieu.value && !x.archived)), nomDuSite = computed(() => sites.value.find((s) => s.id === lieu.value)?.name || '');
 const estPaquet = (f) => /\.json$/i.test(f.name);
 let essai = 0;
@@ -53,10 +53,9 @@ const vues = computed(() => apercu.value?.moteur?.scene()?.views || []);
 const maquette = computed(() => { const { marks: _m, ...scene } = paquet.value?.scene || {}; return { id: 'apercu', name: nom.value || 'Aperçu', scene: paquet.value?.scene ? scene : null, model: { ...bilan.value.model, v: essai, furnished: bilan.value.furnished } }; });
 const reperes = computed(() => (paquet.value?.scene?.marks || []).map((m, i) => ({ id: m.id, num: i + 1, nom: m.label, xyz: versScan(paquet.value.scene.frame, m.at), ton: '', etat: 'à associer', court: 'à associer', on: null, choisi: false })));
 const lire = async (quoi) => (quoi === 'amenage' ? octets(paquet.value.furnished) : paquet.value.scan.fichier ? paquet.value.scan.fichier.arrayBuffer() : octets(paquet.value.scan.glb));
-const photos = computed(() => (paquet.value?.photos || []).map((x) => ({ titre: x.title, src: `data:image/jpeg;base64,${x.thumb}` })));
 function choisirVue(v) { vue.value = v; const x = vues.value.find((y) => y.id === v); if (x) apercu.value.moteur.vue(x); }
 
-const contenu = computed(() => { const b = bilan.value; return [['Scan', scan.value || 'sans référence'], ['Dimensions', `${b.size.map((v) => nf(v, 2)).join(' × ')} m`], ['Taille', `${mo(b.bytes)}, ${nf(b.triangles)} ${plural(b.triangles, 'triangle')}`], ['Rendu aménagé', b.furnished ? 'oui' : 'non, scan seul'], ['Vues', b.views.length ? b.views.join(', ') : 'ensemble et dessus'], ['Photos', b.photos ? nf(b.photos) : 'aucune'], ['Repères à associer', b.marks.length ? b.marks.map((m) => m.label).join(', ') : 'aucun']]; });
+const contenu = computed(() => { const b = bilan.value; return [['Scan', scan.value || 'sans référence'], ['Dimensions', `${b.size.map((v) => nf(v, 2)).join(' × ')} m`], ['Taille', `${mo(b.bytes)}, ${nf(b.triangles)} ${plural(b.triangles, 'triangle')}`], ['Rendu aménagé', b.furnished ? 'oui' : 'non, scan seul'], ['Vues', b.views.length ? b.views.join(', ') : 'ensemble et dessus'], ['Repères à associer', b.marks.length ? b.marks.map((m) => m.label).join(', ') : 'aucun']]; });
 // Pièce déjà là. lost : fichiers absents de cette passerelle (configuration restaurée ailleurs), que ce même fichier remet en place
 const deja = computed(() => bilan.value?.existing || null), manque = computed(() => deja.value?.lost || 0);
 function voirPiece() { p.ctx.ouvrirPiece?.(deja.value.id); choisirSite(lieu.value); fermer(); }
@@ -83,7 +82,6 @@ async function importer() {
       <div v-if="montrer && paquet" class="jumeau-apercu"><Scene3D :key="maquette.model.v" ref="apercu" :fiche="maquette" :reperes="reperes" :rendu="rendu" :lire="lire" @pret="vue ||= vues[0]?.id || ''" @recadrer="choisirVue(vue)" @secours="montrer = false" /></div>
       <p v-else class="aide">Ce poste n'affiche pas la 3D : l'aperçu n'est pas montré, l'import reste possible.</p>
       <div v-if="montrer && paquet" class="rang"><Segments v-if="vues.length" :model-value="vue" :options="vues.map((v) => [v.id, v.label])" libelle="Point de vue" @update:model-value="choisirVue" /><Segments v-if="bilan.furnished" v-model="rendu" class="pousse" :options="[['amenage', 'Intérieur 3D'], ['scan', 'Scan d’origine']]" libelle="Rendu" /></div>
-      <div v-if="photos.length" class="jumeau-photos petites"><img v-for="(x, i) in photos" :key="i" :src="x.src" :alt="x.titre || `Photo ${i + 1}`"></div>
       <dl class="jumeau-bilan"><div v-for="[t, v] in contenu" :key="t"><dt>{{ t }}</dt><dd>{{ v }}</dd></div></dl>
       <template v-if="!deja"><h3>Où la ranger</h3>
         <Champ v-if="duSite.length" v-slot="{ id }" libelle="Pièce"><select :id="id" v-model="cible"><option value="">Nouvelle pièce</option><option v-for="x in duSite" :key="x.id" :value="x.id">Nouvelle version de « {{ x.name }} »</option></select></Champ>

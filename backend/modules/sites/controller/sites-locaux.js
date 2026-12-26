@@ -26,7 +26,7 @@ exports.sitesLocaux = async (app, ctx) => {
         }
         if (id && !sub && M === 'DELETE') {
           if (!can('admin')) return refuse('admin');
-          if (app.twins.count(id)) throw app.httpError(409, 'Ce site a encore des jumeaux numériques : supprimez-les d’abord (menu « Jumeaux numériques »)');
+          if (app.twins.count(id)) throw app.httpError(409, 'Ce site a encore des jumeaux numériques : supprimez-les d’abord (Domotique, la pièce, « Jumeau numérique », « Gérer la pièce »)');
           const st = app.localSites.remove(id, app.siteItems().filter((x) => x.site === id).length);
           app.forgetInternetSite(id);
           app.notifier.forgetLocalSite(id, actor);

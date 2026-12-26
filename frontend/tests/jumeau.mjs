@@ -1,4 +1,4 @@
-// Jumeaux numériques : règles de la scène, page de l'espace client, édition des repères, commandes, import, supervision, droits.
+// Jumeau numérique d'une pièce : règles de la scène, section de Domotique, aucune photo, page de l'espace client, édition des repères, commandes, import, supervision, droits.
 // La fausse passerelle rend les fiches du vrai service du serveur, sur une pièce de synthèse (aucune donnée de client). jsdom n'a pas de 3D :
 // la page montre son repli, le plan 2D ; la vue 3D elle-même se contrôle en capture (tests/outils/capture.mjs, WEBGL=1).
 // Usage : node tests/outils/construire.mjs client supervision && node tests/jumeau.mjs
@@ -44,6 +44,14 @@ const api = (gere = true, plus = {}) => ({ 'GET /devices': parc(), 'GET /twins':
 const habilite = (role) => compte(role, { interieurs: ['principal'] });
 const refus = (statut, error, plus = {}) => ({ statut, corps: { error, ...plus } });
 const bouton = (e, texte, dans = '.main') => e.$$(`${dans} .btn, ${dans} .text-btn`).find((b) => b.textContent.trim().startsWith(texte));
+// Deuxième jumeau, rangé dans une pièce de Domotique ; le premier ne porte le nom d'aucune : il s'ouvre par son numéro
+const salle = (await tw.importPackage(tw.readPackage(paquet({ photos: 1 })), { site: 'principal', name: 'Salle de réunion', building: 'Bâtiment A', rooms: ['Salle 1'] }, 'Essai')).twin;
+tw.publish(salle, 1, 'Essai');
+const SALLE = 'Bâtiment A\u001fSalle 1', HALL = 'Bâtiment A\u001fHall';
+// Un opérateur n'a pas les horaires : la section est alors la dernière
+const SANS = 'Équipements|Capteurs', AVEC = `${SANS}|Jumeau numérique`, PLANNINGS = '|Horaires et plannings';
+const onglets = (e) => e.$$('.subnav-btn').map((b) => b.textContent).join('|'), menuOuvert = (e) => e.$('.nav-btn.active span')?.textContent;
+const sansPhoto = (e) => !/photo/i.test(e.texte()) && !e.$('.main img') && !e.appels.some((a) => /photo/i.test(a.chemin));
 const page = `twins/${t.id}`, propre = (nom, e) => check(`${nom} : aucune erreur`, !e.erreurs.length, e.erreurs);
 const prete = (e) => e.jusqua(() => e.$('.jumeau-ligne'));
 let e;
@@ -52,7 +60,8 @@ let e;
 let commande = null, reponse = { ok: true };
 e = await ouvrir({ page, moi: habilite('manager'), api: api(true, { 'POST /devices/:id/switch': ({ id, corps }) => { commande = { id, ...corps }; return typeof reponse === 'function' ? reponse(corps) : reponse; } }) });
 await prete(e);
-check('rubrique du menu, page ouverte sur la pièce demandée', e.$('.nav-btn.active span')?.textContent === 'Jumeaux numériques' && e.texte('.main h1') === 'Jumeaux numériques' && e.texte('.jumeau-vue h2') === 'Cuisine d’essai');
+check('section de Domotique, page ouverte sur le jumeau demandé', menuOuvert(e) === 'Domotique' && e.texte('.main h1') === 'Jumeau numérique' && e.texte('.jumeau-vue h2') === 'Cuisine d’essai');
+check('aucune photo de la pièce : ni image, ni bouton, ni requête', sansPhoto(e));
 check('sans 3D : le plan 2D et la liste la remplacent, et c’est dit', /WebGL absent/.test(e.texte('.jumeau-secours')) && Boolean(e.$('.jumeau-plan svg polygon')) && e.$$('.jumeau-repere').length === 3 && !e.$('canvas'));
 check('trois équipements, états et puissances lus, aucun chiffre de maquette', e.$$('.jumeau-ligne').length === 3 && e.$$('.jumeau-ligne').every((l) => /Actif · 50 W/.test(l.textContent)) && /150 W/.test(e.texte('.jumeau-total')), e.texte('.jumeau-liste'));
 check('réfrigérateur : protégé, et c’est visible', Boolean(e.$('[data-id="frigo"] .jumeau-texte svg')));
@@ -114,23 +123,49 @@ await e.jusqua(() => !/Brouillon/.test(e.texte()));
 check('import annulé depuis l’écran : la version publiée reprend', t.versions.length === 1 && t.current === 1 && !/Brouillon/.test(e.texte()), e.texte().slice(0, 200));
 propre('brouillon', e); e.fermer();
 
-// ---------- Import ----------
-let recu = null;
-e = await ouvrir({ page, moi: habilite('manager'), api: api(true, { 'POST /twins': ({ params, corps }) => { recu = { params: Object.fromEntries(params), corps }; return params.get('check') ? tw.reportScan(piece({ decale: 3 }), 'principal') : tw.view(t, true); } }) });
+// ---------- Section de la pièce choisie ----------
+e = await ouvrir({ page: 'devices', moi: habilite('operator'), api: api(false) });
+check('aucune pièce choisie : pas de section, et rien dans le menu', onglets(e) === SANS && !e.$$('.nav-btn span').some((s) => /jumeau/i.test(s.textContent)), onglets(e));
+e.remplir('.dom-filtres select[aria-label="Espace"]', SALLE); await e.jusqua(() => onglets(e) === AVEC);
+check('pièce choisie : « Jumeau numérique » après Capteurs', onglets(e) === AVEC, onglets(e));
+e.cliquer('texte:Capteurs'); await e.jusqua(() => e.texte('.main h1') === 'Capteurs'); 
+check('autre section de Domotique : la pièce reste choisie', onglets(e) === AVEC, onglets(e));
+e.cliquer('texte:Jumeau numérique'); await prete(e);
+check('section ouverte : le jumeau de cette pièce, et lui seul', e.texte('.jumeau-vue h2') === 'Salle de réunion' && decodeURIComponent(e.win.location.hash) === `#twins/${SALLE}` && /Bâtiment A › Salle 1/.test(e.texte('.main')) && !/Cuisine d’essai/.test(e.texte()) && sansPhoto(e), e.texte().slice(0, 200));
+e.cliquer('texte:Équipements'); await e.jusqua(() => e.$('.dom-filtres'));
+check('retour aux équipements : la même pièce est affichée', e.$('.dom-filtres select[aria-label="Espace"]').value === SALLE);
+e.remplir('.dom-filtres select[aria-label="Espace"]', HALL); await e.jusqua(() => onglets(e) === SANS);
+check('pièce sans jumeau : pas de section pour un opérateur', onglets(e) === SANS, onglets(e));
+e.remplir('.dom-filtres select[aria-label="Espace"]', SALLE); await e.jusqua(() => onglets(e) === AVEC);
+e.win.location.hash = '#energy'; await e.jusqua(() => menuOuvert(e) === 'Énergie'); e.win.location.hash = '#devices'; await e.jusqua(() => e.$('.dom-filtres'));
+check('Domotique quittée puis rouverte : plus de pièce choisie, plus de section', onglets(e) === SANS && e.$('.dom-filtres select[aria-label="Espace"]').value === '', onglets(e));
+propre('section', e); e.fermer();
+e = await ouvrir({ page: `twins/${encodeURIComponent(SALLE)}`, moi: habilite('manager'), api: api() });
 await prete(e);
-e.cliquer(bouton(e, 'Importer une pièce')); await e.jusqua(() => e.$('#modal input[type=file]'));
+check('page rechargée : la même pièce ; le jumeau sans pièce est signalé au gestionnaire', e.texte('.jumeau-vue h2') === 'Salle de réunion' && /Jumeaux sans pièce/.test(e.texte()) && Boolean(bouton(e, 'Gérer la pièce')) && sansPhoto(e));
+e.cliquer(bouton(e, 'Gérer la pièce')); await e.jusqua(() => e.$('#modal[open]'));
+check('gestion : aucune photo à voir, à ajouter ni à retirer', !e.$$('#modal button').some((b) => /photo/i.test(b.textContent)) && !e.$('#modal img'));
+check('gestionnaire : « Jumeau numérique » entre Capteurs et Horaires et plannings', onglets(e) === AVEC + PLANNINGS, onglets(e));
+propre('pièce rechargée', e); e.fermer();
+
+// ---------- Import ----------
+let recu = null; const vers = `twins/${encodeURIComponent(HALL)}`;
+e = await ouvrir({ page: vers, moi: habilite('manager'), api: api(true, { 'POST /twins': ({ params, corps }) => { recu = { params: Object.fromEntries(params), corps }; return params.get('check') ? tw.reportScan(piece({ decale: 3 }), 'principal') : tw.view(t, true); } }) });
+await e.jusqua(() => bouton(e, 'Importer cette pièce'));
+e.cliquer(bouton(e, 'Importer cette pièce')); await e.jusqua(() => e.$('#modal input[type=file]'));
+check('pièce sans jumeau : dit au gestionnaire, avec l’import et le format attendu', /Aucun jumeau numérique pour « Hall »/.test(e.texte()) && /yaxjumeau\.json/.test(e.texte()) && onglets(e) === AVEC + PLANNINGS);
 check('import : rien à envoyer sans fichier, avertissement sur les images', e.$('#modal button[type=submit]').disabled && /seuls les comptes autorisés/.test(e.texte('#modal')));
 const deposer = async (nom, octets) => { const f = new e.win.File([octets], nom), c = e.$('#modal input[type=file]'); f.slice = (a, b) => ({ arrayBuffer: async () => new Uint8Array(octets.subarray(a, b)).buffer }); Object.defineProperty(c, 'files', { value: [f], configurable: true }); c.dispatchEvent(new e.win.Event('change', { bubbles: true })); await attendre(60); };
 await deposer('piece.glb', Buffer.from('pas un modèle'));
 check('mauvais fichier : dit sur le champ, rien d’envoyé', /n'est pas un GLB/.test(e.texte('#modal')) && !recu);
 await deposer('Scan 260303-0800.glb', piece({ decale: 3 })); await e.jusqua(() => /Où la ranger/.test(e.texte('#modal')));
-check('bilan avant import : dimensions, triangles, choix du rangement ; appel de contrôle seulement', recu?.params.check === '1' && /Dimensions/.test(e.texte('#modal')) && /Nouvelle version de « Cuisine d’essai »/.test(e.texte('#modal')) && e.$('#modal input[name=scan]').value === '260303-0800', e.texte('#modal').slice(0, 300));
+check('bilan avant import : dimensions, triangles, choix du rangement ; appel de contrôle seulement', recu?.params.check === '1' && /Dimensions/.test(e.texte('#modal')) && /Nouvelle version de « Cuisine d’essai »/.test(e.texte('#modal')) && e.$('#modal input[name=scan]').value === '260303-0800' && e.$$('#modal input[type=checkbox]').filter((c) => c.checked).map((c) => c.closest('label').textContent.trim()).join() === 'Hall', e.texte('#modal').slice(0, 300));
 propre('import', e); e.fermer();
 // Configuration restaurée sur un autre poste : la pièce est connue, ses fichiers manquent
 const perdu = async () => ({ ...await tw.reportScan(piece({ decale: 3 }), 'principal'), existing: { id: t.id, name: t.name, archived: false, lost: 3 } });
-e = await ouvrir({ page, moi: habilite('manager'), api: api(true, { 'POST /twins': ({ params, corps }) => { recu = { params: Object.fromEntries(params), corps }; return params.get('check') ? perdu() : { ...tw.view(t, true), already: true, restored: 3 }; } }) });
-await prete(e);
-e.cliquer(bouton(e, 'Importer une pièce')); await e.jusqua(() => e.$('#modal input[type=file]'));
+e = await ouvrir({ page: vers, moi: habilite('manager'), api: api(true, { 'POST /twins': ({ params, corps }) => { recu = { params: Object.fromEntries(params), corps }; return params.get('check') ? perdu() : { ...tw.view(t, true), already: true, restored: 3 }; } }) });
+await e.jusqua(() => bouton(e, 'Importer cette pièce'));
+e.cliquer(bouton(e, 'Importer cette pièce')); await e.jusqua(() => e.$('#modal input[type=file]'));
 await deposer('Scan 260303-0800.glb', piece({ decale: 3 })); await e.jusqua(() => /Déjà importé/.test(e.texte('#modal')));
 check('pièce connue dont les fichiers manquent : dit, et le même fichier peut les remettre', /3 fichiers de cette pièce manquent/.test(e.texte('#modal')) && !e.$('#modal button[type=submit]').disabled && /Remettre les fichiers/.test(e.texte('#modal button[type=submit]')) && !/Où la ranger/.test(e.texte('#modal')));
 recu = null; e.soumettre(); await e.jusqua(() => recu);
@@ -140,29 +175,35 @@ propre('remise en place', e); e.fermer();
 // ---------- Droits ----------
 e = await ouvrir({ page, moi: compte('admin'), api: api(true, { 'GET /twins': { items: [], access: acces('grant') }, 'GET /auth/accounts/interiors': [] }) });
 await e.jusqua(() => /habilité/.test(e.texte()));
-check('administrateur non habilité : raison dite, aucune image, aucun import', /n'est pas habilité/.test(e.texte()) && !e.$('.jumeau-vue') && !bouton(e, 'Importer une pièce') && Boolean(bouton(e, 'Choisir les comptes autorisés')));
+check('administrateur non habilité : raison dite, aucune image, aucun import', /n'est pas habilité/.test(e.texte()) && !e.$('.jumeau-vue') && !bouton(e, 'Importer cette pièce') && Boolean(bouton(e, 'Choisir les comptes autorisés')));
 propre('non habilité', e); e.fermer();
-e = await ouvrir({ page: 'dashboard', moi: compte('operator'), api: api(false) });
-check('opérateur non habilité : pas de rubrique, aucune lecture des pièces', !e.$$('.nav-btn span').some((s) => s.textContent === 'Jumeaux numériques') && !e.appels.some((a) => a.chemin.startsWith('/twins')));
+e = await ouvrir({ page: `devices/${encodeURIComponent(SALLE)}`, moi: compte('operator'), api: api(false) });
+await attendre(60);
+check('opérateur non habilité : pas de section, aucune lecture des pièces', onglets(e) === SANS && e.$('.dom-filtres select[aria-label="Espace"]').value === SALLE && !e.appels.some((a) => a.chemin.startsWith('/twins')));
 e.fermer();
 e = await ouvrir({ page, moi: habilite('operator'), api: api(false) });
 await prete(e);
-check('opérateur habilité : pièce et commandes, ni édition, ni gestion, ni import', e.$$('.jumeau-ligne .switch').length === 3 && !['Modifier les repères', 'Gérer la pièce', 'Importer une pièce', 'Gérer les photos', 'Enregistrer cette vue'].some((x) => bouton(e, x)));
+check('opérateur habilité : pièce et commandes, ni édition, ni gestion, ni import', e.$$('.jumeau-ligne .switch').length === 3 && !['Modifier les repères', 'Gérer la pièce', 'Importer cette pièce', 'Enregistrer cette vue'].some((x) => bouton(e, x)));
 propre('opérateur', e); e.fermer();
-e = await ouvrir({ page: 'twins', moi: habilite('manager'), api: api(true, { 'GET /twins': { items: [], access: acces() } }) });
-await e.jusqua(() => /Aucune pièce en 3D/.test(e.texte()));
-check('aucune pièce : dit, avec l’import et le format attendu', /Aucune pièce en 3D pour ce site/.test(e.texte()) && /yaxjumeau\.json/.test(e.texte()));
+e = await ouvrir({ page: 'twins', moi: habilite('manager'), api: api() });
+await e.jusqua(() => /s'ouvre depuis une pièce/.test(e.texte()));
+check('adresse sans pièce : dit où choisir la pièce, aucun jumeau montré', /choisissez-la dans Équipements/.test(e.texte()) && !e.$('.jumeau-vue') && Boolean(bouton(e, 'Voir les équipements')));
 e.fermer();
 
 // ---------- Supervision ----------
 e = await ouvrir({ app: 'supervision', page, moi: habilite('manager'), api: api(false) });
 await prete(e);
-check('supervision : mêmes équipements, interrupteurs montrés mais jamais cliquables', e.$$('.jumeau-ligne').length === 3 && e.$$('.jumeau-ligne .switch').length === 3 && e.$$('.jumeau-ligne .switch').every((s) => s.tagName !== 'BUTTON' || s.disabled || s.classList.contains('temoin')) && !['Tout éteindre', 'Modifier les repères', 'Gérer la pièce', 'Importer une pièce'].some((x) => bouton(e, x)));
+check('supervision : mêmes équipements, interrupteurs montrés mais jamais cliquables', e.$$('.jumeau-ligne').length === 3 && e.$$('.jumeau-ligne .switch').length === 3 && e.$$('.jumeau-ligne .switch').every((s) => s.tagName !== 'BUTTON' || s.disabled || s.classList.contains('temoin')) && !['Tout éteindre', 'Modifier les repères', 'Gérer la pièce', 'Importer cette pièce'].some((x) => bouton(e, x)) && sansPhoto(e));
 e.cliquer('[data-id="lampe"] .jumeau-choix'); await attendre(20);
 check('supervision : fiche sans bouton Allumer ni Éteindre', Boolean(e.$('[data-id="lampe"] .jumeau-fiche')) && !bouton(e, 'Éteindre') && !bouton(e, 'Allumer') && !e.appels.some((a) => a.methode !== 'GET' && a.chemin !== '/auth/touch'));
 check('supervision : lecture demandée en vue réduite', e.appels.some((a) => a.chemin.startsWith('/twins')) && e.appels.filter((a) => a.chemin.startsWith('/twins')).every((a) => a.reduit));
 propre('supervision', e); e.fermer();
+e = await ouvrir({ app: 'supervision', page: 'devices', moi: habilite('operator'), api: api(false) });
+check('supervision : pas de section sans pièce choisie', !/Jumeau/.test(onglets(e)) && !e.$$('.nav-btn span').some((s) => /jumeau/i.test(s.textContent)), onglets(e));
+e.remplir('.dom-filtres select[aria-label="Espace"]', SALLE); await e.jusqua(() => /Jumeau numérique/.test(onglets(e))); e.cliquer('texte:Jumeau numérique'); await prete(e);
+check('supervision : jumeau de la pièce choisie', e.texte('.jumeau-vue h2') === 'Salle de réunion' && sansPhoto(e));
+propre('supervision, section', e); e.fermer();
 e = await ouvrir({ app: 'supervision', page });
-check('supervision sans session : ni rubrique, ni lecture des pièces', !e.$$('.nav-btn span').some((s) => s.textContent === 'Jumeaux numériques') && !e.appels.some((a) => a.chemin.startsWith('/twins')) && !e.$('.jumeau-vue'));
+check('supervision sans session : ni section, ni lecture des pièces', !/Jumeau/.test(onglets(e)) && !e.$$('.nav-btn span').some((s) => /jumeau/i.test(s.textContent)) && !e.appels.some((a) => a.chemin.startsWith('/twins')) && !e.$('.jumeau-vue'));
 e.fermer();
 fin();

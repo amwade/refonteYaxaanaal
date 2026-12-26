@@ -163,13 +163,15 @@ Quatre demandes de l'utilisateur.
 - Retour arrière : revenir à `c032bec` ; l'ancien code ignore `ph`, `clientId` et les fichiers `.5min.jsonl`.
 
 ## Jumeaux numériques et protection contre les arrêts (25 déc. 2026)
-Demande de l'utilisateur, dans une rubrique de menu à part. Branche `feat/jumeaux-numeriques`, à partir de `932e118`. Déployée sur le serveur en ligne le 26 déc. 2026 (`c7b7c86` puis `0a0c21c`), pas fusionnée.
-- Page *Jumeaux numériques* (espace client et supervision) : pièces en 3D, équipements associés par repère, import d'un scan GLB ou d'un paquet, brouillon et versions,
-  repères modifiables, photos, export et import. Repli en plan 2D sans 3D. Droits par compte et par site.
+Demande de l'utilisateur. Branche `feat/jumeaux-numeriques`, à partir de `932e118`. Déployée sur le serveur en ligne le 26 déc. 2026 (`c7b7c86` puis `0a0c21c`), pas fusionnée.
+- Pièces en 3D (espace client et supervision), équipements associés par repère, import d'un scan GLB ou d'un paquet, brouillon et versions,
+  repères modifiables, export et import. Repli en plan 2D sans 3D. Droits par compte et par site.
 - *Protection contre les arrêts* d'un équipement, posée d'office au repère d'un réfrigérateur.
 - Alerte d'un équipement protégé (deuxième demande du même jour) : éteint, injoignable ou ne consomme plus, délai réglable dans la fenêtre de protection. Essais `unite/protection.mjs` et `api/protection.mjs`.
+- **26 déc. 2026**, demande de l'utilisateur : plus d'entrée de menu, un onglet *Jumeau numérique* dans *Domotique* pour la pièce choisie, entre *Capteurs* et *Horaires et plannings* ; plus aucune photo à l'écran ni
+  par l'API (galerie, comparaison, ajout, miniatures et raccourcis *Voir en 3D* retirés). Les photos des paquets restent stockées et dans le paquet téléchargé. Retour arrière : l'ancien code relit les mêmes fiches.
 - Guide [../jumeaux-numeriques.md](../jumeaux-numeriques.md), technique, déploiement et retour arrière [JUMEAUX.md](JUMEAUX.md), contrats § 12 et 13. Guides par profil mis à jour.
-- Écart au cahier des charges : rubrique à part et non sous *Domotique* (choix de l'utilisateur) ; pas de mode de démonstration dans le produit, les essais passent par le banc.
+- Écart au cahier des charges : pas de mode de démonstration dans le produit, les essais passent par le banc.
 - Dépendance ajoutée au front : `three` 0.188, chargée à l'ouverture d'une pièce.
 - Trouvé en chemin : `backend/demarrer.js` ne réinstallait les paquets du front que si `vite` manquait ; il compare maintenant avec `package.json`.
 

@@ -1,11 +1,11 @@
-// Jumeau numérique des pièces : habilitation par compte et par site, chaque ressource fermée sans elle (modèle, photos, miniatures,
+// Jumeau numérique des pièces : habilitation par compte et par site, chaque ressource fermée sans elle (modèle,
 // exports), import et remplacement d'un modèle, positions, import de repères, accès depuis Internet, commandes inchangées.
 // Pièce de synthèse seulement (tests/outils/piece.mjs).
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { B, COMPTES, attendre, call, check, fin, login, sansIp, sansSecret } from './outils.mjs';
-import { DAMIER, avecExif, paquet, piece, reperes, scene } from '../outils/piece.mjs';
+import { paquet, piece, reperes, scene } from '../outils/piece.mjs';
 import { siteLimite } from '../outils/site-limite.mjs';
 
 // Poste extérieur : HTTPS du banc, dont l'autorité est lue par NODE_EXTRA_CA_CERTS (d'où la relance)
@@ -73,21 +73,18 @@ try {
   check('site inconnu : 400', (await fichier(G, '/twins?site=ailleurs&name=X', piece())).status === 400);
 
   // ---------- Chaque ressource passe par l'habilitation ----------
-  await call(G, 'POST', `${T}/photos`, { title: 'Vue de la porte', image: avecExif(DAMIER, 6).toString('base64'), thumb: avecExif(DAMIER, 6).toString('base64') });
-  const fiche = (await call(G, 'GET', T)).body, photo = fiche.photos[0]?.id;
-  const ressources = [T, `${T}/model`, `${T}/model?source=1`, `${T}/photos/${photo}`, `${T}/photos/${photo}/thumb`, `${T}/marks/export`, `${T}/package`];
+  const fiche = (await call(G, 'GET', T)).body;
+  const ressources = [T, `${T}/model`, `${T}/model?source=1`, `${T}/marks/export`, `${T}/package`];
   const codes = async (c, suite = '') => Promise.all(ressources.map(async (p) => (await appel(B, c, 'GET', `${p}${suite && (p.includes('?') ? '&' : '?') + suite}`)).status));
   check('gestionnaire habilité : tout s’ouvre', (await codes(G)).every((s) => s === 200), await codes(G));
   check('administrateur non habilité : tout est fermé', (await codes(A)).every((s) => s === 403), await codes(A));
   check('sans session : tout est fermé', (await codes(null)).every((s) => s === 401), await codes(null));
-  check('opérateur habilité : modèle et photos, ni scan reçu ni export', (await codes(O)).join() === '200,200,403,200,200,403,403', await codes(O));
-  check('supervision avec session : lecture seule, sans scan reçu ni export', (await codes(G, 'vue=supervision')).join() === '200,200,403,200,200,403,403', await codes(G, 'vue=supervision'));
+  check('opérateur habilité : modèle, ni scan reçu ni export', (await codes(O)).join() === '200,200,403,403,403', await codes(O));
+  check('supervision avec session : lecture seule, sans scan reçu ni export', (await codes(G, 'vue=supervision')).join() === '200,200,403,403,403', await codes(G, 'vue=supervision'));
   check('plan inconnu et plan fermé : même réponse', (await call(A, 'GET', T)).text === (await call(A, 'GET', '/twins/inconnu')).text);
   r = await appel(B, G, 'GET', `${T}/model`);
   check('modèle servi : jamais mis en cache, sans métadonnées', /no-store/.test(r.entete('cache-control')) && r.entete('content-type') === 'model/gltf-binary' && r.entete('x-content-type-options') === 'nosniff' && r.text.startsWith('glTF') && !/GPSFICTIF|TelephoneEssai|EXTRASECRET/.test(r.text));
-  const vues = await Promise.all([appel(B, G, 'GET', `${T}/photos/${photo}`), appel(B, G, 'GET', `${T}/photos/${photo}/thumb`)]);
-  check('photo et miniature : sans position ni appareil, jamais en cache', vues.every((x) => x.entete('content-type') === 'image/jpeg' && /no-store/.test(x.entete('cache-control')) && !/GPS|Telephone/.test(x.text)));
-  check('chemin détourné : refusé', (await Promise.all(['..%2F..%2Fjumeaux', '..%2Fv1%2Fsource', '%E0%A4%A'].map((x) => appel(B, G, 'GET', `${T}/photos/${x}`)))).every((x) => x.status >= 400 && x.status < 500));
+  check('chemin détourné : refusé', (await Promise.all(['..%2F..%2Fjumeaux', '..%2Fv1%2Fsource', '%E0%A4%A'].map((x) => appel(B, G, 'GET', `${T}/${x}`)))).every((x) => x.status >= 400 && x.status < 500));
 
   // ---------- Repères ----------
   const lampe = 'lampe-hall', poser = (c, corps, suite = '') => call(c, 'POST', `${T}/marks${suite}`, corps);
@@ -130,6 +127,9 @@ try {
   r = await colis(G, '&name=Coin%20cuisine');
   const P = `/twins/${r.body?.twin?.id}`;
   check('paquet importé : 201, brouillon, trois repères à associer', r.status === 201 && r.body.twin.published === 0 && r.body.twin.marks.every((m) => m.state === 'free') && r.body.twin.scene.views.length === 3, r.text.slice(0, 200));
+  const sansPhoto = (x) => x.status === 200 && !/photo|"cover"|\.jpg/i.test(x.text);
+  check('photos du paquet : ni dans la fiche, ni dans la liste', sansPhoto(await call(G, 'GET', P)) && sansPhoto(await call(G, 'GET', '/twins')) && !/photo|"cover"/i.test(JSON.stringify(r.body.twin)));
+  check('photos : aucune route ne les donne, ne les ajoute ni ne les retire', (await Promise.all([['GET', 'x'], ['GET', 'x/thumb'], ['GET', ''], ['POST', ''], ['DELETE', 'x']].map(([m, f]) => call(G, m, `${P}/photos${f && `/${f}`}`, m === 'POST' ? { image: 'x', thumb: 'x' } : undefined)))).every((x) => x.status === 404) && (await call(A, 'GET', `${P}/photos/x`)).status === 403);
   check('même paquet : 200, déjà là', await colis(G, '').then((x) => x.status === 200 && x.body.already && x.body.restored === 0 && x.body.twin.id === r.body.twin.id) && (await plans(G)).items.length === 2);
   check('rendu aménagé servi au gestionnaire, pas avant publication aux autres', (await appel(B, G, 'GET', `${P}/furnished`)).text.startsWith('glTF') && (await appel(B, O, 'GET', `${P}/furnished`)).status === 403 && (await appel(B, A, 'GET', `${P}/furnished`)).status === 403);
   await call(G, 'DELETE', `${T}/marks/r2`); // libère l'équipement
@@ -167,13 +167,13 @@ try {
   check('depuis Internet : ouvert au compte habilité tant que rien n’est coupé', (await ext(xG, 'GET', T)).status === 200);
   r = await call(A, 'POST', '/internet-access', { site: 'principal', module: 'interieurs', role: 'manager', allowed: false });
   check('réglage par rôle accepté', r.status === 200 && r.body.modules.some((m) => m.id === 'interieurs'), r.text.slice(0, 200));
-  check('coupé depuis Internet : modèle, photo, miniature et export fermés', (await Promise.all(ressources.map((p) => ext(xG, 'GET', p)))).every((x) => x.status === 403) && (await ext(xG, 'GET', '/twins')).body.access.principal === 'internet');
+  check('coupé depuis Internet : modèle et export fermés', (await Promise.all(ressources.map((p) => ext(xG, 'GET', p)))).every((x) => x.status === 403) && (await ext(xG, 'GET', '/twins')).body.access.principal === 'internet');
   check('le réseau local n’est pas limité', (await call(G, 'GET', T)).status === 200);
   await call(A, 'POST', `/auth/accounts/${nom('manager')}/internet`, { interieurs: 'allow' });
   check('exception par compte', (await ext(xG, 'GET', T)).status === 200);
   await call(A, 'POST', `/auth/accounts/${nom('manager')}/internet`, { interieurs: 'role' });
   await call(A, 'POST', '/internet-access', { site: 'principal', module: 'interieurs', role: 'manager', allowed: true });
-  check('sans session depuis Internet : 401', (await ext(null, 'GET', `${T}/photos/${photo}/thumb`)).status === 401);
+  check('sans session depuis Internet : 401', (await ext(null, 'GET', `${T}/model`)).status === 401);
 
   // ---------- Accès support ----------
   const s = await call(A, 'POST', '/auth/support', { days: 1, role: 'admin' });
@@ -192,7 +192,6 @@ try {
   await habiliter('manager', []);
   check('habilitation retirée : fermé tout de suite', (await codes(G)).every((x) => x === 403));
   await habiliter('manager', ['principal']);
-  check('photo retirée', (await call(G, 'DELETE', `${T}/photos/${photo}`)).body.photos.length === 0 && (await appel(B, G, 'GET', `${T}/photos/${photo}`)).status === 404);
   check('plan supprimé', (await call(G, 'DELETE', T)).status === 200 && (await call(G, 'GET', T)).status === 403 && (await plans(G)).items.length === 0);
 } finally {
   await nettoyer();

@@ -38,7 +38,7 @@ if (process.argv[3] !== 'suite') {
   const depot = require('../../core/repository/stockage'), { Twins } = require('../../modules/jumeau/service/jumeaux'), sha = (b) => require('crypto').createHash('sha256').update(b).digest('hex');
   await depot.ouvrir(CONFIG);
   const sites = { multi: false, check: () => null, name: (s) => s }, tw = new Twins({ file: join(DATA, 'jumeaux.json'), dir: join(DATA, 'jumeaux'), sites, device: () => null, logEvent() {} });
-  const etat = async (t) => ({ id: t.id, nom: t.name, marks: t.marks.length, scan: sha((await tw.modelFile(t, 1)).data), amenage: sha((await tw.modelFile(t, 1, 'furnished')).data), photo: sha(await tw.photoFile(t, t.photos[0].id)) });
+  const etat = async (t) => ({ id: t.id, nom: t.name, marks: t.marks.length, scan: sha((await tw.modelFile(t, 1)).data), amenage: sha((await tw.modelFile(t, 1, 'furnished')).data), photo: sha(await tw.read(tw.at(t, 'photos', `${t.photos[0].id}.jpg`))) });
   const objets = async () => (await depot.objetsDeLaBase().objets('data/jumeaux')).length, quoi = process.argv[4];
   let out;
   if (quoi === 'creer') out = await etat((await tw.importPackage(tw.readPackage(paquet({ nom: 'Pièce' })), { name: 'Pièce' }, 'Essai')).twin);

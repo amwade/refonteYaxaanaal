@@ -62,13 +62,13 @@ Si vous remplacez une passerelle existante, choisissez plutôt *Restaurer une sa
 
 ![Ouvrir un accès au support](ad-support|fen)
 
-## Pièces en 3D et photos
+## Pièces en 3D
 
 Ces images montrent l'intérieur des lieux. Aucun compte ne les voit d'office, pas même le vôtre.
 
 ![Les comptes autorisés pour un site](ad-jumeau|fen)
 
-*Jumeaux numériques*, *Comptes autorisés* : cochez les personnes concernées. L'accès support ne peut pas être autorisé. Dans *Accès depuis Internet*, la ligne *Plans et photos des pièces* réserve ces images au réseau du site.
+*Domotique*, *Équipements* : choisissez une pièce, puis *Jumeau numérique*, *Comptes autorisés*, et cochez les personnes concernées. L'autorisation vaut pour toutes les pièces du site. L'accès support ne peut pas être autorisé. Dans *Accès depuis Internet*, la ligne *Pièces en 3D* réserve ces images au réseau du site.
 
 # Ajouter le matériel
 
@@ -170,7 +170,7 @@ Un destinataire de *Second niveau* reçoit seulement les alertes que personne n'
 
 !> Personne ne peut retrouver une phrase perdue, pas même le support. Les sauvegardes deviennent alors illisibles.
 
-Les modèles 3D et les photos des pièces ne sont pas dans la sauvegarde : gardez leurs fichiers d'origine.
+Les modèles 3D des pièces ne sont pas dans la sauvegarde : gardez leurs fichiers d'origine.
 
 Pour restaurer : *Restaurer*, le fichier, la phrase, puis *Vérifier la sauvegarde*. Un résumé s'affiche avant de confirmer. La restauration remplace tout le contenu de la passerelle et la redémarre.
 

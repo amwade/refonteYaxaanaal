@@ -5,15 +5,16 @@ Le fonctionnement technique, le déploiement et le retour arrière sont dans [re
 
 ## Ce que montre la page
 
-Menu *Jumeaux numériques* de l'espace client. Chaque pièce s'affiche en 3D, avec un repère numéroté à la place de chaque équipement.
+Le jumeau numérique s'ouvre depuis la pièce : *Domotique*, *Équipements*, choisissez la pièce dans la liste des espaces, puis l'onglet *Jumeau numérique*, entre *Capteurs* et *Horaires et plannings*. Sans pièce choisie, l'onglet n'apparaît pas.
+
+La pièce s'affiche en 3D, avec un repère numéroté à la place de chaque équipement.
 
 - Un repère ouvre la fiche de l'équipement : état, puissance, heure du dernier relevé, interrupteur si le compte peut commander.
 - Un équipement choisi dans la liste recadre la vue sur lui.
-- *Comparer à la photo* place un cliché de la pièce à côté de la vue 3D.
 - La liste *Rendu* propose l'intérieur 3D ou le scan d'origine ; la liste *Murs* règle la coupe des murs.
 - Sur un poste sans 3D, un plan 2D et la même liste d'équipements remplacent la vue.
 
-Les états et les puissances sont ceux des modules. Rien n'est affiché pour ce qui n'est pas mesuré.
+Les états et les puissances sont ceux des modules. Rien n'est affiché pour ce qui n'est pas mesuré. Aucune photo de la pièce n'est montrée, à personne.
 
 La supervision montre la même page sans aucune commande, et seulement à un compte autorisé qui s'est connecté.
 
@@ -21,12 +22,12 @@ La supervision montre la même page sans aucune commande, et seulement à un com
 
 Ces images montrent l'intérieur des lieux. **Personne ne les voit d'office, même un administrateur.**
 
-1. Ouvrez *Jumeaux numériques*, puis *Comptes autorisés* (administrateur).
+1. Choisissez une pièce dans *Domotique*, puis *Jumeau numérique* et *Comptes autorisés* (administrateur).
 2. Cochez les comptes concernés, le vôtre compris. L'effet est immédiat.
 
-L'autorisation vaut pour un seul site. L'accès support ne peut pas la recevoir. Un opérateur autorisé ne voit que les pièces publiées.
+L'autorisation vaut pour toutes les pièces d'un seul site. L'accès support ne peut pas la recevoir. Un opérateur autorisé ne voit que les pièces publiées.
 
-Pour couper ces images hors du site : *Administration*, *Utilisateurs et rôles*, partie *Accès depuis Internet*, ligne *Plans et photos des pièces*. Ce réglage limite les gestionnaires et les opérateurs, pas les administrateurs autorisés.
+Pour couper ces images hors du site : *Administration*, *Utilisateurs et rôles*, partie *Accès depuis Internet*, ligne *Pièces en 3D*. Ce réglage limite les gestionnaires et les opérateurs, pas les administrateurs autorisés.
 
 ## 2. Importer les deux pièces
 
@@ -39,7 +40,7 @@ Yaxaanaal_Jumeaux_Claude_Code/conversion/paquets/cuisine.yaxjumeau.json
 
 Pour chacun des deux :
 
-1. *Importer une pièce*. S'il y a plusieurs sites, choisissez celui de la maison : rien n'est choisi à votre place.
+1. Dans *Domotique*, choisissez le site, puis la pièce, puis *Jumeau numérique* et *Importer cette pièce*. Le site, le bâtiment et la pièce sont repris : vérifiez-les.
 2. Choisissez le fichier. La passerelle le contrôle, puis l'aperçu et le bilan s'affichent. Rien n'est encore enregistré.
 3. Vérifiez le nom, le bâtiment et les pièces. **Le bâtiment et la pièce doivent être ceux où les équipements sont rangés dans *Domotique*** : seuls les équipements de cette pièce pourront être associés.
 4. *Importer en brouillon*. Seuls les gestionnaires autorisés voient un brouillon.
@@ -97,7 +98,7 @@ La même protection peut être posée sur un autre équipement, par exemple un s
 
 ## 4. Contrôler, puis publier
 
-1. Parcourez les points de vue et comparez aux photos.
+1. Parcourez les points de vue et comparez avec la pièce.
 2. Pour corriger la place d'un repère : *Modifier les repères*, *Déplacer*, touchez la surface voulue, puis *Enregistrer la position*. *Annuler la dernière modification* et *Position initiale* reviennent en arrière.
 3. *Publier*. Les opérateurs autorisés et la supervision voient alors la pièce.
 
@@ -114,11 +115,10 @@ Une commande part une seule fois. L'écran attend la réponse du module et affic
 Il suffit d'un scan exporté depuis le téléphone, **en un seul fichier GLB** : 40 Mo et 1,5 million de triangles au plus.
 
 1. Rangez d'abord les équipements dans la bonne pièce, dans *Domotique*.
-2. *Importer une pièce*, choisissez le fichier GLB, donnez un nom (par exemple « Chambre »), le bâtiment et la pièce.
+2. Choisissez cette pièce dans *Domotique*, puis *Jumeau numérique* et *Importer cette pièce*. Choisissez le fichier GLB et donnez un nom (par exemple « Chambre »).
 3. Si le bandeau *Sol du scan à corriger* s'affiche, choisissez *Voir la correction*, puis *Corriger dans une copie*. Le scan reçu ne change pas.
-4. *Gérer les photos*, puis ajoutez les clichés, 24 au plus. Le lieu, la date et l'appareil enregistrés dans l'image ne sont pas envoyés.
-5. *Modifier les repères* : écrivez le nom de l'équipement, *Ajouter*, touchez sa place dans la vue, puis *Enregistrer la position*.
-6. *Associer* chaque repère, *Terminer*, contrôlez, puis publiez.
+4. *Modifier les repères* : écrivez le nom de l'équipement, *Ajouter*, touchez sa place dans la vue, puis *Enregistrer la position*.
+5. *Associer* chaque repère, *Terminer*, contrôlez, puis publiez.
 
 Une pièce importée d'un scan seul a deux points de vue, *Ensemble* et *Vue de dessus*. *Enregistrer cette vue* en ajoute jusqu'à huit. Le mobilier refait et les états de lampe allumée des deux premières pièces demandent un paquet préparé : voir [refonte/JUMEAUX.md](refonte/JUMEAUX.md).
 
@@ -133,7 +133,9 @@ Un réfrigérateur ajouté à la main n'est pas reconnu comme tel : posez sa pro
 - Pour revenir en arrière, publiez la version d'avant dans la liste *Versions*. Rien n'est effacé.
 - Cinq versions au plus par pièce.
 
-*Archiver* retire la pièce de l'affichage et garde tout. *Supprimer la pièce* efface les versions, les photos et les repères ; les équipements restent dans *Domotique*.
+*Archiver* retire la pièce de l'affichage et garde tout. *Supprimer la pièce* efface les versions, les repères et les photos venues avec le paquet ; les équipements restent dans *Domotique*.
+
+Un jumeau dont le nom de pièce n'existe plus dans *Domotique* n'a plus d'onglet. Les gestionnaires autorisés le retrouvent sous le jumeau d'une autre pièce, dans *Jumeaux sans pièce* : *Gérer la pièce* permet de le ranger.
 
 ## 8. Échanger les positions des repères
 
@@ -141,19 +143,20 @@ Un réfrigérateur ajouté à la main n'est pas reconnu comme tel : posez sa pro
 
 ## 9. Sauvegarder et restaurer
 
-La sauvegarde de la passerelle contient les fiches : noms, versions, positions, associations. **Elle ne contient ni les modèles 3D ni les photos**, pour que ces images ne partent pas par Telegram ou par e-mail avec une sauvegarde automatique.
+La sauvegarde de la passerelle contient les fiches : noms, versions, positions, associations. **Elle ne contient ni les modèles 3D ni les photos des paquets**, pour que ces images ne partent pas par Telegram ou par e-mail avec une sauvegarde automatique.
 
 - **Gardez les fichiers d'origine**, ou téléchargez le paquet de chaque pièce : *Gérer la pièce*, *Fichier de la pièce*, *Télécharger*. Rangez-les sur un disque que vous seul pouvez lire.
 - Sur la même passerelle, une restauration laisse les modèles et les photos en place.
-- Sur un autre ordinateur, restaurez la sauvegarde, puis *Importer une pièce* avec le même fichier. La fenêtre annonce combien de fichiers manquent : choisissez *Remettre les fichiers*. Repères, associations et versions ne changent pas.
-- Une photo ajoutée à la main et absente du paquet est à ajouter de nouveau.
+- Les photos d'un paquet restent sur la passerelle et dans le paquet téléchargé, sans être affichées. Pour ne pas en avoir du tout, importez un paquet préparé sans photos.
+- Sur un autre ordinateur, restaurez la sauvegarde, puis *Gérer la pièce*, *Importer une nouvelle version* avec le même fichier. La fenêtre annonce combien de fichiers manquent : choisissez *Remettre les fichiers*. Repères, associations et versions ne changent pas.
 
 ## 10. En cas de problème
 
 | Ce que vous voyez | Ce qu'il faut faire |
 |---|---|
 | « Accès non ouvert à ce compte » | Un administrateur coche le compte dans *Comptes autorisés*. |
-| « Plans et photos non autorisés depuis Internet » | Le contenu est réservé au réseau du site, voir la partie 1. |
+| « Pièces en 3D non autorisées depuis Internet » | Le contenu est réservé au réseau du site, voir la partie 1. |
+| L'onglet *Jumeau numérique* n'apparaît pas | Choisissez d'abord la pièce dans *Équipements*. Pour un opérateur, il faut aussi un compte autorisé et une pièce publiée. |
 | Un opérateur ne voit pas la pièce | Elle est en brouillon : publiez-la. Archivée : *Gérer la pièce*, *Sortir des archives*. |
 | « Fichier absent de cette passerelle » | Importez de nouveau le fichier d'origine, voir la partie 9. |
 | La vue 3D est remplacée par un plan | Le poste n'a pas la 3D, ou elle a échoué : *Réessayer la 3D*. Les commandes restent possibles depuis la liste. |
@@ -166,5 +169,5 @@ La sauvegarde de la passerelle contient les fiches : noms, versions, positions, 
 
 - Elle ne montre pas l'ouverture de la porte du réfrigérateur : aucun capteur de contact n'est pris en charge par la plateforme.
 - La clarté de la vue 3D est un effet de rendu, pas une mesure. Les lux ne s'affichent qu'avec un capteur.
-- L'affichage mural `/mural`, ouvert sans compte, ne montre pas les pièces en 3D. La page *Jumeaux numériques* de la supervision s'affiche sur un grand écran après connexion d'un compte autorisé.
+- L'affichage mural `/mural`, ouvert sans compte, ne montre pas les pièces en 3D. L'onglet *Jumeau numérique* de la supervision s'affiche sur un grand écran après connexion d'un compte autorisé.
 - Les deux scans ne sont pas raccordés entre eux : chaque pièce a son propre repère.

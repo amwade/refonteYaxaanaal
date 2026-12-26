@@ -185,9 +185,9 @@ Les données sont dans `data/<id>.jsonl` (une ligne par tranche) et exportables 
 
 Tout ce qui se consulte est sur la supervision ; tout ce qui agit (commande, ajout, réglage, export) est dans l'espace client.
 
-- **Jumeaux numériques (déc. 2026)** : la page *Jumeaux numériques* montre une pièce en 3D, avec un repère numéroté par équipement, son état, sa
-  puissance et ses commandes. Une pièce s'ajoute depuis l'écran, par un scan GLB ou un paquet, sans toucher au code. Plans et photos ne sont vus que des
-  comptes autorisés, site par site ; personne ne l'est d'office. Mode d'emploi : [docs/jumeaux-numeriques.md](docs/jumeaux-numeriques.md) ; fonctionnement,
+- **Jumeaux numériques (déc. 2026)** : dans *Domotique*, l'onglet *Jumeau numérique* de la pièce choisie la montre en 3D, avec un repère numéroté par
+  équipement, son état, sa puissance et ses commandes. Une pièce s'ajoute depuis l'écran, par un scan GLB ou un paquet, sans toucher au code. Aucune photo
+  n'est affichée ; les pièces ne sont vues que des comptes autorisés, site par site ; personne ne l'est d'office. Mode d'emploi : [docs/jumeaux-numeriques.md](docs/jumeaux-numeriques.md) ; fonctionnement,
   déploiement et retour arrière : [docs/refonte/JUMEAUX.md](docs/refonte/JUMEAUX.md).
 - **Protection contre les arrêts (déc. 2026)** : un équipement qui doit rester alimenté (réfrigérateur, serveur) se protège depuis sa fiche. Aucun arrêt
   groupé, planning, minuterie, scénario, délestage ni commande de la console centrale ne l'éteint plus ; seuls les comptes choisis le peuvent, à la main et

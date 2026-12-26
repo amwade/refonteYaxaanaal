@@ -1,4 +1,4 @@
-<!-- Comptes autorisés à voir les jumeaux numériques (pièces en 3D et photos) d'un site (administrateur). Aucun rôle n'y donne droit d'office, ni celui d'administrateur. -->
+<!-- Comptes autorisés à voir les jumeaux numériques (pièces en 3D) d'un site (administrateur). Aucun rôle n'y donne droit d'office, ni celui d'administrateur. -->
 <script setup>
 import { reactive, ref } from 'vue';
 import Bouton from '../../ui/Bouton.vue';
@@ -20,13 +20,13 @@ async function changer(a, ev) {
     await post(`/auth/accounts/${enc(a.username)}/interiors`, { sites });
     await lu.recharger();
     if (a.username === session.me?.username) await lireSession();
-    relire('/twins'); toast(on ? `${a.name} peut voir les pièces en 3D et les photos` : `${a.name} ne voit plus les pièces en 3D ni les photos`);
+    relire('/twins'); toast(on ? `${a.name} peut voir les pièces en 3D` : `${a.name} ne voit plus les pièces en 3D`);
   } catch (e) { c.checked = !on; erreur.value = e.message; } finally { occupe.delete(a.username); }
 }
 </script>
 
 <template>
-  <Fenetre titre="Comptes autorisés" :texte="`Pièces en 3D et photos de ${ctx.site.name}`">
+  <Fenetre titre="Comptes autorisés" :texte="`Pièces en 3D de ${ctx.site.name}`">
     <p class="aide">Ces images montrent l'intérieur des lieux. Aucun rôle n'y donne accès d'office, y compris celui d'administrateur. L'accès support n'y a jamais droit. Les opérateurs et la supervision ne voient que les pièces publiées.</p>
     <Etat v-if="!lu.v" nu :charge="lu.charge" :erreur="lu.erreur" @essayer="lu.recharger()" />
     <div v-else class="defile"><label v-for="a in lu.v.accounts.filter((x) => !x.support)" :key="a.username" class="coche"><input type="checkbox" :checked="ouvert(a)" :disabled="occupe.has(a.username)" @change="changer(a, $event)"><span>{{ a.name }}<small>{{ a.username }} · {{ a.roleLabel }}</small></span></label></div>
