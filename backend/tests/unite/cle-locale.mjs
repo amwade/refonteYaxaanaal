@@ -35,6 +35,27 @@ check('puissance impossible pour ce courant : écarté', findProfile({ 17: 5, 18
 check('sans énergie cumulée : écarté à l\'ajout', findProfile({ 6: un(2304, 5208, 1200) }) === null);
 check('points quelconques, vides ou de mauvais type', [{}, { 1: 'x', 6: 'AA==' }, { 6: null }, { 20: '2300', 18: true, 19: {} }].every((d) => findProfile(d) === null));
 
+// Valeurs calculées, sans réseau
+const lire = async (dps, profile) => { const c = new LocalKeyClient({ host: '127.0.0.1', key: 'x'.repeat(16), deviceId: 'x', profile }); c.points = async () => dps; return readStatus(await c.call('Shelly.GetStatus'), 1); };
+let q = await lire({ 1: 10, 6: un(2300, 2000, 400) }, 'phase');
+check('230 V, 2 A, 400 W : 460 VA, 0,87', q.phases[0].kva === 0.46 && q.phases[0].pf === 0.87 && q.va > 459 && q.va < 461, q);
+q = await lire({ 1: 10, 6: un(2300, 4000, -900) }, 'phase');
+check('puissance réinjectée : facteur positif', q.power === -900 && q.phases[0].kva === 0.92 && q.phases[0].pf === 0.98, q);
+q = await lire({ 1: 10, 6: un(2300, 0, 0) }, 'phase');
+check('sans courant : 0 VA, pas de facteur de puissance', q.phases[0].kva === 0 && q.phases[0].pf === null, q);
+q = await lire({ 1: 10, 6: un(2300, 1000, 240) }, 'phase');
+check('jamais au-dessus de 1', q.phases[0].pf === 1 && q.phases[0].kva === 0.24, q);
+q = await lire({ 1: 10, 6: un(2300, 4000, 800), 32: 5000, 50: 85 }, 'phase');
+check('facteur de puissance et fréquence envoyés par le compteur : gardés, pas calculés', q.phases[0].pf === 0.85 && q.phases[0].hz === 50 && q.extra.calculated.join() === 'kva', q);
+check('autres compteurs : rien de calculé', !('calculated' in readStatus({ 'em1:0': { voltage: 230, current: 5, act_power: 900 } }, 1).extra) && readStatus({ 'em1:0': { voltage: 230, current: 5, act_power: 900 } }, 1).phases[0].kva === null);
+
+// Trace d'un essai réel : coupée d'office, une ligne par minute, ni clé ni adresse
+{ const lignes = [], log = console.log, c = new LocalKeyClient({ host: '192.0.2.9', key: 'clesecrete000001', deviceId: 'identifiant00001', profile: 'phase' });
+  c.points = async () => ({ 1: 10, 6: un(2300, 4000, 900) }); console.log = (l) => lignes.push(l);
+  await c.call('Shelly.GetStatus'); const sans = lignes.length;
+  process.env.YAX_TRACE_COMPTEUR = '1'; await c.call('Shelly.GetStatus'); await c.call('Shelly.GetStatus'); delete process.env.YAX_TRACE_COMPTEUR; console.log = log;
+  check('trace : coupée d\'office, une ligne par minute, sans secret', sans === 0 && lignes.length === 1 && /modèle phase : 1 = 10/.test(lignes[0]) && !/192\.0\.2\.9|clesecrete|identifiant/.test(lignes[0]), lignes); }
+
 // Simulateur
 const enfants = [], ID = 'bfsimulateur0000000001';
 const sim = (port, args, env = {}) => enfants.push(spawn(process.execPath, ['tools/mock-compteur.js', String(port), '0123456789abcdef', ...args], { cwd: RACINE, stdio: 'ignore', env: { ...process.env, ...env } }));
@@ -49,7 +70,9 @@ try {
     await etat(port, 'kw?v=2.5');
     const c = new LocalKeyClient({ ...o, ...p }), r = readStatus(await c.call('Shelly.GetStatus'), 1);
     check(`${nom} : mesure de l'instant, pas la dernière envoyée`, r.power === 2500 && r.phases[0].v === 230.4 && r.total >= 123450 && r.ret === null, r);
-    check(`${nom} : absent = inconnu`, r.phases[0].kva === null && r.phases[0].pf === null, r.phases);
+    const f = r.phases[0];
+    check(`${nom} : puissance apparente et facteur de puissance calculés, dits tels`, Math.abs(f.kva - Math.max(2.5, f.v * f.a / 1000)) <= 0.01 && f.pf > 0.9 && f.pf <= 1 && r.extra.totalKva === f.kva && r.extra.calculated.join() === 'kva,pf', r);
+    check(`${nom} : fréquence seulement si le compteur l'envoie`, f.hz === (profile === 'suite-102' ? 50.01 : null), r);
     check(`${nom} : aucune mesure triphasée inventée`, readStatus(await c.call('Shelly.GetStatus'), 3) === null);
     const non = await refus(c.call('Switch.Set', { id: 0, on: false }));
     check(`${nom} : aucune commande`, /seulement/.test(non.message) && (await etat(port)).commandes === 0, non.message);

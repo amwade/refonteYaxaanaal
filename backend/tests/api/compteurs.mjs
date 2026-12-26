@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { B, login, call, check, attendre, sansSecret, sansIp, fin } from './outils.mjs';
+import { SIM, B, login, call, check, attendre, sansSecret, sansIp, fin } from './outils.mjs';
 
 const RACINE = fileURLToPath(new URL('../../', import.meta.url));
 const dossier = mkdtempSync(join(tmpdir(), 'yax-compteur-'));
@@ -31,7 +31,7 @@ try {
   check('autre origine refusée (403)', r.status === 403, r.status);
   r = await call(admin, 'POST', '/meters', { name: 'x' });
   check('adresse requise (400)', r.status === 400, r.text);
-  r = await call(admin, 'POST', '/meters', { host: '127.0.0.1:8081' });
+  r = await call(admin, 'POST', '/meters', { host: SIM.lampe.replace('http://', '') });
   check('module d\'un équipement refusé (409)', r.status === 409, r.text);
 
   r = await call(admin, 'POST', '/meters', body);

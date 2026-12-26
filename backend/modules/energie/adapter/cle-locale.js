@@ -92,6 +92,12 @@ const QUERY_IDS = [...new Set(Object.values(PROFILES).flatMap((p) => p.ids))].so
 // Une mesure n'est retenue que si elle se tient : tension d'un réseau monophasé et puissance possible pour ce courant. Un autre
 // modèle aux mêmes numéros mais aux autres unités est ainsi écarté au lieu de donner une valeur fausse.
 const plausible = (m) => m.v != null && m.a != null && m.w != null && m.v >= 80 && m.v <= 300 && m.a >= 0 && Math.abs(m.w) <= m.v * m.a * 1.1 + 30;
+// Puissance apparente (tension × courant) et facteur de puissance : calculés, ces compteurs ne les envoient pas ou seulement le second.
+// Sous 20 VA, la précision du courant ne suffit plus pour un facteur de puissance.
+function derived(m) {
+  const va = Math.max(m.v * m.a, Math.abs(m.w));
+  return { va, pf: m.pf ?? (va >= 20 ? Math.min(1, Math.abs(m.w) / va) : null), calculated: m.pf == null ? ['kva', 'pf'] : ['kva'] };
+}
 const readProfile = (name, dps) => { const m = PROFILES[name].read(dps); return plausible(m) ? m : null; };
 // Profil d'un compteur qu'on ajoute : il doit donner aussi l'énergie cumulée
 const findProfile = (dps) => Object.keys(PROFILES).find((n) => readProfile(n, dps)?.kwh != null) || null;
@@ -114,10 +120,19 @@ class LocalKeyClient {
     const dps = await this.points();
     const name = this.profile || findProfile(dps), m = name && readProfile(name, dps);
     if (!m) throw new Error(`Le compteur répond, mais ses mesures ne sont pas reconnues. Points reçus : ${listPoints(dps) || 'aucun'}`);
+    this.trace(name, dps);
+    const c = derived(m);
     return {
-      'em1:0': { voltage: m.v, current: m.a, act_power: m.w, aprt_power: null, pf: m.pf ?? null, freq: m.hz ?? null },
+      'em1:0': { voltage: m.v, current: m.a, act_power: m.w, aprt_power: c.va, pf: c.pf, freq: m.hz ?? null, calculated: c.calculated },
       'em1data:0': { total_act_energy: m.kwh == null ? null : Math.round(m.kwh * 1000), total_act_ret_energy: m.ret == null ? null : Math.round(m.ret * 1000) }
     };
+  }
+
+  // Essai d'un vrai compteur (YAX_TRACE_COMPTEUR=1) : points reçus, une fois par minute dans la console, sans clé, identifiant ni adresse
+  trace(name, dps) {
+    if (!process.env.YAX_TRACE_COMPTEUR || Date.now() - (this.tracedAt || 0) < 60000) return;
+    this.tracedAt = Date.now();
+    console.log(`${new Date().toLocaleTimeString('fr-FR')}  compteur à clé locale, modèle ${name} : ${listPoints(dps)}`);
   }
 
   // Tous les points du compteur : demande, puis rafraîchissement des mesures. Une connexion par relevé, fermée ensuite :

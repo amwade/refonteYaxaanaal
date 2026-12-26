@@ -100,11 +100,12 @@ function readThree(s) {
 function readSingle(s) {
   const one = (src, l, power, data) => (given(power) === null ? null : { src, power: given(power), va: given(data.va), total: given(data.total), ret: given(data.ret),
     phases: [{ v: num(l.v, 1), a: num(l.a, 2), kw: kilo(l.w, 2), kva: kilo(l.va, 2), pf: num(l.pf, 2), hz: num(l.hz, 2) }],
-    extra: { hz: num(l.hz, 2), neutralA: null, totalKva: kilo(data.va, 2), totalA: num(data.a, 2), inKwh: kilo(data.total, 1), outKwh: kilo(data.ret, 1) } });
+    extra: { hz: num(l.hz, 2), neutralA: null, totalKva: kilo(data.va, 2), totalA: num(data.a, 2), inKwh: kilo(data.total, 1), outKwh: kilo(data.ret, 1),
+      ...(data.calculated ? { calculated: data.calculated } : {}) } }); // valeurs calculées par la passerelle, dites telles à l'écran
   const em1 = s?.['em1:0'], em1d = s?.['em1data:0'], em = s?.['em:0'], emd = s?.['emdata:0'];
   if (em1) {
     const r = one('em1:0', { v: em1.voltage, a: em1.current, w: em1.act_power, va: em1.aprt_power, pf: em1.pf, hz: em1.freq }, em1.act_power,
-      { va: em1.aprt_power, a: em1.current, total: em1d?.total_act_energy, ret: em1d?.total_act_ret_energy });
+      { va: em1.aprt_power, a: em1.current, total: em1d?.total_act_energy, ret: em1d?.total_act_ret_energy, calculated: em1.calculated });
     if (r) return r;
   }
   for (const src of ['pm1:0', 'switch:0']) {
@@ -424,7 +425,7 @@ class Meters {
     return {
       id, name: m.cfg.name, online: fresh, state: fresh ? 'ok' : link?.state === 'waiting' ? 'waiting' : m.lastError ? 'offline' : 'wait',
       lastSeen: m.lastSeen, lastError: m.lastError, link,
-      powerKw: fresh && m.power != null ? round(m.power / 1000, 1) : null, avgKw: fresh ? round(kw, 1) : null,
+      powerKw: fresh && m.power != null ? round(m.power / 1000, 2) : null, avgKw: fresh ? round(kw, 2) : null,
       pct: fresh && kw != null && c.subscribedKw ? Math.round((kw / c.subscribedKw) * 100) : null,
       phaseCount: phasesOf(m.cfg), phases: fresh ? m.phases : [], extra: fresh ? this.extraView(m, c) : null, contract: c, currency: this.currency(),
       month: this.period(m, month, now + 1, now), today: this.period(m, day, now + 1, now), week: this.week(m, now)

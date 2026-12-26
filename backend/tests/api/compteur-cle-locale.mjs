@@ -36,6 +36,7 @@ try {
   r = await call(admin, 'POST', '/meters', corps);
   id = r.body?.id;
   check('ajouté, puissance et phase lues', r.status === 201 && r.body.powerKw === 1.2 && r.body.phaseCount === 1 && r.body.phases[0].v === 230.4 && r.body.online, r.text);
+  check('valeurs calculées, dites telles', r.body.phases[0].kva >= 1.2 && r.body.phases[0].pf > 0.9 && r.body.extra.calculated.join() === 'kva,pf' && r.body.extra.hz === null, r.body);
   check('réponse sans la clé', sansCle(r), r.text);
   check('vue complète : liaison et identifiant', r.body.localKey === true && r.body.protocol === 'Clé locale, version 3.3' && r.body.deviceId === ID, r.body);
   r = await call(admin, 'POST', '/meters', { ...corps, site: 'principal' });

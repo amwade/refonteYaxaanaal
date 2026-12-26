@@ -156,6 +156,10 @@ silence), `cameras`, `alarme`, `acces`. `status` : `ok`, `warn`, `bad`. Résulta
   `{ protocol: "cle-locale", host, deviceId, password, version?, via? }` pour `POST /api/meters`, `POST /api/solar` et leurs `settings` (`password` = clé
   locale de 16 signes, jamais rendue). Monophasé seulement, 422 sinon ou si les mesures ne sont pas reconnues (le message donne les points reçus).
   Vue complète : `localKey`, `deviceId`, `protocol` (« Clé locale, version 3.3 »).
+- Valeurs calculées (26 déc. 2026) : ces compteurs n'envoient ni puissance apparente ni, en général, facteur de puissance. La passerelle les déduit de la tension, du
+  courant et de la puissance (facteur `null` sous 20 VA) et les nomme dans `extra.calculated` (`["kva", "pf"]`), champ absent pour les autres compteurs. L'écran et le
+  rapport le disent. `powerKw` et `avgKw` sont arrondis à 10 W (100 W avant), pour tous les compteurs.
+- Essai d'un vrai compteur : `YAX_TRACE_COMPTEUR=1` écrit les points reçus dans la console, une fois par minute, sans clé, identifiant ni adresse.
 - `POST /api/meters/discover` (administrateur, 15 s d'écoute, rien d'envoyé) : `{ items: [{ address, deviceId, version, supported, known? }], seconds }` ; 409 sur
   un serveur en ligne. Simulateur `tools/mock-compteur.js`, guide [../compteur-cle-locale.md](../compteur-cle-locale.md).
 

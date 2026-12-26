@@ -19,7 +19,7 @@ function collect(meters, id, ym, now, ctx = {}) {
   return { id, name: m.cfg.name, phaseCount: phasesOf(m.cfg), ym, label: monthLabel(ym), from, to, complete: now >= to, contract: meters.contract(m), currency: meters.currency(),
     period: meters.period(m, from, to, now), prev: meters.period(m, p.from, p.to, now), prevLabel: monthLabel(shift(ym, -1)),
     days: meters.daily(m, from, end, now), profile: meters.profile(m, from, end, now),
-    week: meters.period(m, Math.max(from, end - 7 * 86400000), end, now), tracked: ctx.trackedKwh ?? null, phases: meters.phaseStats(m, from, end, now) };
+    week: meters.period(m, Math.max(from, end - 7 * 86400000), end, now), tracked: ctx.trackedKwh ?? null, apparente: `énergie active sur énergie apparente${m.extra?.calculated?.includes('kva') ? ', calculée à partir de la tension et du courant' : ''}`, phases: meters.phaseStats(m, from, end, now) };
 }
 
 // Constats chiffrés ; chaque phrase s'appuie sur une mesure
@@ -52,7 +52,7 @@ function interpret(d, now) {
     const top = busy.reduce((a, x) => (x.avgKw > a.avgKw ? x : a));
     out.push(`Heure la plus chargée : ${top.hour} h à ${top.hour + 1} h, ${nf(top.avgKw, 1)} kW en moyenne sur le mois.`);
   }
-  if (p.pf != null) out.push(`Facteur de puissance moyen du mois : ${nf(p.pf, 2)} (énergie active sur énergie apparente)${c.pfMin != null ? (p.pf < c.pfMin ? `, sous le minimum réglé de ${nf(c.pfMin, 2)}` : `, au-dessus du minimum réglé de ${nf(c.pfMin, 2)}`) : ''}.`);
+  if (p.pf != null) out.push(`Facteur de puissance moyen du mois : ${nf(p.pf, 2)} (${d.apparente || 'énergie active sur énergie apparente'})${c.pfMin != null ? (p.pf < c.pfMin ? `, sous le minimum réglé de ${nf(c.pfMin, 2)}` : `, au-dessus du minimum réglé de ${nf(c.pfMin, 2)}`) : ''}.`);
   if (p.imbAvg != null) out.push(`Déséquilibre des courants entre phases : ${p.imbAvg} % en moyenne, ${p.imbMax} % au plus fort${c.imbalanceMaxPct != null && p.imbMax > c.imbalanceMaxPct ? `, au-dessus du maximum réglé de ${c.imbalanceMaxPct} %` : ''}.`);
   const ph = d.phases?.rows || [], somme = ph.reduce((a, x) => a + (x.avgKw || 0), 0);
   if (ph.length === 3 && ph.every((x) => x.avgKw != null) && somme > 0) {
@@ -149,7 +149,7 @@ function sheets(d, site, now) {
       [`Montant estimé (${cur})`, p.cost != null ? nf(p.cost, 0) : 'non calculé', p.fixedCost != null ? `dont prime fixe ${nf(p.fixedCost, 0)}` : 'hors prime fixe'],
       ['Puissance maximale (kW)', p.maxKw != null ? nf(p.maxKw, 1) : '', p.maxTs ? dateTime(p.maxTs) : ''], ['Puissance souscrite (kW)', c.subscribedKw ? nf(c.subscribedKw, 1) : 'non renseignée', ''],
       ['Dépassements (tranches de 10 min)', p.exceed == null ? '' : nf(p.exceed, 0), ''],
-      ['Facteur de puissance moyen', p.pf == null ? '' : nf(p.pf, 2), 'énergie active sur énergie apparente'],
+      ['Facteur de puissance moyen', p.pf == null ? '' : nf(p.pf, 2), d.apparente || 'énergie active sur énergie apparente'],
       ...(d.phaseCount === 1 ? [] : [['Déséquilibre des courants (moyen, maximal, %)', p.imbAvg == null ? '' : `${p.imbAvg} ; ${p.imbMax}`, '']]),
       ['Énergie des équipements suivis (kWh)', d.tracked == null ? '' : nf(d.tracked, 1), 'équipements suivis seulement'], ['Mesures (% de la période)', nf(p.coverage, 0), 'estimation : le compteur du distributeur fait foi']] };
   const profSheet = { name: 'Profil par heure', title: `Profil par heure · ${d.label}`, subtitle: `${site.name} · puissance en kW, moyenne sur 10 min`,

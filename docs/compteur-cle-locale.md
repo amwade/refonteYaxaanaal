@@ -61,7 +61,8 @@ saisissent à la main. Un serveur en ligne ne joint ce compteur que par un boît
 ## Limites
 
 - Monophasé seulement.
-- Le compteur donne la tension, l'intensité, la puissance et l'énergie. Ce qu'il ne donne pas (fréquence, facteur de puissance) reste vide.
-- Versions 3.3, 3.4 et 3.5 du protocole essayées sur simulateur, et croisées avec tinytuya. **Aucun compteur réel lu à ce jour**, KE6309W
-  compris : ses numéros de mesure sont inconnus.
+- Le compteur donne la tension, l'intensité, la puissance et l'énergie. La puissance apparente et le facteur de puissance
+  en sont calculés par la passerelle et marqués « calculé ». La fréquence reste vide si le compteur ne l'envoie pas.
+- Versions 3.3, 3.4 et 3.5 du protocole essayées sur simulateur, et croisées avec tinytuya.
+- KE6309W : un vrai compteur lu le 26 décembre 2026 (version 3.3) ; tension, intensité et puissance cohérentes. **Énergie en cours de vérification.**
 - Technique : [refonte/CONTRATS.md](refonte/CONTRATS.md) § 7.
