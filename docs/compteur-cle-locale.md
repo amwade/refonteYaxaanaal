@@ -66,7 +66,8 @@ saisissent à la main. Un serveur en ligne ne joint ce compteur que par un boît
 - **Énergie** : certains modèles, dont le KE6309W, n'envoient pas de total, seulement des ajouts de 0,1 kWh destinés au service
   du fabricant. La passerelle calcule alors l'énergie d'après la puissance lue toutes les 10 s et la marque « calculée ».
   Ce qui est consommé pendant un arrêt de plus de 2 minutes (passerelle éteinte, ordinateur en veille, Wi-Fi coupé) n'est pas
-  compté ; la part mesurée de la période l'indique. Pour un suivi continu, la passerelle ou le boîtier doit rester allumé.
+  compté, ni les 10 dernières minutes au plus avant une relance ; la part mesurée de la période l'indique. Pour un suivi
+  continu, la passerelle ou le boîtier doit rester allumé.
 - Versions 3.3, 3.4 et 3.5 du protocole essayées sur simulateur, et croisées avec tinytuya.
 - KE6309W : un vrai compteur lu le 26 décembre 2026 (version 3.3) ; tension, intensité et puissance cohérentes, énergie calculée. **Total du mois jamais comparé à la facture ni à l'application du fabricant.**
 - Technique : [refonte/CONTRATS.md](refonte/CONTRATS.md) § 7.
