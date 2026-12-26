@@ -138,7 +138,7 @@ node $BANC arreter /chemin/banc
 
 ## 9. Déployer sur le serveur en conteneurs
 
-Seulement avec l'accord de l'utilisateur, qui lance lui-même les scripts. Le code en service est `932e118`.
+Seulement avec l'accord de l'utilisateur, qui lance lui-même les scripts. Le code en service est `c7b7c86` depuis le 26 déc. 2026.
 
 1. Faire et télécharger une sauvegarde : *Administration*, *Système et sauvegardes*.
 2. Enregistrer le travail (`git status` sans fichier modifié) ; `docker/remplacer.sh` envoie le dernier enregistrement.
@@ -146,7 +146,7 @@ Seulement avec l'accord de l'utilisateur, qui lance lui-même les scripts. Le co
    nouvelle ne répond pas :
 
 ```bash
-YAX_REFERENCE=932e118 bash docker/remplacer.sh <adresse du serveur>
+YAX_REFERENCE=c7b7c86 bash docker/remplacer.sh <adresse du serveur>
 ```
 
 4. Contrôler : connexion, relevés des modules, page *Jumeaux numériques*.
@@ -200,7 +200,7 @@ l'image, avec `WEBGL=1` et `frontend/tests/outils/capture.mjs`.
 ## 13. Limites
 
 - Modules, commandes et capteurs essayés sur simulateurs seulement. Aucun vrai module n'a été associé ni commandé.
-- Pas essayé : vrai téléphone, Safari, Firefox, serveur en ligne, petit boîtier.
+- Pas essayé : vrai téléphone, Safari, Firefox, petit boîtier. En service sur le serveur en ligne depuis le 26 déc. 2026, sans essai d'une pièce importée.
 - Pas de contact de porte pour le réfrigérateur : la plateforme n'a pas ce type de capteur.
 - Pas de jumeau sur l'affichage mural sans compte (`/mural`).
 - « Ne consomme plus » compare à 3 W : un réfrigérateur en panne dont l'électronique consomme encore plus de 3 W n'est pas vu. L'alerte ne mesure pas la température.

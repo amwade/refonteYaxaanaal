@@ -163,7 +163,7 @@ Quatre demandes de l'utilisateur.
 - Retour arrière : revenir à `c032bec` ; l'ancien code ignore `ph`, `clientId` et les fichiers `.5min.jsonl`.
 
 ## Jumeaux numériques et protection contre les arrêts (25 déc. 2026)
-Demande de l'utilisateur, dans une rubrique de menu à part. Branche `feat/jumeaux-numeriques`, à partir de `932e118`. Rien n'est déployé.
+Demande de l'utilisateur, dans une rubrique de menu à part. Branche `feat/jumeaux-numeriques`, à partir de `932e118`. Déployée sur le serveur en ligne le 26 déc. 2026 (`c7b7c86`), pas fusionnée.
 - Page *Jumeaux numériques* (espace client et supervision) : pièces en 3D, équipements associés par repère, import d'un scan GLB ou d'un paquet, brouillon et versions,
   repères modifiables, photos, export et import. Repli en plan 2D sans 3D. Droits par compte et par site.
 - *Protection contre les arrêts* d'un équipement, posée d'office au repère d'un réfrigérateur.
