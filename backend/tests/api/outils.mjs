@@ -7,7 +7,8 @@ const BANC = fileURLToPath(new URL('../../../.claude/skills/yaxaanaal-banc-essai
 export const COMPTES = new Function(`return ${readFileSync(BANC, 'utf8').match(/export const COMPTES = (\[[\s\S]*?\n\]);/)[1]}`)();
 
 export const B = process.env.BANC_URL || 'http://127.0.0.1:3001';
-export const SIM = { lampe: process.env.BANC_SIM_LAMPE || 'http://127.0.0.1:8081' };
+// Simulateurs du banc : un second banc a d'autres ports, un essai ne parle jamais à ceux d'un autre banc
+export const SIM = { lampe: process.env.BANC_SIM_LAMPE || 'http://127.0.0.1:8081', clim: process.env.BANC_SIM_CLIM || 'http://127.0.0.1:8084', deux: process.env.BANC_SIM_2PM || 'http://127.0.0.1:8082' };
 
 let ok = 0, ko = 0;
 export const check = (nom, cond, detail = '') => {

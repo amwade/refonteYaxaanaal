@@ -1,8 +1,7 @@
 // Groupe électrogène : rôles, réglages, détection par l'entrée d'un module simulé, marche et arrêt, heures, entretien, carburant.
-import { login, call, check, attendre, sansIp, fin } from './outils.mjs';
+import { SIM, login, call, check, attendre, sansIp, fin } from './outils.mjs';
 
-const SIM = 'http://127.0.0.1:8081';
-const contact = (on) => fetch(`${SIM}/sim/input?id=0&state=${on ? 1 : 0}`).then((r) => r.json());
+const contact = (on) => fetch(`${SIM.lampe}/sim/input?id=0&state=${on ? 1 : 0}`).then((r) => r.json());
 async function jusqua(fn, ms) { const f = Date.now() + ms; for (;;) { const v = await fn(); if (v) return v; if (Date.now() > f) return null; await attendre(2000); } }
 const admin = await login('admin'), gest = await login('manager'), oper = await login('operator');
 try {

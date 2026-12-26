@@ -11,6 +11,8 @@
 //
 // Variables : BANC_PORT (3001) · BANC_HTTPS (3444) · BANC_SIMS (« lampe:8081,clim:8084,2pm:8082 », « aucun » pour un
 // second banc qui partage les simulateurs du premier) · YAX_PROJET (dossier de la passerelle, trouvé sinon tout seul)
+// Banc sur d'autres ports : donner aussi aux essais BANC_URL, BANC_SIM_LAMPE, BANC_SIM_CLIM et BANC_SIM_2PM (http://127.0.0.1:<port>),
+// sinon ils parlent aux simulateurs du banc habituel, qui peut être celui d'une autre session
 import { spawn, execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';

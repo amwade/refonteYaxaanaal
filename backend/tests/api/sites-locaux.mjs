@@ -9,6 +9,7 @@ const A = await login('admin'), G = await login('manager'), O = await login('ope
 const liste = (r) => (Array.isArray(r.body) ? r.body : r.body?.alerts || r.body?.events || []);
 const dev = async (id) => (await call(A, 'GET', '/devices')).body.find((d) => d.id === id);
 const NOM = "Annexe d'essai";
+const DEUX = SIM.deux.slice('http://'.length); // module à deux relais du banc
 
 // Noms des feuilles d'un classeur .xlsx (répertoire central du ZIP, puis xl/workbook.xml)
 function sheetNames(buf) {
@@ -118,12 +119,12 @@ check('calendrier : site inconnu (400)', (await call(null, 'GET', '/calendar?sit
 check('fiche : site inconnu refusé (400)', (await call(G, 'POST', '/devices/clim-salle-1/settings', { site: 'nulle-part' })).status === 400);
 const back = await call(G, 'POST', '/devices/clim-salle-1/settings', { site: lampeSite });
 check('fiche : retour du climatiseur sur le site de la lampe', back.status === 200 && (await dev('clim-salle-1')).site === lampeSite, back.body?.error);
-check('ajout d\'un module : site inconnu refusé (400)', (await call(A, 'POST', '/devices', { host: '127.0.0.1:8082', site: 'nulle-part' })).status === 400);
-const has2pm = (await call(A, 'GET', '/devices')).body.some((d) => d.host === '127.0.0.1:8082');
+check('ajout d\'un module : site inconnu refusé (400)', (await call(A, 'POST', '/devices', { host: DEUX, site: 'nulle-part' })).status === 400);
+const has2pm = (await call(A, 'GET', '/devices')).body.some((d) => d.host === DEUX);
 if (!has2pm) {
-  const ad = await call(A, 'POST', '/devices', { host: '127.0.0.1:8082', name: 'Prises essai', type: 'outlet', site: SID });
+  const ad = await call(A, 'POST', '/devices', { host: DEUX, name: 'Prises essai', type: 'outlet', site: SID });
   const ids = (ad.body?.added || []).map((d) => d.id || d);
-  const chans = (await call(A, 'GET', '/devices')).body.filter((d) => d.host === '127.0.0.1:8082');
+  const chans = (await call(A, 'GET', '/devices')).body.filter((d) => d.host === DEUX);
   check('ajout d\'un module à deux relais sur le site : les deux canaux y sont', ad.status === 201 && chans.length === 2 && chans.every((d) => d.site === SID), `${ad.status} ${ad.body?.error || chans.map((d) => d.site)}`);
   for (const d of chans) await call(A, 'DELETE', `/devices/${d.id}`);
   void ids;

@@ -8,10 +8,10 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { B, attendre, call, check, fin, login, sansIp, sansSecret } from './outils.mjs';
+import { B, SIM, attendre, call, check, fin, login, sansIp, sansSecret } from './outils.mjs';
 
 const RACINE = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
-const LAMPE = 'http://127.0.0.1:8081', CLIM = 'http://127.0.0.1:8084';
+const LAMPE = SIM.lampe, CLIM = SIM.clim;
 const dir = mkdtempSync(join(tmpdir(), 'yax-arrets-'));
 const mocks = [], created = [];
 const A = await login('admin');
